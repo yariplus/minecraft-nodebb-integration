@@ -1,19 +1,13 @@
 package com.radiofreederp.nodebbintegration.bukkit.commands;
 
 import com.radiofreederp.nodebbintegration.commands.CommandNodeBB;
-import org.bukkit.Bukkit;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.scoreboard.Objective;
-import org.bukkit.scoreboard.Score;
-import org.bukkit.scoreboard.Scoreboard;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Arrays;
 
 public class CommandNodeBBBukkit extends CommandNodeBB implements CommandExecutor {
 
@@ -34,7 +28,8 @@ public class CommandNodeBBBukkit extends CommandNodeBB implements CommandExecuto
         } else {
             action = "set";
             option = args[0];
-            value = args[1].replace('_', ' ');
+            // Everything after the option is the value, so names can have spaces.
+            value = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
         }
 
         return doCommand(sender, action, option, value);

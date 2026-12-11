@@ -1,13 +1,18 @@
 name: NodeBBIntegration
 main: com.radiofreederp.nodebbintegration.NodeBBIntegrationBukkit
-version: 0.8.0-alpha.22
-depend: [Vault]
-softdepend: [OnTime, Votifier, VanishNoPacket]
+version: ${version}
+api-version: '1.21'
+softdepend: [Vault]
 commands:
   nodebb:
     description: NodeBB Integration parent command.
     permission: nodebb.admin
   register:
-    description: Register a new forum account.
+    description: Link your player to your forum account using your player key.
+    usage: /register <player key>
   link:
-    description: Link your Minecraft account with your forum account.
+    description: Get a link that connects your player to your forum account.
+permissions:
+  nodebb.admin:
+    description: Allows configuring the forum connection.
+    default: op

@@ -14,6 +14,8 @@ public final class Logger {
 	public static void log(String message) { Logger.log(message, Level.INFO); }
 	public static void info(String message) { Logger.log(message, Level.INFO); }
 	public static void error(String message) {Logger.log(message, Level.SEVERE); }
+	// Always shown, for the few things an admin should see without debug mode.
+	public static void notice(String message) { plugin.log(message, Level.INFO); }
 	public static void log(String message, Level level) {
 		// Only log if there is a severe error or if the plugin is in debug mode.
 		if (level == Level.SEVERE || PluginConfig.getDebug()) plugin.log(message, level);

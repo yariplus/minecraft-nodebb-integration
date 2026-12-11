@@ -1,24 +1,11 @@
 rootProject.name = 'nodebb-integration'
 
-include ':nodebb-integration-bukkit'
-include ':nodebb-integration-bungeecord'
 include ':nodebb-integration-common'
-include ':nodebb-integration-forge'
-include ':nodebb-integration-pocketmine'
-include ':nodebb-integration-sponge'
-include ':nodebb-integration-universal'
+include ':nodebb-integration-bukkit'
 
-project(':nodebb-integration-bukkit').projectDir = "$rootDir/bukkit" as File
-project(':nodebb-integration-bungeecord').projectDir = "$rootDir/bungeecord" as File
-project(':nodebb-integration-common').projectDir = "$rootDir/common" as File
-project(':nodebb-integration-forge').projectDir = "$rootDir/forge" as File
-project(':nodebb-integration-pocketmine').projectDir = "$rootDir/pocketmine" as File
-project(':nodebb-integration-sponge').projectDir = "$rootDir/sponge" as File
-project(':nodebb-integration-universal').projectDir = "$rootDir/universal" as File
+project(':nodebb-integration-common').projectDir = file('common')
+project(':nodebb-integration-bukkit').projectDir = file('bukkit')
 
-if (false) {
-  include ':nodebb-integration-legacy'
-  include ':nodebb-integration-bukkit-legacy'
-  project(':nodebb-integration-legacy').projectDir = "$rootDir/legacy" as File
-  project(':nodebb-integration-bukkit-legacy').projectDir = "$rootDir/bukkit-legacy" as File
-}
+// The bukkit-legacy, bungeecord, forge, sponge and universal folders are not
+// part of the build. They target server APIs from 2016-2018 and have not been
+// ported to the current forum protocol.
