@@ -16,7 +16,7 @@ subprojects {
 
   tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    // Current Minecraft servers (1.20.5 and later) run on Java 21.
-    options.release = 21
+    // Minecraft 26.x servers, Velocity 4 and the 26.x mod loaders all require Java 25.
+    options.release = 25
   }
 }

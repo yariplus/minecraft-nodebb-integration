@@ -28,3 +28,6 @@ hs_err_pid*
 
 # The Gradle wrapper needs its jar.
 !/gradle/wrapper/gradle-wrapper.jar
+
+# Local test server
+/run/

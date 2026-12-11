@@ -3,7 +3,7 @@ This Bukkit plugin is a companion app for [Minecraft Integration](https://commun
 
 ## Requirements
 
-- A Bukkit, Spigot or Paper server for Minecraft 1.21 or later, running Java 21 or later.
+- A Bukkit, Spigot or Paper server for Minecraft 1.21 or later, running Java 25 or later.
 - A NodeBB forum v4.0.0 or later with [nodebb-plugin-minecraft-integration](https://github.com/yariplus/nodebb-plugin-minecraft-integration) 0.9.0 or later.
 - Optional: [Vault](https://github.com/MilkBowl/Vault) and a permissions plugin, to send player prefixes and groups to the forum.
 
@@ -140,7 +140,7 @@ The **SocketIO Namespace** must be changed to the appropriate value in the setti
 
 ## Building
 
-Requires a JDK 21 or later.
+Requires a JDK 25 or later.
 
     ./gradlew build
 
