@@ -15,6 +15,14 @@ public abstract class MinecraftServerCommon implements IMinecraftServerCommon {
     abstract public void sendMessage(Object receiver, String message);
     abstract public void sendConsoleMessage(String message);
 
+    /**
+     * Sends a web address the receiver can click to open.
+     * Servers that can't make text clickable send it as plain text.
+     */
+    public void sendLink(Object receiver, String url) {
+        sendMessage(receiver, url);
+    }
+
     abstract public String translateColors(String string);
     abstract public String removeColors(String string);
 

@@ -2,6 +2,10 @@ package com.radiofreederp.nodebbintegration;
 
 import com.radiofreederp.nodebbintegration.bukkit.hooks.VaultHook;
 import com.radiofreederp.nodebbintegration.utils.Logger;
+import net.md_5.bungee.api.chat.ClickEvent;
+import net.md_5.bungee.api.chat.HoverEvent;
+import net.md_5.bungee.api.chat.TextComponent;
+import net.md_5.bungee.api.chat.hover.content.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.OfflinePlayer;
@@ -49,6 +53,18 @@ public class BukkitServer extends MinecraftServerCommon {
     @Override
     public void sendMessageToOps(String message) {
         Bukkit.getOnlinePlayers().stream().filter(player->player.hasPermission("nodebb.admin")).forEach(op->sendMessage(op, "&d" + message));
+    }
+
+    @Override
+    public void sendLink(Object receiver, String url) {
+        // Chat only turns text into a link when told to.
+        TextComponent link = new TextComponent(url);
+        link.setColor(net.md_5.bungee.api.ChatColor.AQUA);
+        link.setUnderlined(true);
+        link.setClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, url));
+        link.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text("Click to open in your browser")));
+
+        ((CommandSender)receiver).spigot().sendMessage(link);
     }
 
     // Handle color.

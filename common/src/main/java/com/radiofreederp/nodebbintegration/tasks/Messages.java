@@ -28,7 +28,7 @@ public final class Messages {
 	  "&e/nodebb debug &r- Toggle verbose logging."
 	};
 
-	public static String LINK = "Go to the link below to link your player to the forum.";
+	public static String LINK = "Click the link below to link your player to the forum.";
 	public static String REGISTER = "Registering your player on %forumname% (%forumurl%&r)";
 	public static String DISCONNECTED = "Sorry! The server isn't currently connected to the forum.";
 

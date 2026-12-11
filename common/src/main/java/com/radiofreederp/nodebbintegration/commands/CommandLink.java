@@ -59,7 +59,7 @@ public class CommandLink extends MinecraftCommand {
             if (!url.endsWith("/")) url += "/";
 
             server.sendMessage(sender, Messages.LINK);
-            server.sendMessage(sender, url + "m/link/" + key);
+            server.sendLink(sender, url + "m/link/" + key);
         });
 
         return true;
