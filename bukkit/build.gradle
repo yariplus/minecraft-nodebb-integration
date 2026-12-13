@@ -1,54 +1,55 @@
 plugins {
-  id 'com.github.johnrengelman.shadow' version '1.2.3'
+  id 'com.gradleup.shadow'
 }
 
-description = 'Minecraft Plugin NodeBB Integration for Bukkit'
-
-// apply plugin: 'com.github.johnrengelman.shadow'
+description = 'Minecraft Plugin NodeBB Integration for Bukkit, Spigot and Paper'
 
 repositories {
-  // Votifier
-  maven { url "http://repo.howaner.de" }
-
-  // VanishNoPacket
-  maven { url "http://repo.kitteh.org/content/groups/public" }
+  // Spigot
+  maven { url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/' }
 
   // Vault
-  maven { url "http://nexus.hc.to/content/repositories/pub_releases" }
-
-  // Spigot
-  maven { url "https://hub.spigotmc.org/nexus/content/repositories/snapshots/" }
-
-  flatDir {
-    dirs '../libs' // OnTimeAPI
-  }
+  maven { url = 'https://jitpack.io' }
 }
 
 dependencies {
-  compile project(':nodebb-integration-common')
-  compile group: 'me.edge209.OnTime', name: 'OnTimeAPI', version: '4.1.3'
-  compile group: 'com.vexsoftware', name: 'votifier', version: '1.9'
-  compile group: 'org.kitteh', name: 'VanishNoPacket', version: '3.20'
-  compile group: 'org.bukkit', name: 'bukkit', version: '1.12.2-R0.1-SNAPSHOT'
-  compile group: 'net.milkbowl.vault', name: 'VaultAPI', version: '1.5'
+  implementation project(':nodebb-integration-common')
+
+  // Provided by the server.
+  compileOnly 'org.spigotmc:spigot-api:1.21.11-R0.1-SNAPSHOT'
+  compileOnly('com.github.MilkBowl:VaultAPI:1.7') {
+    transitive = false
+  }
 }
 
-configurations {
-  // Don't package plugins into JAR.
-  runtime.exclude module: 'OnTimeAPI'
-  runtime.exclude module: 'votifier'
-  runtime.exclude module: 'VanishNoPacket'
-  runtime.exclude module: 'bukkit'
-  runtime.exclude module: 'VaultAPI'
+processResources {
+  def version = project.version.toString()
+  inputs.property('version', version)
+  filesMatching('plugin.yml') {
+    expand(version: version)
+  }
 }
 
 shadowJar {
+  archiveClassifier = ''
+
   manifest {
-    attributes 'Implementation-Title': 'description', 'Implementation-Version': project.version
+    attributes 'Implementation-Title': project.description, 'Implementation-Version': project.version
   }
 
-  relocate 'io.socket', 'com.radiofreederp.nodebbintegration.io.socket'
-  relocate 'org.json', 'com.radiofreederp.nodebbintegration.org.json'
-  relocate 'okhttp3', 'com.radiofreederp.nodebbintegration.okhttp3'
-  relocate 'okio', 'com.radiofreederp.nodebbintegration.okio'
+  // Keep our copies of these libraries away from other plugins' copies.
+  relocate 'io.socket', 'com.radiofreederp.nodebbintegration.lib.socket'
+  relocate 'org.json', 'com.radiofreederp.nodebbintegration.lib.json'
+  relocate 'okhttp3', 'com.radiofreederp.nodebbintegration.lib.okhttp3'
+  relocate 'okio', 'com.radiofreederp.nodebbintegration.lib.okio'
+  relocate 'org.yaml.snakeyaml', 'com.radiofreederp.nodebbintegration.lib.snakeyaml'
+}
+
+// The shaded jar is the plugin; the plain jar would be missing its libraries.
+jar {
+  enabled = false
+}
+
+assemble {
+  dependsOn shadowJar
 }

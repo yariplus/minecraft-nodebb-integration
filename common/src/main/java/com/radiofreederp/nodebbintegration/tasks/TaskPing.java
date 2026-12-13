@@ -1,10 +1,10 @@
 package com.radiofreederp.nodebbintegration.tasks;
 
 import com.radiofreederp.nodebbintegration.NodeBBIntegrationPlugin;
+import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
 import com.radiofreederp.nodebbintegration.socketio.ESocketEvent;
 import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
 import com.radiofreederp.nodebbintegration.utils.Logger;
-import io.socket.client.Ack;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -24,7 +24,12 @@ public class TaskPing implements Runnable {
 
 	@Override
 	public void run () {
-		if (SocketIOClient.disconnected()) return;
+		if (SocketIOClient.disconnected()) {
+			// The forum may only be restarting, so don't wait for the next status to try again.
+			SocketIOClient.retry();
+			return;
+		}
+		if (!PluginConfig.instance.getRole().sendsStatus()) return;
 
 		final String socketEvent = ESocketEvent.SERVER_PING;
 

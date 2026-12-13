@@ -1,14 +1,18 @@
 package com.radiofreederp.nodebbintegration;
 
-import com.google.common.collect.Sets;
-import com.google.common.io.Files;
-import com.radiofreederp.nodebbintegration.bukkit.hooks.OnTimeHook;
-import com.radiofreederp.nodebbintegration.bukkit.hooks.VanishNoPacketHook;
 import com.radiofreederp.nodebbintegration.bukkit.hooks.VaultHook;
 import com.radiofreederp.nodebbintegration.utils.Logger;
-import org.bukkit.*;
+import net.md_5.bungee.api.chat.ClickEvent;
+import net.md_5.bungee.api.chat.HoverEvent;
+import net.md_5.bungee.api.chat.TextComponent;
+import net.md_5.bungee.api.chat.hover.content.Text;
+import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.Statistic;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.metadata.MetadataValue;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Score;
@@ -19,10 +23,16 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.IOException;
-import java.lang.reflect.Array;
 import java.lang.reflect.Field;
-import java.util.*;
-import java.util.stream.Collectors;
+import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
 
 public class BukkitServer extends MinecraftServerCommon {
     private NodeBBIntegrationPlugin plugin;
@@ -45,6 +55,18 @@ public class BukkitServer extends MinecraftServerCommon {
         Bukkit.getOnlinePlayers().stream().filter(player->player.hasPermission("nodebb.admin")).forEach(op->sendMessage(op, "&d" + message));
     }
 
+    @Override
+    public void sendLink(Object receiver, String url) {
+        // Chat only turns text into a link when told to.
+        TextComponent link = new TextComponent(url);
+        link.setColor(net.md_5.bungee.api.ChatColor.AQUA);
+        link.setUnderlined(true);
+        link.setClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, url));
+        link.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text("Click to open in your browser")));
+
+        ((CommandSender)receiver).spigot().sendMessage(link);
+    }
+
     // Handle color.
     @Override
     public String translateColors(String string) {
@@ -55,25 +77,56 @@ public class BukkitServer extends MinecraftServerCommon {
         return ChatColor.stripColor(translateColors(string));
     }
 
+    /**
+     * Vanish plugins (SuperVanish, PremiumVanish, VanishNoPacket, Essentials...) mark
+     * hidden players with the "vanished" metadata key.
+     */
+    public static boolean isVanished(Player player) {
+        for (MetadataValue meta : player.getMetadata("vanished")) {
+            if (meta.asBoolean()) return true;
+        }
+        return false;
+    }
+
     // Get TPS
-    // TODO: Replace hackery when a better method is found.
+    // Paper has Server#getTPS(). Spigot only keeps it in the internal server object.
+    private static boolean tpsLookedUp = false;
+    private static Method paperTps;
     private static Object minecraftServer;
     private static Field recentTps;
-    public String getTPS() {
+    private static void lookupTps() {
+        tpsLookedUp = true;
+
         try {
-            if (minecraftServer == null) {
-                Server server = Bukkit.getServer();
-                Field consoleField = server.getClass().getDeclaredField("console");
-                consoleField.setAccessible(true);
-                minecraftServer = consoleField.get(server);
+            paperTps = Bukkit.getServer().getClass().getMethod("getTPS");
+            return;
+        } catch (ReflectiveOperationException | RuntimeException ignored) {}
+
+        try {
+            Field consoleField = Bukkit.getServer().getClass().getDeclaredField("console");
+            consoleField.setAccessible(true);
+            minecraftServer = consoleField.get(Bukkit.getServer());
+
+            for (Class<?> c = minecraftServer.getClass(); c != null && recentTps == null; c = c.getSuperclass()) {
+                try {
+                    recentTps = c.getDeclaredField("recentTps");
+                    recentTps.setAccessible(true);
+                } catch (NoSuchFieldException ignored) {}
             }
-            if (recentTps == null) {
-                recentTps = minecraftServer.getClass().getSuperclass().getDeclaredField("recentTps");
-                recentTps.setAccessible(true);
-            }
-            return String.valueOf(((double[]) recentTps.get(minecraftServer))[0]);
-        } catch (IllegalAccessException | NoSuchFieldException ignored) {
-        }
+        } catch (ReflectiveOperationException | RuntimeException ignored) {}
+    }
+    @Override
+    public String getTPS() {
+        if (!tpsLookedUp) lookupTps();
+
+        try {
+            double[] tps = null;
+            if (paperTps != null) tps = (double[]) paperTps.invoke(Bukkit.getServer());
+            else if (recentTps != null) tps = (double[]) recentTps.get(minecraftServer);
+
+            if (tps != null && tps.length > 0) return String.format(Locale.ROOT, "%.2f", Math.min(tps[0], 20.0));
+        } catch (ReflectiveOperationException | RuntimeException ignored) {}
+
         return "0.000";
     }
 
@@ -83,9 +136,7 @@ public class BukkitServer extends MinecraftServerCommon {
         final ArrayList<JSONObject> playerList = new ArrayList<>();
 
         for (Player player : Bukkit.getServer().getOnlinePlayers()) {
-            if (VanishNoPacketHook.isEnabled()) {
-                if (VanishNoPacketHook.isVanished(player.getName())) continue;
-            }
+            if (isVanished(player)) continue;
 
             playerList.add(getPlayerJSON(player));
         }
@@ -101,18 +152,19 @@ public class BukkitServer extends MinecraftServerCommon {
         try {
             playerObj.put("name", player.getName());
             playerObj.put("displayName", player.getDisplayName());
-            playerObj.put("id", player.getUniqueId());
+            playerObj.put("id", player.getUniqueId().toString());
 
-            if (VaultHook.chat != null && VaultHook.permission != null) {
-                playerObj.put("primaryGroup", VaultHook.chat.getPrimaryGroup(player));
-                playerObj.put("prefix", VaultHook.chat.getPlayerPrefix(player));
-                playerObj.put("suffix", VaultHook.chat.getPlayerSuffix(player));
-                playerObj.put("groups", VaultHook.permission.getPlayerGroups(null, player));
+            if (VaultHook.hasChat()) {
+                playerObj.put("primaryGroup", VaultHook.getPrimaryGroup(player));
+                playerObj.put("prefix", VaultHook.getPlayerPrefix(player));
+                playerObj.put("suffix", VaultHook.getPlayerSuffix(player));
+            }
+            if (VaultHook.hasGroupSupport()) {
+                playerObj.put("groups", new JSONArray(Arrays.asList(VaultHook.getPlayerGroups(null, player))));
             }
 
-            if (OnTimeHook.isEnabled()) {
-                OnTimeHook.onTimeCheckTime(player, playerObj);
-            }
+            // The forum counts playtime in milliseconds, the server in ticks.
+            playerObj.put("playtime", (long) player.getStatistic(Statistic.PLAY_ONE_MINUTE) * 50L);
         } catch (JSONException e) {
             e.printStackTrace();
         }
@@ -149,7 +201,8 @@ public class BukkitServer extends MinecraftServerCommon {
 
     @Override
     public String getServerName() {
-        return Bukkit.getServerName();
+        // Servers no longer have a name of their own, the forum uses the one set in its admin page.
+        return Bukkit.getName();
     }
 
     @Override
@@ -160,7 +213,7 @@ public class BukkitServer extends MinecraftServerCommon {
         File file = new File("server-icon.png");
         if (file.isFile()) {
             try {
-                icon = "data:image/png;base64," + Base64.getEncoder().encodeToString(Files.toByteArray(file));
+                icon = "data:image/png;base64," + Base64.getEncoder().encodeToString(Files.readAllBytes(file.toPath()));
             } catch (IOException e) {
                 e.printStackTrace();
             }
@@ -186,13 +239,7 @@ public class BukkitServer extends MinecraftServerCommon {
 
     @Override
     public String getPlayerPrefix(Object _player) {
-        Player player = (Player)_player;
-
-        if (VaultHook.chat != null) {
-            return VaultHook.chat.getPlayerPrefix(player);
-        } else {
-            return null;
-        }
+        return VaultHook.getPlayerPrefix((Player)_player);
     }
 
     @Override
@@ -208,9 +255,7 @@ public class BukkitServer extends MinecraftServerCommon {
     private JSONArray getPlayerGroups(OfflinePlayer player) {
         JSONArray groups = new JSONArray();
 
-        if (VaultHook.permission == null) return groups;
-
-        Arrays.stream(VaultHook.permission.getPlayerGroups(Bukkit.getWorlds().get(0).getName(), player)).forEach(g -> {
+        for (String g : VaultHook.getPlayerGroups(Bukkit.getWorlds().get(0).getName(), player)) {
             try {
                 JSONObject group = new JSONObject();
 
@@ -220,7 +265,7 @@ public class BukkitServer extends MinecraftServerCommon {
             } catch (JSONException e) {
                 e.printStackTrace();
             }
-        });
+        }
 
         return groups;
     }
@@ -229,9 +274,7 @@ public class BukkitServer extends MinecraftServerCommon {
     public JSONObject getGroups() {
         JSONObject groups = new JSONObject();
 
-        if (VaultHook.permission == null) return groups;
-
-        Arrays.stream(VaultHook.permission.getGroups()).forEach(g -> {
+        for (String g : VaultHook.getGroups()) {
             JSONObject group = new JSONObject();
 
             try {
@@ -242,7 +285,7 @@ public class BukkitServer extends MinecraftServerCommon {
             } catch (JSONException e) {
                 e.printStackTrace();
             }
-        });
+        }
 
         return groups;
     }
@@ -251,27 +294,34 @@ public class BukkitServer extends MinecraftServerCommon {
     public JSONObject getGroupsWithMembers() {
         JSONObject data = new JSONObject();
 
-        if (VaultHook.permission == null) return data;
-        if (!VaultHook.permission.hasGroupSupport()) return data;
+        if (!VaultHook.hasGroupSupport()) return data;
 
         JSONObject groupsObj = getGroups();
+        String world = Bukkit.getWorlds().get(0).getName();
 
-        Arrays.stream(Bukkit.getOfflinePlayers()).forEach(p -> Arrays.stream(VaultHook.permission.getPlayerGroups(Bukkit.getWorlds().get(0).getName(), p)).forEach(g -> {
-            try {
-                JSONObject player = new JSONObject();
+        for (OfflinePlayer p : Bukkit.getOfflinePlayers()) {
+            for (String g : VaultHook.getPlayerGroups(world, p)) {
+                JSONObject group = groupsObj.optJSONObject(g);
+                if (group == null) continue;
 
-                player.put("id", p.getUniqueId());
-                player.put("name", p.getName());
-                player.put("lastplayed", p.getLastPlayed());
+                try {
+                    JSONObject player = new JSONObject();
 
-                groupsObj.getJSONObject(g).getJSONArray("members").put(player);
-            } catch (JSONException e) {
-                e.printStackTrace();
+                    player.put("id", p.getUniqueId().toString());
+                    player.put("name", p.getName());
+                    player.put("lastplayed", p.getLastPlayed());
+
+                    group.getJSONArray("members").put(player);
+                } catch (JSONException e) {
+                    e.printStackTrace();
+                }
             }
-        }));
+        }
 
         try {
-            data.put("ranks", groupsObj.toJSONArray(groupsObj.names()));
+            JSONArray ranks = new JSONArray();
+            for (String name : groupsObj.keySet()) ranks.put(groupsObj.getJSONObject(name));
+            data.put("ranks", ranks);
         } catch (JSONException e) {
             e.printStackTrace();
         }
@@ -289,7 +339,7 @@ public class BukkitServer extends MinecraftServerCommon {
             JSONObject player = new JSONObject();
 
             try {
-                player.put("id", offlinePlayer.getUniqueId());
+                player.put("id", offlinePlayer.getUniqueId().toString());
                 player.put("name", offlinePlayer.getName());
                 player.put("lastPlayed", offlinePlayer.getLastPlayed());
                 player.put("groups", getPlayerGroups(offlinePlayer));
@@ -309,43 +359,70 @@ public class BukkitServer extends MinecraftServerCommon {
         return data;
     }
 
+    // Names of the players that have been on this server, to match scoreboard entries to players.
+    private final Map<String, UUID> knownPlayers = new HashMap<>();
+    private long knownPlayersStamp = 0;
+    private Map<String, UUID> getKnownPlayers() {
+        long now = System.currentTimeMillis();
+
+        // Reading every player file is slow, so only do it now and then.
+        if (now - knownPlayersStamp > 10 * 60 * 1000) {
+            knownPlayersStamp = now;
+            knownPlayers.clear();
+            for (OfflinePlayer player : Bukkit.getOfflinePlayers()) {
+                if (player.getName() != null) knownPlayers.put(player.getName(), player.getUniqueId());
+            }
+        }
+
+        for (Player player : Bukkit.getOnlinePlayers()) knownPlayers.put(player.getName(), player.getUniqueId());
+
+        return knownPlayers;
+    }
+
     @Override
     public JSONArray getScoreboards() {
-        Set<OfflinePlayer> players = Bukkit.getScoreboardManager().getMainScoreboard().getPlayers();
-        Set<Objective> objectives = Bukkit.getScoreboardManager().getMainScoreboard().getObjectives();
-
         JSONArray jObjectives = new JSONArray();
 
-        objectives.forEach(objective -> {
+        // There is no scoreboard until the worlds have loaded.
+        if (Bukkit.getScoreboardManager() == null) return jObjectives;
+
+        Scoreboard scoreboard = Bukkit.getScoreboardManager().getMainScoreboard();
+        Map<String, UUID> players = getKnownPlayers();
+
+        for (Objective objective : scoreboard.getObjectives()) {
             JSONObject jObjective = new JSONObject();
             JSONArray jEntries = new JSONArray();
 
-            players.forEach(player -> {
-                if (objective.getScore(player) != null) {
-                    JSONObject jEntry = new JSONObject();
+            for (String entry : scoreboard.getEntries()) {
+                // Entries can be anything, the forum only tracks players.
+                UUID id = players.get(entry);
+                if (id == null) continue;
 
-                    try {
-                        jEntry.put("id", player.getUniqueId().toString());
-                        jEntry.put("name", player.getName());
-                        jEntry.put("score", objective.getScore(player).getScore());
-                        jEntries.put(jEntry);
-                    } catch (JSONException e) {
-                        e.printStackTrace();
-                    }
+                Score score = objective.getScore(entry);
+                if (!score.isScoreSet()) continue;
+
+                try {
+                    JSONObject jEntry = new JSONObject();
+                    jEntry.put("id", id.toString());
+                    jEntry.put("name", entry);
+                    jEntry.put("score", score.getScore());
+                    jEntries.put(jEntry);
+                } catch (JSONException e) {
+                    e.printStackTrace();
                 }
-            });
+            }
 
             try {
                 jObjective.put("name", objective.getName());
                 jObjective.put("displayname", objective.getDisplayName());
-                jObjective.put("criteria", objective.getCriteria());
-                jObjective.put("displayslot", objective.getDisplaySlot());
+                jObjective.put("criteria", objective.getTrackedCriteria().getName());
+                if (objective.getDisplaySlot() != null) jObjective.put("displayslot", objective.getDisplaySlot().toString());
                 jObjective.put("entries", jEntries);
                 jObjectives.put(jObjective);
             } catch (JSONException e) {
                 e.printStackTrace();
             }
-        });
+        }
 
         return jObjectives;
     }

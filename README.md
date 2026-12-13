@@ -3,7 +3,25 @@ This Bukkit plugin is a companion app for [Minecraft Integration](https://commun
 
 ## Requirements
 
-Requires Java 8 or higher.
+- A Bukkit, Spigot or Paper server for Minecraft 1.21 or later, or a Velocity 4 proxy, running Java 25 or later.
+- A NodeBB forum v4.0.0 or later with [nodebb-plugin-minecraft-integration](https://github.com/yariplus/nodebb-plugin-minecraft-integration) 0.9.0 or later.
+- Optional: [Vault](https://github.com/MilkBowl/Vault) and a permissions plugin, to send player prefixes and groups to the forum.
+
+The Sponge, Forge and BungeeCord versions in this repository have not been updated for NodeBB v4 and are not built.
+
+### On a Velocity proxy
+
+Place the Velocity jar in the proxy's plugins folder. A proxy reports the players on the whole network, the MOTD, the icon and its plugins. It has no worlds, tick rate, scoreboards, playtime or prefixes to report.
+
+The proxy takes over the `/link` command for every server behind it.
+
+Give the proxy its own server entry and API key on the forum. If the proxy and the servers behind it must share one API key, set a role on each with `/nodebb role` so that nothing is reported twice:
+
+Role | Reports
+---------------|-------------
+**standalone** | Everything. The default, for an instance with its own API key.
+**proxy** | Joins, quits and the status. Chat is left to the servers.
+**backend** | Chat only. Joins, quits and the status are left to the proxy.
 
 ### What is NodeBB?
 
@@ -25,17 +43,25 @@ NodeBB Integration sends socket events to your forum when a Bukkit event occurs.
 
 ## Plugin Configuration
 
-After placing the NodeBB Integration jar into your plugins folder and restarting your Minecraft server, a config.yml will be created in the folder `plugins/NodeBB_Integration` with the following options:
+1. Place the NodeBB Integration jar into your plugins folder and restart your Minecraft server.
+2. On your forum, go to **Plugins->Minecraft Integration** in the admin control panel, add a server, and copy its API key.
+3. On your Minecraft server console, enter `/nodebb url https://community.example.com/` and then `/nodebb key {APIkey}`
+
+The server connects to the forum as soon as both are set. *No server restart is required.*
+
+The settings are saved to `plugins/NodeBBIntegration/settings.yml` (`plugins/nodebbintegration/settings.yml` on Velocity):
 
 Option | Usage
 ---------------|-------------
-**FORUMURL** | The web address of the forum the plugin is connecting to. e.g., https://community.example.com/. Can use color codes with '&'.
-**FORUMNAME** | The name of your forum, displayed on messages sent by this plugin. Can use color codes with '&'.
-**APIKEY** | The API Key for your forum from the server settings section of Minecraft Integration.
-**SOCKETNAMESPACE** | Advanced use only. Default is `plugins`
-**PLUGINID** | Advanced use only. Default is `MinecraftIntegration`
+**Forum URL** | The web address of the forum the plugin is connecting to. e.g., https://community.example.com/. Include the folder if the forum is installed in one.
+**Forum Name** | The name of your forum, displayed on messages sent by this plugin. Can use color codes with '&'.
+**Forum API Key** | The API Key for your forum from the server settings section of Minecraft Integration.
+**SocketIO Address** | Advanced use only. Where the forum serves socket.io, if that is not the forum URL.
+**SocketIO Transports** | Advanced use only. Default is `polling` and `websocket`
+**SocketIO Namespace** | Advanced use only. Default is `plugins.MinecraftIntegration`
+**Role** | `standalone`, `proxy` or `backend`. See "On a Velocity proxy" above. Default is `standalone`
 
-The FORUMURL and APIKEY are required. You can save them to the config.yml or using the commands below. After editing the configuration, use the command `/nodebb reload` to reconnect to the forum. *No server restart is required.*
+After editing the file by hand, use the command `/nodebb reload` to reconnect to the forum.
 
 ## Commands
 
@@ -49,26 +75,32 @@ Displays all plugin commands.
 !["Picture of commands using /nodebb"](http://puu.sh/lYDZZ/14c755d95a.png)
 
 **/nodebb reload**
-Reloads the config.yml from disk and reconnects to the forum.
+Reloads the settings from disk and reconnects to the forum.
 
 **/nodebb key [key]**
-Gets or sets the forum API Key and reloads.
+Gets or sets the forum API Key and reconnects.
 
 **/nodebb url [url]**
-Gets or sets the forum URL and reloads.
+Gets or sets the forum URL and reconnects.
 
 **/nodebb name [name]**
-Gets or sets the forum name and reloads.
+Gets or sets the forum name.
 
-**/nodebb debug [toggle]**
-Displays information useful for fixing errors. Use the toggle option to turn on verbose logging.
+**/nodebb role [standalone|proxy|backend]**
+Gets or sets what this server reports to the forum.
+
+**/nodebb settings**
+Shows the connection status and all settings.
+
+**/nodebb debug**
+Toggles verbose logging, useful for fixing errors.
 
 ### For Players
 
 All players have these commands. No permission is required.
 
-**/register [KEY]**
-Connects the forum account associated with the email entered to the players UUID, allowing additional features on your forum.
+**/link**
+Sends the player a link. Opening it while logged in to the forum connects the player to that forum account.
 
 ## Setting up your NodeBB forum
 
@@ -110,7 +142,7 @@ Dynamically updates the statistic and player order.
 
 Advanced users can create their own NodeBB plugin to listen for Bukkit events using the socket.io module.
 
-The SOCKETNAMESPACE and PLUGINID must be changed to their appropriate values in the config.yml.
+The **SocketIO Namespace** must be changed to the appropriate value in the settings.yml.
 
 > var socketPlugins = require('./socket.io/plugins');
 >
@@ -121,10 +153,18 @@ The SOCKETNAMESPACE and PLUGINID must be changed to their appropriate values in 
 >   }
 > }
 
+## Building
+
+Requires a JDK 25 or later.
+
+    ./gradlew build
+
+The plugin jars are written to `bukkit/build/libs` and `velocity/build/libs`.
+
 ## Project Information
 
 **License:**
 CC0 or MIT License.
 
 **Source:**
-[https://github.com/yariplus/bukkit-plugin-nodebb-integration](https://github.com/yariplus/bukkit-plugin-nodebb-integration)
+[https://github.com/yariplus/minecraft-nodebb-integration](https://github.com/yariplus/minecraft-nodebb-integration)

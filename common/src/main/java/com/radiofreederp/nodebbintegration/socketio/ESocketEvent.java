@@ -9,4 +9,5 @@ public interface ESocketEvent {
 	String PLAYER_JOIN = "join";
 	String PLAYER_QUIT = "quit";
 	String PLAYER_CHAT = "playerChat";
+	String PLAYER_CHAT_EVENT = "eventPlayerChat";
 }

@@ -1,11 +1,9 @@
 package com.radiofreederp.nodebbintegration.commands;
 
-import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
 import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
 import com.radiofreederp.nodebbintegration.tasks.Messages;
 import com.radiofreederp.nodebbintegration.utils.ConfigMap;
 import com.radiofreederp.nodebbintegration.utils.Logger;
-import io.socket.client.Ack;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -19,29 +17,28 @@ public class CommandRegister extends MinecraftCommand {
 
     @Override
     public boolean doCommand(final Object sender, String pkey, String uuid, String name) {
+        final ConfigMap<String, String> vars = new ConfigMap<String, String>().add("%forumurl%", config.getForumURL()).add("%forumname%", config.getForumName());
 
         // If no key, remind them how to use the command.
-        if (pkey == null) {
-            plugin.getMinecraftServer().sendMessage(sender, Arrays.asList(Messages.HELP_REGISTER), new ConfigMap<String, String>().add("%forumurl%", PluginConfig.instance.getForumURL()).add("%forumname%", PluginConfig.instance.getForumName()));
+        if (pkey == null || pkey.isEmpty()) {
+            server.sendMessage(sender, Arrays.asList(Messages.HELP_REGISTER), vars);
             return true;
         }
 
         // Trim the prefix "key-" from the key.
-        if (pkey.length() > 4) pkey = pkey.substring(4);
-
-        // TODO: Insert helpful message here.
-        plugin.getMinecraftServer().sendMessage(sender, Messages.REGISTER);
+        if (pkey.startsWith("key-")) pkey = pkey.substring(4);
 
         // If we're not connected, don't do anything.
         if (SocketIOClient.disconnected()) {
-            plugin.getMinecraftServer().sendMessage(sender, Messages.DISCONNECTED);
+            server.sendMessage(sender, Messages.DISCONNECTED);
             return true;
         }
+
+        server.sendMessage(sender, Messages.REGISTER, vars);
 
         // Construct request object.
         JSONObject obj = new JSONObject();
         try {
-            obj.put("key", PluginConfig.instance.getForumAPIKey());
             obj.put("id", uuid);
             obj.put("name", name);
             obj.put("pkey", pkey);
@@ -53,31 +50,38 @@ public class CommandRegister extends MinecraftCommand {
 
         Logger.log("Sending commandRegister");
 
-        SocketIOClient.emit("commandRegister", obj, new Ack() {
-            @Override
-            public void call(Object... res) {
+        SocketIOClient.emit("commandRegister", obj, res -> {
 
-                Logger.log("Received commandRegister callback");
+            Logger.log("Received commandRegister callback");
 
-                // Default is error.
-                String result = "ERROR";
+            // The forum answers with an error code, or {result: "REGISTER"}.
+            String result = SocketIOClient.getError(res);
 
-                // Interpret response object.
-                try {
-                    if (res[0] != null) {
-                        result = ((JSONObject) res[0]).getString("message");
-                    } else {
-                        result = ((JSONObject) res[1]).getString("result");
-                    }
-                } catch (Exception e) {
-                    result = "BADRES";
-                }
+            if (result == null) {
+                Object data = SocketIOClient.getResult(res);
+                result = data instanceof JSONObject ? ((JSONObject) data).optString("result", "BADRES") : "BADRES";
+            }
 
-                // TODO: Send response message.
-                server.sendMessage(sender, "Result is " + result);
+            switch (result) {
+                case "REGISTER":
+                    server.sendMessage(sender, Messages.REGISTER_SUCCESS, vars);
+                    break;
+                case "FAILKEY":
+                    server.sendMessage(sender, Messages.FAIL_KEY);
+                    break;
+                case "FAILDB":
+                    server.sendMessage(sender, Messages.FAIL_DB);
+                    break;
+                case "FAILDATA":
+                    server.sendMessage(sender, Messages.FAIL_DATA);
+                    break;
+                default:
+                    Logger.error("Unexpected commandRegister response: " + result);
+                    server.sendMessage(sender, Messages.FAIL_RES);
+                    break;
             }
         });
 
-        return false;
+        return true;
     }
 }

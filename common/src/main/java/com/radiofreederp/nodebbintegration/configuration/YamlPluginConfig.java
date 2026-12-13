@@ -1,0 +1,148 @@
+package com.radiofreederp.nodebbintegration.configuration;
+
+import com.radiofreederp.nodebbintegration.utils.Logger;
+import org.yaml.snakeyaml.DumperOptions;
+import org.yaml.snakeyaml.Yaml;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Keeps the settings in settings.yml inside the plugin's data folder.
+ * Used by every platform, so the file looks the same everywhere.
+ */
+public class YamlPluginConfig extends PluginConfig {
+
+	private static final String SECTION = "General";
+
+	private static final String KEY_FORUM_URL = ConfigKey.FORUMURL.getKey();
+	private static final String KEY_FORUM_NAME = ConfigKey.FORUMNAME.getKey();
+	private static final String KEY_FORUM_API_KEY = ConfigKey.FORUMAPIKEY.getKey();
+	private static final String KEY_SOCKET_ADDRESS = ConfigKey.SOCKETADDRESS.getKey();
+	private static final String KEY_SOCKET_TRANSPORTS = ConfigKey.SOCKETTRANSPORTS.getKey();
+	private static final String KEY_SOCKET_NAMESPACE = ConfigKey.SOCKETNAMESPACE.getKey();
+	private static final String KEY_ROLE = "Role";
+
+	// Set by init(), which the parent constructor calls. Don't give these initial values here.
+	private File settingsFile;
+	private Map<String, Object> settings;
+
+	/**
+	 * @param dataFolder The plugin's own folder, created if needed.
+	 */
+	public YamlPluginConfig(File dataFolder) {
+		super(dataFolder);
+	}
+
+	@Override
+	public void init(Object... args) {
+		if (args.length > 0 && args[0] instanceof File) settingsFile = new File((File) args[0], "settings.yml");
+
+		settings = new LinkedHashMap<>();
+
+		// Read what is on disk.
+		if (settingsFile.isFile()) {
+			try (Reader reader = Files.newBufferedReader(settingsFile.toPath(), StandardCharsets.UTF_8)) {
+				Object root = new Yaml().load(reader);
+				if (root instanceof Map) {
+					Object section = ((Map<?, ?>) root).get(SECTION);
+					if (section instanceof Map) {
+						for (Map.Entry<?, ?> entry : ((Map<?, ?>) section).entrySet()) {
+							settings.put(String.valueOf(entry.getKey()), entry.getValue());
+						}
+					}
+				}
+			} catch (IOException | RuntimeException e) {
+				Logger.error("Could not read " + settingsFile + ": " + e.getMessage());
+			}
+		}
+
+		// Fill in anything missing, in a fixed order.
+		Map<String, Object> complete = new LinkedHashMap<>();
+		complete.put(KEY_FORUM_URL, getString(KEY_FORUM_URL, defForumUrl));
+		complete.put(KEY_FORUM_NAME, getString(KEY_FORUM_NAME, defForumName));
+		complete.put(KEY_FORUM_API_KEY, getString(KEY_FORUM_API_KEY, defForumAPIKey));
+		complete.put(KEY_SOCKET_ADDRESS, getString(KEY_SOCKET_ADDRESS, defSocketAddress));
+		complete.put(KEY_SOCKET_TRANSPORTS, getSocketTransports());
+		complete.put(KEY_SOCKET_NAMESPACE, getString(KEY_SOCKET_NAMESPACE, defSocketNamespace));
+		complete.put(KEY_ROLE, getRole().getName());
+		settings = complete;
+
+		save();
+	}
+
+	// Save configuration to disk.
+	@Override
+	public void save() {
+		DumperOptions options = new DumperOptions();
+		options.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
+		options.setIndent(2);
+
+		Map<String, Object> root = new LinkedHashMap<>();
+		root.put(SECTION, settings);
+
+		try {
+			Files.createDirectories(settingsFile.getParentFile().toPath());
+			try (Writer writer = Files.newBufferedWriter(settingsFile.toPath(), StandardCharsets.UTF_8)) {
+				new Yaml(options).dump(root, writer);
+			}
+		} catch (IOException e) {
+			Logger.error("Could not save settings to " + settingsFile + ": " + e.getMessage());
+		}
+	}
+
+	// Reload configuration from disk.
+	@Override
+	public void reload() {
+		init();
+	}
+
+	private String getString(String key, String def) {
+		Object value = settings.get(key);
+		return value == null ? def : String.valueOf(value);
+	}
+
+	@Override public String getForumURL() { return getString(KEY_FORUM_URL, defForumUrl); }
+	@Override public String getForumName() { return getString(KEY_FORUM_NAME, defForumName); }
+	@Override public String getForumAPIKey() { return getString(KEY_FORUM_API_KEY, defForumAPIKey); }
+
+	@Override public String getSocketAddress() { return getString(KEY_SOCKET_ADDRESS, defSocketAddress); }
+	@Override public String getSocketNamespace() { return getString(KEY_SOCKET_NAMESPACE, defSocketNamespace); }
+	@Override public List<String> getSocketTransports() {
+		List<String> transports = new ArrayList<>();
+		Object value = settings.get(KEY_SOCKET_TRANSPORTS);
+		if (value instanceof List) {
+			for (Object transport : (List<?>) value) transports.add(String.valueOf(transport));
+		}
+		return transports.isEmpty() ? new ArrayList<>(defSocketTransports) : transports;
+	}
+
+	@Override public Role getRole() {
+		Role role = Role.fromName(getString(KEY_ROLE, null));
+		return role == null ? Role.STANDALONE : role;
+	}
+
+	// The socket address follows the forum address unless it was set apart from it.
+	@Override public void setForumURL(String url) { settings.put(KEY_FORUM_URL, url); settings.put(KEY_SOCKET_ADDRESS, url); }
+	@Override public void setForumName(String name) { settings.put(KEY_FORUM_NAME, name); }
+	@Override public void setForumAPIKey(String key) { settings.put(KEY_FORUM_API_KEY, key); }
+
+	@Override public void setSocketAddress(String url) { settings.put(KEY_SOCKET_ADDRESS, url); }
+	@Override public void setSocketTransports(List<String> transports) { settings.put(KEY_SOCKET_TRANSPORTS, new ArrayList<>(transports)); }
+	@Override public void setSocketNamespace(String name) { settings.put(KEY_SOCKET_NAMESPACE, name); }
+
+	@Override public void setRole(Role role) { settings.put(KEY_ROLE, role.getName()); }
+
+	@Override
+	public String getSocketTransportsAsString() {
+		return "[" + String.join(",", getSocketTransports()) + "]";
+	}
+}

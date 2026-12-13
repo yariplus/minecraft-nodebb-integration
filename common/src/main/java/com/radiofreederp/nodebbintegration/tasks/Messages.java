@@ -22,22 +22,26 @@ public final class Messages {
 	  "&e/nodebb key [key] &r- Get or set the forum API key.",
 	  "&e/nodebb name [name] &r- Get or set the forum name.",
 	  "&e/nodebb socket [address] &r- Get or set the socket.io address.",
+	  "&e/nodebb role [standalone|proxy|backend] &r- Get or set what this server reports.",
 	  "&e/nodebb settings &r- View all settings values.",
 	  "&e/nodebb reset &r- Return all settings values to defaults.",
+	  "&e/nodebb syncgroups &r- Send permission groups and their members to the forum.",
 	  "&e/nodebb debug &r- Toggle verbose logging."
 	};
 
-	public static String LINK = "Go to the link below to link your player to the forum.";
+	public static String LINK = "Click the link below to link your player to the forum.";
 	public static String REGISTER = "Registering your player on %forumname% (%forumurl%&r)";
 	public static String DISCONNECTED = "Sorry! The server isn't currently connected to the forum.";
 
 	public static String[] HELP_REGISTER = {
-	  "To register as a new forum user,",
-	  "use the command /register [username] [email]"
+	  "To link your player using a player key from %forumname%,",
+	  "use the command /register [key]",
+	  "If you don't have a key, use /link instead."
 	};
 
-	public static String REGISTER_SUCCESS = "Success! Created a new user on %forumname%";
+	public static String REGISTER_SUCCESS = "Success! Registered your player on %forumname%";
 
+	public static String FAIL_KEY = "That player key is not valid.";
 	public static String FAIL_DB = "Error on forum. Please inform an administrator.";
 	public static String FAIL_RES = "Internal error. Please inform an administrator.";
 	public static String FAIL_DATA = "Data error. Please inform an administrator.";

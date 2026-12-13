@@ -5,77 +5,69 @@ import com.radiofreederp.nodebbintegration.socketio.ESocketEvent;
 import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
 import com.radiofreederp.nodebbintegration.utils.Doable;
 import com.radiofreederp.nodebbintegration.utils.Logger;
-import io.socket.client.Ack;
-import org.json.JSONException;
+import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
 import org.json.JSONObject;
 
 public class MinecraftServerEvents {
 
-    public static NodeBBIntegrationPlugin plugin;
-
     private static void sendEvent(final String socketEvent, final JSONObject data, final Doable res) {
 
         // Send socket event to the forum.
-        SocketIOClient.emit(socketEvent, data, new Ack() {
-            @Override
-            public void call(Object... args) {
+        SocketIOClient.emit(socketEvent, data, args -> {
 
-                // We receive a callback form the forum with information about the primary linked user.
-                // First arg is an error object.
-                if (args[0] == null) {
+            // Errors are logged by the socket client.
+            if (SocketIOClient.getError(args) != null) return;
 
-                    // Construct response object.
-                    if (args[1] != null) {
+            Object result = SocketIOClient.getResult(args);
 
-                        // Call the callback if it exists.
-                        if (res != null) res.doit(args[1]);
-                    } else {
-                        Logger.log(socketEvent + " callback no response object found.");
-                    }
-                } else {
-                    Logger.log(socketEvent + " callback error.");
-                    try {
-                        Logger.log(((JSONObject) args[0]).getString("message"));
-                    } catch (JSONException e) {
-                        //TODO
-                        e.printStackTrace();
-                    }
-                }
+            if (result == null) {
+                Logger.log(socketEvent + " callback no response object found.");
+            } else if (res != null) {
+                res.doit(result);
             }
         });
     }
 
     public static void onPlayerJoin(final Object player, final JSONObject data) {
+        if (!PluginConfig.instance.getRole().sendsJoinQuit()) return;
+
         final String socketEvent = ESocketEvent.PLAYER_JOIN;
 
-        sendEvent(socketEvent, data, new Doable() {
-            @Override
-            public void doit(Object object) {
-                JSONObject resObj = ((JSONObject) object);
-                JSONObject user = null;
+        sendEvent(socketEvent, data, object -> {
+            // The forum only describes the linked user in some versions, say nothing if it didn't.
+            if (!(object instanceof JSONObject)) return;
 
-                if (resObj.has("user") && !resObj.isNull("user")) {
-                    try {
-                        user = resObj.getJSONObject("user");
-                    } catch (JSONException e) {
-                        e.printStackTrace();
-                    }
-                }
+            JSONObject resObj = (JSONObject) object;
+            if (!resObj.has("user")) return;
 
-                // Inform the player.
-                if (user != null) {
-                    plugin.getMinecraftServer().sendMessage(player, "Thanks for registering at " + PluginConfig.instance.getForumName());
-                } else {
-                    plugin.getMinecraftServer().sendMessage(player, "Use /register to create an account at " + PluginConfig.instance.getForumURL());
-                    //TODO: This is where we could add forced registration, or pushy limitations until registered.
-                }
+            // Inform the player.
+            if (resObj.optJSONObject("user") != null) {
+                NBBPlugin.instance.getMinecraftServer().sendMessage(player, "Thanks for registering at " + PluginConfig.instance.getForumName());
+            } else {
+                NBBPlugin.instance.getMinecraftServer().sendMessage(player, "Use /link to connect your player to your account at " + PluginConfig.instance.getForumURL());
+                //TODO: This is where we could add forced registration, or pushy limitations until registered.
             }
         });
     }
 
     public static void onPlayerQuit(final Object player, final JSONObject data) {
+        if (!PluginConfig.instance.getRole().sendsJoinQuit()) return;
+
         final String socketEvent = ESocketEvent.PLAYER_QUIT;
 
         sendEvent(socketEvent, data, null);
+    }
+
+    public static void onPlayerChat(final String id, final String name, final String message) {
+        if (!PluginConfig.instance.getRole().sendsChat()) return;
+        if (SocketIOClient.disconnected()) return;
+
+        JSONObject data = new JSONObject();
+        data.put("id", id);
+        data.put("name", name);
+        data.put("message", message);
+        data.put("date", System.currentTimeMillis());
+
+        sendEvent(ESocketEvent.PLAYER_CHAT_EVENT, data, null);
     }
 }

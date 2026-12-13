@@ -2,55 +2,83 @@ package com.radiofreederp.nodebbintegration.bukkit.hooks;
 
 import com.radiofreederp.nodebbintegration.NodeBBIntegrationBukkit;
 import com.radiofreederp.nodebbintegration.utils.Logger;
-import net.milkbowl.vault.chat.Chat;
-import net.milkbowl.vault.economy.Economy;
-import net.milkbowl.vault.permission.Permission;
-import org.bukkit.plugin.RegisteredServiceProvider;
+import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.entity.Player;
 
-import java.util.concurrent.Future;
-import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.function.Supplier;
-
+/**
+ * Optional access to Vault. Nothing here refers to Vault's own classes, so
+ * the plugin still loads on servers without Vault. See {@link VaultAccess}.
+ */
 public final class VaultHook
 {
-    public static Permission permission = null;
-    public static Economy economy = null;
-    public static Chat chat = null;
+    private VaultHook() {}
+
+    private static final String[] NONE = new String[0];
+
+    private static boolean hasChat = false;
+    private static boolean hasPermission = false;
 
     public static void hook(NodeBBIntegrationBukkit plugin)
     {
-        if (setupChat(plugin))        Logger.log("Hooked into Vault Chat.");
-        if (setupPermissions(plugin)) Logger.log("Hooked into Vault Permissions.");
-        if (setupEconomy(plugin))     Logger.log("Hooked into Vault Economy.");
-    }
+        hasChat = false;
+        hasPermission = false;
 
-    private static boolean setupPermissions(NodeBBIntegrationBukkit plugin)
-    {
-        RegisteredServiceProvider<Permission> permissionProvider = plugin.getServer().getServicesManager().getRegistration(net.milkbowl.vault.permission.Permission.class);
-        if (permissionProvider != null) {
-            permission = permissionProvider.getProvider();
-        }
-        return (permission != null);
-    }
-
-    private static boolean setupChat(NodeBBIntegrationBukkit plugin)
-    {
-        RegisteredServiceProvider<Chat> chatProvider = plugin.getServer().getServicesManager().getRegistration(net.milkbowl.vault.chat.Chat.class);
-        if (chatProvider != null) {
-            chat = chatProvider.getProvider();
+        if (Bukkit.getPluginManager().getPlugin("Vault") == null) {
+            Logger.log("Vault was not found, player prefixes and groups will not be sent.");
+            return;
         }
 
-        return (chat != null);
-    }
-
-    private static boolean setupEconomy(NodeBBIntegrationBukkit plugin)
-    {
-        RegisteredServiceProvider<Economy> economyProvider = plugin.getServer().getServicesManager().getRegistration(net.milkbowl.vault.economy.Economy.class);
-        if (economyProvider != null) {
-            economy = economyProvider.getProvider();
+        try {
+            hasChat = VaultAccess.setupChat(plugin);
+            hasPermission = VaultAccess.setupPermissions(plugin);
+        } catch (Throwable e) {
+            Logger.error("Could not hook into Vault: " + e);
+            return;
         }
 
-        return (economy != null);
+        if (hasChat)       Logger.log("Hooked into Vault Chat.");
+        if (hasPermission) Logger.log("Hooked into Vault Permissions.");
+    }
+
+    public static boolean hasChat() { return hasChat; }
+    public static boolean hasPermission() { return hasPermission; }
+
+    // Permission plugins may not support every lookup, so every call may fail.
+
+    public static String getPrimaryGroup(Player player) {
+        if (!hasChat) return null;
+        try { return VaultAccess.chat.getPrimaryGroup(player); } catch (Exception e) { return null; }
+    }
+
+    public static String getPlayerPrefix(Player player) {
+        if (!hasChat) return null;
+        try { return VaultAccess.chat.getPlayerPrefix(player); } catch (Exception e) { return null; }
+    }
+
+    public static String getPlayerSuffix(Player player) {
+        if (!hasChat) return null;
+        try { return VaultAccess.chat.getPlayerSuffix(player); } catch (Exception e) { return null; }
+    }
+
+    public static boolean hasGroupSupport() {
+        if (!hasPermission) return false;
+        try { return VaultAccess.permission.hasGroupSupport(); } catch (Exception e) { return false; }
+    }
+
+    public static String[] getGroups() {
+        if (!hasGroupSupport()) return NONE;
+        try {
+            String[] groups = VaultAccess.permission.getGroups();
+            return groups == null ? NONE : groups;
+        } catch (Exception e) { return NONE; }
+    }
+
+    public static String[] getPlayerGroups(String world, OfflinePlayer player) {
+        if (!hasGroupSupport()) return NONE;
+        try {
+            String[] groups = VaultAccess.permission.getPlayerGroups(world, player);
+            return groups == null ? NONE : groups;
+        } catch (Exception e) { return NONE; }
     }
 }

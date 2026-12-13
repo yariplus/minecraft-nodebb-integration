@@ -1,0 +1,42 @@
+plugins {
+  id 'com.gradleup.shadow'
+}
+
+description = 'Minecraft Plugin NodeBB Integration for Velocity'
+
+repositories {
+  // Velocity
+  maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+}
+
+dependencies {
+  implementation project(':nodebb-integration-common')
+
+  // Provided by the proxy. The annotation processor writes velocity-plugin.json.
+  compileOnly 'com.velocitypowered:velocity-api:4.3.1'
+  annotationProcessor 'com.velocitypowered:velocity-api:4.3.1'
+}
+
+shadowJar {
+  archiveClassifier = ''
+
+  manifest {
+    attributes 'Implementation-Title': project.description, 'Implementation-Version': project.version
+  }
+
+  // Keep our copies of these libraries away from the proxy's and other plugins' copies.
+  relocate 'io.socket', 'com.radiofreederp.nodebbintegration.lib.socket'
+  relocate 'org.json', 'com.radiofreederp.nodebbintegration.lib.json'
+  relocate 'okhttp3', 'com.radiofreederp.nodebbintegration.lib.okhttp3'
+  relocate 'okio', 'com.radiofreederp.nodebbintegration.lib.okio'
+  relocate 'org.yaml.snakeyaml', 'com.radiofreederp.nodebbintegration.lib.snakeyaml'
+}
+
+// The shaded jar is the plugin; the plain jar would be missing its libraries.
+jar {
+  enabled = false
+}
+
+assemble {
+  dependsOn shadowJar
+}
