@@ -84,9 +84,6 @@ All players have these commands. No permission is required.
 **/link**
 Sends the player a link. Opening it while logged in to the forum connects the player to that forum account.
 
-**/register [KEY]**
-Connects the player to the forum account that the player key belongs to.
-
 ## Setting up your NodeBB forum
 
 NodeBB Integration is designed for use with the NodeBB plugin [Minecraft Integration](https://community.nodebb.org/topic/3559/nodebb-plugin-minecraft-integration-minecraft-integration).

@@ -1,7 +1,6 @@
 package com.radiofreederp.nodebbintegration;
 
 import com.radiofreederp.nodebbintegration.forge.commands.CommandNodeBBForge;
-import com.radiofreederp.nodebbintegration.forge.commands.CommandRegisterForge;
 import com.radiofreederp.nodebbintegration.forge.configuration.PluginConfigForge;
 import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
 import com.radiofreederp.nodebbintegration.tasks.TaskPing;
@@ -62,7 +61,6 @@ public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
   @Mod.EventHandler
   public void starting(FMLServerStartingEvent event) {
     event.registerServerCommand(new CommandNodeBBForge(this));
-    event.registerServerCommand(new CommandRegisterForge());
   }
 
   @Override

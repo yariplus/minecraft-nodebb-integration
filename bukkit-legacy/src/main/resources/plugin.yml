@@ -7,5 +7,3 @@ commands:
   nodebb:
     description: NodeBB Integration parent command.
     permission: nodebb.admin
-  register:
-    description: Register your Minecraft account with your forum account.

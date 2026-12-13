@@ -2,7 +2,6 @@ package com.radiofreederp.nodebbintegration;
 
 import com.radiofreederp.nodebbintegration.bukkit.commands.CommandLinkBukkit;
 import com.radiofreederp.nodebbintegration.bukkit.commands.CommandNodeBBBukkit;
-import com.radiofreederp.nodebbintegration.bukkit.commands.CommandRegisterBukkit;
 import com.radiofreederp.nodebbintegration.bukkit.configuration.PluginConfigBukkit;
 import com.radiofreederp.nodebbintegration.bukkit.hooks.VaultHook;
 import com.radiofreederp.nodebbintegration.bukkit.listeners.*;
@@ -113,7 +112,6 @@ public class NodeBBIntegrationBukkit extends JavaPlugin implements NodeBBIntegra
 
         // Register commands.
         this.getCommand("nodebb").setExecutor(new CommandNodeBBBukkit());
-        this.getCommand("register").setExecutor(new CommandRegisterBukkit());
         this.getCommand("link").setExecutor(new CommandLinkBukkit());
 
         // Turn off debug messages after setup.

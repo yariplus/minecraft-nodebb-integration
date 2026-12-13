@@ -7,9 +7,6 @@ commands:
   nodebb:
     description: NodeBB Integration parent command.
     permission: nodebb.admin
-  register:
-    description: Link your player to your forum account using your player key.
-    usage: /register <player key>
   link:
     description: Get a link that connects your player to your forum account.
 permissions:
