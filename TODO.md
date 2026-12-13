@@ -14,12 +14,13 @@ Last updated 2026-12-13, at version 0.9.0-alpha.1.
 - **Events sent while disconnected are dropped.** Joins, quits and chat are not queued for when the forum comes back. The plugin retries after 5, 10, 20 and 40 seconds, then every minute.
 - **Velocity reports no prefixes or groups.** This needs a LuckPerms hook.
 - **`backend` role sends chat only.** A server that shares an API key with a proxy cannot report its TPS, world or scoreboards. Fixing this needs the forum plugin to accept a partial status. Until then, give each instance its own API key.
+- **Paper logs an exception on shutdown.** `SocketIOClient.closeSocket()` closes the socket on the socket library's own thread, which runs after Paper has closed the plugin's jar, so it fails with `zip file closed`. The connection still ends.
 - **Folia is not supported.** The Bukkit plugin uses the Bukkit scheduler.
 - **`syncgroups` does nothing useful.** The forum plugin has the `ranksWithMembers` and `offlinePlayers` routes commented out.
 
 ## Other platforms
 
-The Sponge, Forge and BungeeCord sources in this repository predate NodeBB v4 and are left out of the build. Suggested order:
+The Sponge, Forge and BungeeCord sources in this repository predate NodeBB v4 and are left out of the build. Plugin platforms (BungeeCord, Sponge) should be added to the universal jar's `platforms` list once ported. Mod loaders are tied to Minecraft versions, so they should get their own jar for each version instead. Suggested order:
 
 1. **BungeeCord.** Reuses most of the Velocity module. BungeeCord is still maintained; Waterfall is not.
 2. **Bedrock, through Geyser and Floodgate.** Mostly forum-side handling of Floodgate names and UUIDs.

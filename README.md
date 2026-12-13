@@ -11,7 +11,7 @@ The Sponge, Forge and BungeeCord versions in this repository have not been updat
 
 ### On a Velocity proxy
 
-Place the Velocity jar in the proxy's plugins folder. A proxy reports the players on the whole network, the MOTD, the icon and its plugins. It has no worlds, tick rate, scoreboards, playtime or prefixes to report.
+Place the Velocity jar, or the universal jar, in the proxy's plugins folder. A proxy reports the players on the whole network, the MOTD, the icon and its plugins. It has no worlds, tick rate, scoreboards, playtime or prefixes to report.
 
 The proxy takes over the `/link` command for every server behind it.
 
@@ -43,7 +43,7 @@ NodeBB Integration sends socket events to your forum when a Bukkit event occurs.
 
 ## Plugin Configuration
 
-1. Place the NodeBB Integration jar into your plugins folder and restart your Minecraft server.
+1. Place the NodeBB Integration jar into your plugins folder and restart your Minecraft server. The universal jar works on Bukkit, Spigot, Paper and Velocity.
 2. On your forum, go to **Plugins->Minecraft Integration** in the admin control panel, add a server, and copy its API key.
 3. On your Minecraft server console, enter `/nodebb url https://community.example.com/` and then `/nodebb key {APIkey}`
 
@@ -159,7 +159,7 @@ Requires a JDK 25 or later.
 
     ./gradlew build
 
-The plugin jars are written to `bukkit/build/libs` and `velocity/build/libs`.
+The plugin jars are written to `bukkit/build/libs` and `velocity/build/libs`. The universal jar, which contains both, is written to `universal/build/libs`.
 
 ## Project Information
 
