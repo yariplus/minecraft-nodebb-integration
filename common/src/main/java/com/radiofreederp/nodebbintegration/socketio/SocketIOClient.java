@@ -56,6 +56,29 @@ public final class SocketIOClient {
     }
 
     public static void connect() { if (instance != null) instance.connectSocket(); }
+
+    // Called every second while disconnected. Tries again after 5, 10, 20 and 40 seconds, then every minute.
+    public static void retry() { if (instance != null) instance.retrySocket(); }
+
+    private static final long FIRST_RETRY_DELAY = 5000;
+    private static final long MAX_RETRY_DELAY = 60000;
+    private volatile long retryDelay = FIRST_RETRY_DELAY;
+    private volatile long retryAt = 0;
+
+    private void retrySocket() {
+        long now = System.currentTimeMillis();
+
+        if (retryAt == 0) {
+            retryAt = now + retryDelay;
+            return;
+        }
+        if (now < retryAt) return;
+
+        retryDelay = Math.min(retryDelay * 2, MAX_RETRY_DELAY);
+        retryAt = now + retryDelay;
+
+        connectSocket();
+    }
     public static boolean connected() { return hasSocket() && instance.socket.connected(); }
     public static boolean disconnected() { return !connected(); }
     public static void close() {
@@ -149,6 +172,8 @@ public final class SocketIOClient {
     private void setupSocket(final Socket socket) {
         socket.on(Socket.EVENT_CONNECT, args -> {
             warnedKey = false;
+            retryAt = 0;
+            retryDelay = FIRST_RETRY_DELAY;
             Logger.notice("Connected to the forum.");
             messageOps("Connected to the forum.");
             try {

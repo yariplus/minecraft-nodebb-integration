@@ -42,6 +42,7 @@ shadowJar {
   relocate 'org.json', 'com.radiofreederp.nodebbintegration.lib.json'
   relocate 'okhttp3', 'com.radiofreederp.nodebbintegration.lib.okhttp3'
   relocate 'okio', 'com.radiofreederp.nodebbintegration.lib.okio'
+  relocate 'org.yaml.snakeyaml', 'com.radiofreederp.nodebbintegration.lib.snakeyaml'
 }
 
 // The shaded jar is the plugin; the plain jar would be missing its libraries.

@@ -29,6 +29,8 @@ public class MinecraftServerEvents {
     }
 
     public static void onPlayerJoin(final Object player, final JSONObject data) {
+        if (!PluginConfig.instance.getRole().sendsJoinQuit()) return;
+
         final String socketEvent = ESocketEvent.PLAYER_JOIN;
 
         sendEvent(socketEvent, data, object -> {
@@ -49,8 +51,23 @@ public class MinecraftServerEvents {
     }
 
     public static void onPlayerQuit(final Object player, final JSONObject data) {
+        if (!PluginConfig.instance.getRole().sendsJoinQuit()) return;
+
         final String socketEvent = ESocketEvent.PLAYER_QUIT;
 
         sendEvent(socketEvent, data, null);
+    }
+
+    public static void onPlayerChat(final String id, final String name, final String message) {
+        if (!PluginConfig.instance.getRole().sendsChat()) return;
+        if (SocketIOClient.disconnected()) return;
+
+        JSONObject data = new JSONObject();
+        data.put("id", id);
+        data.put("name", name);
+        data.put("message", message);
+        data.put("date", System.currentTimeMillis());
+
+        sendEvent(ESocketEvent.PLAYER_CHAT_EVENT, data, null);
     }
 }

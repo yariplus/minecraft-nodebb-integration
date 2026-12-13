@@ -4,6 +4,7 @@ dependencies {
   // 2.x speaks the Socket.IO v3/v4 protocol that NodeBB uses.
   api 'io.socket:socket.io-client:2.1.2'
   api 'org.json:json:20260814'
+  api 'org.yaml:snakeyaml:2.7'
 }
 
 // Stamp the build version into NBBPlugin.

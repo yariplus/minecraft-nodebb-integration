@@ -1,6 +1,7 @@
 package com.radiofreederp.nodebbintegration.commands;
 
 import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
+import com.radiofreederp.nodebbintegration.configuration.Role;
 import com.radiofreederp.nodebbintegration.socketio.ESocketEvent;
 import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
 import com.radiofreederp.nodebbintegration.tasks.Messages;
@@ -76,6 +77,10 @@ public class CommandNodeBB extends MinecraftCommand {
                         server.sendMessage(sender, "socket.io address is " + config.getSocketAddress());
                         server.sendMessage(sender, "socket.io namespace is " + config.getSocketNamespace());
                         server.sendMessage(sender, "socket.io transports is " + config.getSocketTransportsAsString());
+                        server.sendMessage(sender, "Role is " + config.getRole().getName());
+                        break;
+                    case "role":
+                        server.sendMessage(sender, "Role is " + config.getRole().getName());
                         break;
                     case "name":
                         server.sendMessage(sender, "Forum Name is " + config.getForumName());
@@ -145,6 +150,17 @@ public class CommandNodeBB extends MinecraftCommand {
                         server.sendConsoleMessage(Messages.SOCKETIO_DOMAIN_SET, vars);
                         config.save();
                         SocketIOClient.connect();
+                        break;
+                    case "role":
+                        Role role = Role.fromName(value);
+                        if (role == null) {
+                            server.sendMessage(sender, "Role must be standalone, proxy or backend.");
+                            break;
+                        }
+                        config.setRole(role);
+                        server.sendMessage(sender, "Set role to " + role.getName());
+                        Logger.log("Set role to " + role.getName());
+                        config.save();
                         break;
                     case "namespace":
                         config.setSocketNamespace(value);

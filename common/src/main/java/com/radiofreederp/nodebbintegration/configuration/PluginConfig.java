@@ -71,6 +71,10 @@ public abstract class PluginConfig implements IPluginConfig {
 
 	public static boolean getDebug() { return debug; }
 
+	// Platforms without a role setting report everything.
+	public Role getRole() { return Role.STANDALONE; }
+	public void setRole(Role role) {}
+
 	public static JSONObject setPlayerVotes(JSONObject req) {
 		return new JSONObject();
 	}
