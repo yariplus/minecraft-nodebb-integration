@@ -2,7 +2,8 @@ package com.radiofreederp.nodebbintegration;
 
 import com.radiofreederp.nodebbintegration.bukkit.commands.CommandLinkBukkit;
 import com.radiofreederp.nodebbintegration.bukkit.commands.CommandNodeBBBukkit;
-import com.radiofreederp.nodebbintegration.bukkit.configuration.PluginConfigBukkit;
+import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
+import com.radiofreederp.nodebbintegration.configuration.YamlPluginConfig;
 import com.radiofreederp.nodebbintegration.bukkit.hooks.VaultHook;
 import com.radiofreederp.nodebbintegration.bukkit.listeners.*;
 import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
@@ -92,7 +93,7 @@ public class NodeBBIntegrationBukkit extends JavaPlugin implements NodeBBIntegra
         Logger.init(this);
 
         // Loads config and updates if necessary.
-		new PluginConfigBukkit();
+        new YamlPluginConfig(getDataFolder());
 
         // Start the socket client.
         SocketIOClient.create(this);
@@ -108,14 +109,13 @@ public class NodeBBIntegrationBukkit extends JavaPlugin implements NodeBBIntegra
         getServer().getPluginManager().registerEvents(new ListenerPlayerQuit(this), this);
         getServer().getPluginManager().registerEvents(new ListenerPlayerChat(this), this);
         getServer().getPluginManager().registerEvents(new ListenerServerListPing(this), this);
-        getServer().getPluginManager().registerEvents(new ListenerWorldSave(this), this);
 
         // Register commands.
         this.getCommand("nodebb").setExecutor(new CommandNodeBBBukkit());
         this.getCommand("link").setExecutor(new CommandLinkBukkit());
 
         // Turn off debug messages after setup.
-        PluginConfigBukkit.setDebug(false);
+        PluginConfig.setDebug(false);
     }
 
     @Override

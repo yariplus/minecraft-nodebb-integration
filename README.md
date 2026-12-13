@@ -3,11 +3,25 @@ This Bukkit plugin is a companion app for [Minecraft Integration](https://commun
 
 ## Requirements
 
-- A Bukkit, Spigot or Paper server for Minecraft 1.21 or later, running Java 25 or later.
+- A Bukkit, Spigot or Paper server for Minecraft 1.21 or later, or a Velocity 4 proxy, running Java 25 or later.
 - A NodeBB forum v4.0.0 or later with [nodebb-plugin-minecraft-integration](https://github.com/yariplus/nodebb-plugin-minecraft-integration) 0.9.0 or later.
 - Optional: [Vault](https://github.com/MilkBowl/Vault) and a permissions plugin, to send player prefixes and groups to the forum.
 
 The Sponge, Forge and BungeeCord versions in this repository have not been updated for NodeBB v4 and are not built.
+
+### On a Velocity proxy
+
+Place the Velocity jar in the proxy's plugins folder. A proxy reports the players on the whole network, the MOTD, the icon and its plugins. It has no worlds, tick rate, scoreboards, playtime or prefixes to report.
+
+The proxy takes over the `/link` command for every server behind it.
+
+Give the proxy its own server entry and API key on the forum. If the proxy and the servers behind it must share one API key, set a role on each with `/nodebb role` so that nothing is reported twice:
+
+Role | Reports
+---------------|-------------
+**standalone** | Everything. The default, for an instance with its own API key.
+**proxy** | Joins, quits and the status. Chat is left to the servers.
+**backend** | Chat only. Joins, quits and the status are left to the proxy.
 
 ### What is NodeBB?
 
@@ -35,7 +49,7 @@ NodeBB Integration sends socket events to your forum when a Bukkit event occurs.
 
 The server connects to the forum as soon as both are set. *No server restart is required.*
 
-The settings are saved to `plugins/NodeBBIntegration/settings.yml`:
+The settings are saved to `plugins/NodeBBIntegration/settings.yml` (`plugins/nodebbintegration/settings.yml` on Velocity):
 
 Option | Usage
 ---------------|-------------
@@ -45,6 +59,7 @@ Option | Usage
 **SocketIO Address** | Advanced use only. Where the forum serves socket.io, if that is not the forum URL.
 **SocketIO Transports** | Advanced use only. Default is `polling` and `websocket`
 **SocketIO Namespace** | Advanced use only. Default is `plugins.MinecraftIntegration`
+**Role** | `standalone`, `proxy` or `backend`. See "On a Velocity proxy" above. Default is `standalone`
 
 After editing the file by hand, use the command `/nodebb reload` to reconnect to the forum.
 
@@ -70,6 +85,9 @@ Gets or sets the forum URL and reconnects.
 
 **/nodebb name [name]**
 Gets or sets the forum name.
+
+**/nodebb role [standalone|proxy|backend]**
+Gets or sets what this server reports to the forum.
 
 **/nodebb settings**
 Shows the connection status and all settings.
@@ -141,7 +159,7 @@ Requires a JDK 25 or later.
 
     ./gradlew build
 
-The plugin jar is written to `bukkit/build/libs`.
+The plugin jars are written to `bukkit/build/libs` and `velocity/build/libs`.
 
 ## Project Information
 

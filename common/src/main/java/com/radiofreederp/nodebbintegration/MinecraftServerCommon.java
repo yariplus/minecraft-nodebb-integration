@@ -2,6 +2,7 @@ package com.radiofreederp.nodebbintegration;
 
 import com.radiofreederp.nodebbintegration.utils.Helpers;
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.util.HashMap;
 import java.util.List;
@@ -25,6 +26,18 @@ public abstract class MinecraftServerCommon implements IMinecraftServerCommon {
 
     abstract public String translateColors(String string);
     abstract public String removeColors(String string);
+
+    // What follows is optional: a proxy has no worlds, tick rate, scoreboards or
+    // permission groups. Null and empty values are left out of what is sent to the forum.
+    @Override public String getTPS() { return null; }
+    @Override public String getWorldType() { return null; }
+    @Override public String getWorldName() { return null; }
+    @Override public String getServerIcon() { return ""; }
+    @Override public String getPlayerPrefix(Object player) { return null; }
+    @Override public JSONArray getScoreboards() { return new JSONArray(); }
+    @Override public JSONObject getGroups() { return new JSONObject(); }
+    @Override public JSONObject getGroupsWithMembers() { return new JSONObject(); }
+    @Override public JSONObject getOfflinePlayers() { return new JSONObject(); }
 
     // TODO: Replace parameters with a message interface.
     // Send single message.

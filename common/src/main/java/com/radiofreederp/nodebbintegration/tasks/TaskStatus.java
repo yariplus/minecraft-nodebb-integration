@@ -2,6 +2,7 @@ package com.radiofreederp.nodebbintegration.tasks;
 
 import com.radiofreederp.nodebbintegration.MinecraftServerCommon;
 import com.radiofreederp.nodebbintegration.NodeBBIntegrationPlugin;
+import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
 import com.radiofreederp.nodebbintegration.socketio.ESocketEvent;
 import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
 import com.radiofreederp.nodebbintegration.utils.Logger;
@@ -29,6 +30,8 @@ public class TaskStatus implements Runnable {
             SocketIOClient.connect();
             return;
         }
+
+        if (!PluginConfig.instance.getRole().sendsStatus()) return;
 
         final String socketEvent = ESocketEvent.SERVER_STATUS;
 

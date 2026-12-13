@@ -22,6 +22,7 @@ public final class Messages {
 	  "&e/nodebb key [key] &r- Get or set the forum API key.",
 	  "&e/nodebb name [name] &r- Get or set the forum name.",
 	  "&e/nodebb socket [address] &r- Get or set the socket.io address.",
+	  "&e/nodebb role [standalone|proxy|backend] &r- Get or set what this server reports.",
 	  "&e/nodebb settings &r- View all settings values.",
 	  "&e/nodebb reset &r- Return all settings values to defaults.",
 	  "&e/nodebb syncgroups &r- Send permission groups and their members to the forum.",
