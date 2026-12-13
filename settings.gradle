@@ -2,9 +2,11 @@ rootProject.name = 'nodebb-integration'
 
 include ':nodebb-integration-common'
 include ':nodebb-integration-bukkit'
+include ':nodebb-integration-velocity'
 
 project(':nodebb-integration-common').projectDir = file('common')
 project(':nodebb-integration-bukkit').projectDir = file('bukkit')
+project(':nodebb-integration-velocity').projectDir = file('velocity')
 
 // The bukkit-legacy, bungeecord, forge, sponge and universal folders are not
 // part of the build. They target server APIs from 2016-2018 and have not been
