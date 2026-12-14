@@ -12,7 +12,7 @@ Last updated 2026-12-13, at version 0.9.0-alpha.1.
 - **Forum notifications in game.** The handler is written for every platform but has not shown a notification to a player. The forum only sends them for players whose UUID matches their Mojang account, which an offline-mode test server cannot give.
 - **`/nodebb syncgroups` with real groups.** The forum accepts the `ranks` and `ranksWithMembers` events since nodebb-plugin-minecraft-integration#147, but no sync has been sent from a server with Vault and a permissions plugin.
 - **Broadcasts on Sponge,** and plugins' broadcasts on Bukkit (`BroadcastMessageEvent`). Console `/say` on Paper was tested, with and without a player online.
-- **The Fabric jar on a production server.** The mod was run with Loom's `runServer` on Minecraft 1.21.11: it connected, sent its status and mod list, and sent chat, a player's and the console's `/say`, and `/link`. The remapped jar in `fabric/build/libs` has not been run on a server installed with Fabric's installer. Forum-to-server web chat and scoreboards are untested.
+- **Fabric with real players.** The jar was run on a Fabric 0.20.1 server for Minecraft 1.21.11, set up with Fabric's server launcher, with an offline-mode bot as the player. Status, mod list, chat, `/say`, `/link`, forum-to-server web chat and scoreboards all reached the forum or the game. Joins and quits were refused by the forum, which looks up the player's name at Mojang. Fabric servers using fabric-permissions-api are untried.
 - **Other servers.** Only Paper 1.21.11, SpongeVanilla, BungeeCord and Velocity 4.3.1 have been run. Plain Spigot and 26.x Bukkit servers are untried.
 
 ## Known gaps
