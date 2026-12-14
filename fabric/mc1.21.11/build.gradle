@@ -15,11 +15,12 @@ def loaderVersion = '0.20.1'
 def fabricApiVersion = '0.141.7+1.21.11'
 
 // The game's code that differs between Minecraft versions is in vanilla/,
-// one folder for each version. The other Fabric modules build these
-// sources too, for their own versions.
+// one folder for each version. The other Fabric modules, in fabric/mc<version>,
+// build the same sources in fabric/src for their own versions.
 sourceSets {
   main {
-    java.srcDirs += ['../vanilla/shared/java', '../vanilla/mc1.21.11/java']
+    java.srcDirs = ['../src/main/java', '../../vanilla/shared/java', '../../vanilla/mc1.21.11/java']
+    resources.srcDirs = ['../src/main/resources']
   }
 }
 
@@ -83,7 +84,7 @@ remapJar {
 loom {
   runs {
     server {
-      runDir = '../run/fabric'
+      runDir = '../../run/fabric'
     }
   }
 }

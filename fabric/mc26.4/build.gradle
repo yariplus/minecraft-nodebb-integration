@@ -18,8 +18,8 @@ def fabricApiVersion = '0.169.4+26.4'
 
 sourceSets {
   main {
-    java.srcDirs = ['../fabric/src/main/java', '../vanilla/shared/java', '../vanilla/mc26.4/java']
-    resources.srcDirs = ['../fabric/src/main/resources']
+    java.srcDirs = ['../src/main/java', '../../vanilla/shared/java', '../../vanilla/mc26.4/java']
+    resources.srcDirs = ['../src/main/resources']
   }
 }
 
@@ -79,7 +79,7 @@ assemble {
 loom {
   runs {
     server {
-      runDir = '../run/fabric-26.4'
+      runDir = '../../run/fabric-26.4'
     }
   }
 }
