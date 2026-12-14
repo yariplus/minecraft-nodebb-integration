@@ -3,11 +3,17 @@ rootProject.name = 'nodebb-integration'
 include ':nodebb-integration-common'
 include ':nodebb-integration-bukkit'
 include ':nodebb-integration-velocity'
+include ':nodebb-integration-sponge'
+include ':nodebb-integration-bungeecord'
+include ':nodebb-integration-universal'
 
 project(':nodebb-integration-common').projectDir = file('common')
 project(':nodebb-integration-bukkit').projectDir = file('bukkit')
 project(':nodebb-integration-velocity').projectDir = file('velocity')
+project(':nodebb-integration-sponge').projectDir = file('sponge')
+project(':nodebb-integration-bungeecord').projectDir = file('bungeecord')
+project(':nodebb-integration-universal').projectDir = file('universal')
 
-// The bukkit-legacy, bungeecord, forge, sponge and universal folders are not
+// The bukkit-legacy and forge folders are not
 // part of the build. They target server APIs from 2016-2018 and have not been
 // ported to the current forum protocol.

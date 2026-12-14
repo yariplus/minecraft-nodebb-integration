@@ -1,34 +1,50 @@
 plugins {
-  id 'com.github.johnrengelman.shadow' version '1.2.3'
+  id 'com.gradleup.shadow'
 }
 
-description = 'Minecraft NBBPlugin NodeBB Integration Universal'
+description = 'Minecraft Plugin NodeBB Integration for Bukkit, Spigot, Paper, Sponge, BungeeCord and Velocity'
 
-repositories {
-  flatDir {
-    dirs '../common/build/libs',
-      '../bukkit/build/libs',
-      '../sponge/build/libs',
-      '../forge/build/libs',
-      '../bungeecord/build/libs'
-  }
-}
+// One jar for every platform listed here. Each server reads only its own
+// metadata file (plugin.yml, sponge_plugins.json, bungee.yml, velocity-plugin.json) and loads
+// only its own main class, so the platforms' classes can sit side by side, even
+// when they are compiled for different Java versions.
+def platforms = [
+  ':nodebb-integration-bukkit',
+  ':nodebb-integration-sponge',
+  ':nodebb-integration-bungeecord',
+  ':nodebb-integration-velocity',
+]
 
 dependencies {
-  compile name: 'nodebb-integration-common-0.8.0-alpha.22-all'
-  compile name: 'nodebb-integration-bukkit-0.8.0-alpha.22'
-  //compile name: 'nodebb-integration-bungeecord-0.8.0-alpha.22'
-  compile name: 'nodebb-integration-forge-0.8.0-alpha.22'
-  compile name: 'nodebb-integration-sponge-0.8.0-alpha.22'
+  implementation project(':nodebb-integration-common')
 }
 
 shadowJar {
-  manifest {
-    attributes 'Implementation-Title': description, 'Implementation-Version': project.version
+  archiveClassifier = ''
+
+  platforms.each { path ->
+    def platform = project(path)
+    dependsOn platform.tasks.named('classes')
+    from platform.sourceSets.main.output
   }
 
-  relocate 'io.socket', 'com.radiofreederp.nodebbintegration.io.socket'
-  relocate 'org.json', 'com.radiofreederp.nodebbintegration.org.json'
-  relocate 'okhttp3', 'com.radiofreederp.nodebbintegration.okhttp3'
-  relocate 'okio', 'com.radiofreederp.nodebbintegration.okio'
+  manifest {
+    attributes 'Implementation-Title': project.description, 'Implementation-Version': project.version
+  }
+
+  // The same relocations as the platform jars.
+  relocate 'io.socket', 'com.radiofreederp.nodebbintegration.lib.socket'
+  relocate 'org.json', 'com.radiofreederp.nodebbintegration.lib.json'
+  relocate 'okhttp3', 'com.radiofreederp.nodebbintegration.lib.okhttp3'
+  relocate 'okio', 'com.radiofreederp.nodebbintegration.lib.okio'
+  relocate 'org.yaml.snakeyaml', 'com.radiofreederp.nodebbintegration.lib.snakeyaml'
+}
+
+// The shaded jar is the plugin; the plain jar would be missing its libraries.
+jar {
+  enabled = false
+}
+
+assemble {
+  dependsOn shadowJar
 }

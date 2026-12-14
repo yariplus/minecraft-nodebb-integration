@@ -1,137 +1,98 @@
 package com.radiofreederp.nodebbintegration;
 
 import com.google.inject.Inject;
+import com.radiofreederp.nodebbintegration.commands.CommandLink;
+import com.radiofreederp.nodebbintegration.commands.CommandNodeBB;
+import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
+import com.radiofreederp.nodebbintegration.configuration.YamlPluginConfig;
 import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
-import com.radiofreederp.nodebbintegration.sponge.commands.CommandLinkSponge;
-import com.radiofreederp.nodebbintegration.sponge.commands.CommandNodeBBSponge;
-import com.radiofreederp.nodebbintegration.sponge.commands.CommandRegisterSponge;
-import com.radiofreederp.nodebbintegration.sponge.configuration.PluginConfigSponge;
-import com.radiofreederp.nodebbintegration.sponge.listeners.ListenerNodeBBIntegration;
 import com.radiofreederp.nodebbintegration.tasks.TaskPing;
 import com.radiofreederp.nodebbintegration.tasks.TaskStatus;
+import com.radiofreederp.nodebbintegration.utils.Logger;
 import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
-import org.slf4j.Logger;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.json.JSONObject;
+import org.spongepowered.api.Server;
 import org.spongepowered.api.Sponge;
-import org.spongepowered.api.command.args.GenericArguments;
-import org.spongepowered.api.command.spec.CommandSpec;
+import org.spongepowered.api.command.Command;
+import org.spongepowered.api.command.CommandResult;
+import org.spongepowered.api.command.parameter.Parameter;
 import org.spongepowered.api.config.ConfigDir;
+import org.spongepowered.api.entity.living.player.server.ServerPlayer;
 import org.spongepowered.api.event.Listener;
-import org.spongepowered.api.event.game.state.GamePreInitializationEvent;
-import org.spongepowered.api.event.game.state.GameStartedServerEvent;
-import org.spongepowered.api.plugin.Plugin;
-import org.spongepowered.api.plugin.PluginContainer;
+import org.spongepowered.api.event.Order;
+import org.spongepowered.api.event.lifecycle.RegisterCommandEvent;
+import org.spongepowered.api.event.lifecycle.StartedEngineEvent;
+import org.spongepowered.api.event.lifecycle.StoppingEngineEvent;
+import org.spongepowered.api.event.message.PlayerChatEvent;
+import org.spongepowered.api.event.network.ServerSideConnectionEvent;
 import org.spongepowered.api.scheduler.Task;
-import org.spongepowered.api.text.Text;
+import org.spongepowered.api.util.Ticks;
+import org.spongepowered.plugin.PluginContainer;
+import org.spongepowered.plugin.builtin.jvm.Plugin;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.logging.Level;
 
-@Plugin(id = NBBPlugin.ID, name = NBBPlugin.NAME, version = NBBPlugin.VERSION)
+@Plugin(NBBPlugin.ID)
 public class NodeBBIntegrationSponge implements NodeBBIntegrationPlugin {
 
-    private final SpongeServer server = new SpongeServer(this);
-    private final Task.Builder taskBuilder = Task.builder();
+    // The shared code counts time in Minecraft ticks.
+    private static final long MILLIS_PER_TICK = 50;
 
-    // Logger
-    @Inject
-    private Logger logger;
-    @Inject
-    public Logger getLogger() {
-        return logger;
-    }
-    @Override
-    public void log(String message, Level level) {
-        logger.info(message);
-    }
+    private final PluginContainer container;
+    private final org.apache.logging.log4j.Logger logger;
+    private final Path configDir;
+    private final SpongeServer minecraftServer;
 
     @Inject
-    public NodeBBIntegrationSponge(Logger logger) {
+    public NodeBBIntegrationSponge(PluginContainer container, org.apache.logging.log4j.Logger logger, @ConfigDir(sharedRoot = false) Path configDir) {
+        this.container = container;
         this.logger = logger;
+        this.configDir = configDir;
+        this.minecraftServer = new SpongeServer(this);
     }
-
-    @Inject
-    private PluginContainer pluginContainer;
-
-    // Injects private dir path for config files.
-    @Inject
-    @ConfigDir(sharedRoot = false)
-    private Path privateConfigDir;
 
     @Override
     public MinecraftServerCommon getMinecraftServer() {
-        return server;
+        return minecraftServer;
     }
 
-    @Listener
-    public void onPreInitialization(GamePreInitializationEvent event) {
-        getLogger().info("Starting NodeBB Integration.");
-
-		new PluginConfigSponge(privateConfigDir);
-    }
-
-    @Listener
-    public void onServerStart(GameStartedServerEvent event) {
-        // Set static instance.
-        NBBPlugin.instance = this;
-
-        // Start logger.
-        com.radiofreederp.nodebbintegration.utils.Logger.init(this);
-
-        // Start the socket client.
-        SocketIOClient.create(this);
-
-        // Init tick task.
-        initTaskTick();
-
-        // Register listeners.
-        Sponge.getEventManager().registerListeners(this, new ListenerNodeBBIntegration());
-
-        // Register commands.
-        CommandSpec specNodeBB = CommandSpec.builder()
-                .description(Text.of("NodeBB Integration parent command."))
-                .permission("nodebb.admin")
-                .executor(new CommandNodeBBSponge())
-                .arguments(
-                        GenericArguments.optional(GenericArguments.string(Text.of("option"))),
-                        GenericArguments.optional(GenericArguments.string(Text.of("value"))),
-                        GenericArguments.optional(GenericArguments.remainingJoinedStrings(Text.of("remaining")))
-                )
-                .build();
-        CommandSpec specRegister = CommandSpec.builder()
-          .description(Text.of("Create a new forum account."))
-          .executor(new CommandRegisterSponge())
-          .arguments(
-            GenericArguments.optional(GenericArguments.string(Text.of("username"))),
-            GenericArguments.optional(GenericArguments.string(Text.of("email")))
-          )
-          .build();
-        CommandSpec specLink = CommandSpec.builder()
-          .description(Text.of("Register your Minecraft account with your forum account."))
-          .executor(new CommandLinkSponge())
-          .build();
-        Sponge.getCommandManager().register(this, specNodeBB, "nodebb");
-        Sponge.getCommandManager().register(this, specLink, "register");
-        Sponge.getCommandManager().register(this, specLink, "link");
+    @Override
+    public void log(String message, Level level) {
+        if (level.intValue() >= Level.SEVERE.intValue()) logger.error(message);
+        else if (level.intValue() >= Level.WARNING.intValue()) logger.warn(message);
+        else logger.info(message);
     }
 
     @Override
     public void runTaskAsynchronously(Runnable task) {
-        taskBuilder.execute(task).async().submit(this);
+        Sponge.asyncScheduler().submit(Task.builder().plugin(container).execute(task).build());
     }
 
+    // The async scheduler counts real time, not ticks.
     @Override
     public void runTaskTimerAsynchronously(Runnable task, int delay, int interval) {
-        taskBuilder.execute(task).async().delayTicks(delay).intervalTicks(interval).submit(this);
+        Sponge.asyncScheduler().submit(Task.builder().plugin(container).execute(task)
+            .delay(Duration.ofMillis(delay * MILLIS_PER_TICK))
+            .interval(Duration.ofMillis(interval * MILLIS_PER_TICK))
+            .build());
     }
 
     @Override
     public void runTask(Runnable task) {
-        taskBuilder.execute(task).submit(this);
+        Sponge.server().scheduler().submit(Task.builder().plugin(container).execute(task).build());
     }
 
     @Override
     public void runTaskTimer(Runnable task, int delay, int interval) {
-        taskBuilder.execute(task).delayTicks(delay).intervalTicks(interval).submit(this);
+        Sponge.server().scheduler().submit(Task.builder().plugin(container).execute(task)
+            .delay(Ticks.of(delay))
+            .interval(Ticks.of(interval))
+            .build());
     }
 
     @Override
@@ -142,11 +103,107 @@ public class NodeBBIntegrationSponge implements NodeBBIntegrationPlugin {
 
     @Override
     public void eventWebChat(Object... args) {
+        // Interpret message.
+        if (args.length == 0 || !(args[0] instanceof JSONObject)) return;
 
+        final String name = ((JSONObject) args[0]).optString("name", "");
+        final String message = ((JSONObject) args[0]).optString("message", "");
+        if (name.isEmpty() || message.isEmpty()) return;
+
+        // Socket events arrive on the socket's own thread.
+        runTask(() -> Sponge.server().broadcastAudience().sendMessage(Component.text("[")
+            .append(Component.text("WEB", NamedTextColor.GOLD))
+            .append(Component.text("] <" + name + "> " + message))));
     }
 
     @Override
-    public void eventGetPlayerVotes(Object... args) {
+    public void eventGetPlayerVotes(Object... req) {
+        // Votes are not tracked on Sponge.
+    }
 
+    @Listener
+    public void onServerStarted(StartedEngineEvent<Server> event) {
+        // Set static instance.
+        NBBPlugin.instance = this;
+
+        // Start logger.
+        Logger.init(this);
+
+        // Loads config and updates if necessary.
+        new YamlPluginConfig(configDir.toFile());
+
+        // Start the socket client.
+        SocketIOClient.create(this);
+
+        // Send the status and ping on a timer.
+        initTaskTick();
+
+        // Turn off debug messages after setup.
+        PluginConfig.setDebug(false);
+    }
+
+    @Listener
+    public void onServerStopping(StoppingEngineEvent<Server> event) {
+        // Try to close the connection gracefully.
+        SocketIOClient.close();
+    }
+
+    @Listener
+    public void onRegisterCommands(RegisterCommandEvent<Command.Parameterized> event) {
+        Parameter.Value<String> args = Parameter.remainingJoinedStrings().key("args").optional().build();
+
+        event.register(container, Command.builder()
+            .shortDescription(Component.text("NodeBB Integration parent command."))
+            .permission(SpongeServer.ADMIN_PERMISSION)
+            .addParameter(args)
+            .executor(context -> {
+                String[] words = context.one(args).map(String::trim).filter(s -> !s.isEmpty()).map(s -> s.split(" ", 2)).orElse(new String[0]);
+
+                // Everything after the option is the value, so names can have spaces.
+                String action = words.length == 0 ? "help" : words.length == 1 ? "get" : "set";
+                String option = words.length > 0 ? words[0] : null;
+                String value = words.length > 1 ? words[1] : null;
+
+                new CommandNodeBB().doCommand(context.cause().audience(), action, option, value);
+                return CommandResult.success();
+            })
+            .build(), "nodebb");
+
+        event.register(container, Command.builder()
+            .shortDescription(Component.text("Get a link that connects your player to your forum account."))
+            .executor(context -> {
+                // Sender needs to be a player.
+                if (!(context.cause().root() instanceof ServerPlayer)) {
+                    return CommandResult.error(Component.text("Command needs to be run by a player."));
+                }
+
+                ServerPlayer player = (ServerPlayer) context.cause().root();
+
+                new CommandLink().doCommand(player, null, player.uniqueId().toString(), player.name());
+                return CommandResult.success();
+            })
+            .build(), "link");
+    }
+
+    @Listener
+    public void onPlayerJoin(ServerSideConnectionEvent.Join event) {
+        // Ignore vanished players.
+        if (SpongeServer.isVanished(event.player())) return;
+
+        MinecraftServerEvents.onPlayerJoin(event.player(), minecraftServer.getPlayerJSON(event.player()));
+    }
+
+    @Listener
+    public void onPlayerLeave(ServerSideConnectionEvent.Leave event) {
+        MinecraftServerEvents.onPlayerQuit(event.player(), minecraftServer.getPlayerJSON(event.player()));
+    }
+
+    // Last, so that we only see chat that no other plugin cancelled.
+    @Listener(order = Order.POST)
+    public void onPlayerChat(PlayerChatEvent.Submit event) {
+        event.player().ifPresent(player -> MinecraftServerEvents.onPlayerChat(
+            player.uniqueId().toString(),
+            player.name(),
+            PlainTextComponentSerializer.plainText().serialize(event.message())));
     }
 }

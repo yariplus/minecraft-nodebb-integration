@@ -1,27 +1,55 @@
 plugins {
-  id 'java'
-  id 'com.github.johnrengelman.shadow' version '1.2.3'
+  id 'com.gradleup.shadow'
 }
 
-description = 'Minecraft NBBPlugin NodeBB Integration for Sponge'
+description = 'Minecraft Plugin NodeBB Integration for Sponge'
 
 repositories {
   // Sponge
-  maven { url "http://repo.spongepowered.org/maven" }
+  maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
 }
 
 dependencies {
-  compile project(':nodebb-integration-common')
-  compile group: 'org.spongepowered', name: 'spongeapi', version: '6.0.0'
+  implementation project(':nodebb-integration-common')
+
+  // Provided by the server.
+  compileOnly 'org.spongepowered:spongeapi:17.0.0'
 }
 
-configurations {
-  // Don't package plugins into JAR.
-  runtime.exclude module: 'spongeapi'
+// Sponge 17 runs Minecraft 1.21.10, and most of those servers are on Java 21.
+tasks.withType(JavaCompile).configureEach {
+  options.release = 21
+}
+
+processResources {
+  def version = project.version.toString()
+  inputs.property('version', version)
+  filesMatching('META-INF/sponge_plugins.json') {
+    expand(version: version)
+  }
 }
 
 shadowJar {
+  archiveClassifier = ''
+
   manifest {
-    attributes 'Implementation-Title': description, 'Implementation-Version': project.version
+    attributes 'Implementation-Title': project.description, 'Implementation-Version': project.version
   }
+
+  // Keep our copies of these libraries away from the server's and other plugins' copies.
+  relocate 'io.socket', 'com.radiofreederp.nodebbintegration.lib.socket'
+  relocate 'org.json', 'com.radiofreederp.nodebbintegration.lib.json'
+  relocate 'okhttp3', 'com.radiofreederp.nodebbintegration.lib.okhttp3'
+  relocate 'okio', 'com.radiofreederp.nodebbintegration.lib.okio'
+  relocate 'org.yaml.snakeyaml', 'com.radiofreederp.nodebbintegration.lib.snakeyaml'
 }
+
+// The shaded jar is the plugin; the plain jar would be missing its libraries.
+jar {
+  enabled = false
+}
+
+assemble {
+  dependsOn shadowJar
+}
+

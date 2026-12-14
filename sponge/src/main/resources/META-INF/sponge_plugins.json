@@ -1,0 +1,34 @@
+{
+  "loader": {
+    "name": "java_plain",
+    "version": "1.0"
+  },
+  "license": "CC0-1.0",
+  "plugins": [
+    {
+      "id": "nodebbintegration",
+      "name": "NodeBB Integration",
+      "version": "${version}",
+      "entrypoint": "com.radiofreederp.nodebbintegration.NodeBBIntegrationSponge",
+      "description": "Connects the server to a NodeBB forum running Minecraft Integration.",
+      "links": {
+        "homepage": "https://github.com/yariplus/minecraft-nodebb-integration",
+        "source": "https://github.com/yariplus/minecraft-nodebb-integration",
+        "issues": "https://github.com/yariplus/minecraft-nodebb-integration/issues"
+      },
+      "contributors": [
+        {
+          "name": "yariplus"
+        }
+      ],
+      "dependencies": [
+        {
+          "id": "spongeapi",
+          "version": "17.0.0",
+          "load-order": "after",
+          "optional": false
+        }
+      ]
+    }
+  ]
+}

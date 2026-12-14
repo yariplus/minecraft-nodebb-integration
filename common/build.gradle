@@ -7,6 +7,12 @@ dependencies {
   api 'org.yaml:snakeyaml:2.7'
 }
 
+// Shared by every platform, so built for the oldest Java any of them runs on:
+// BungeeCord still runs on Java 17.
+tasks.withType(JavaCompile).configureEach {
+  options.release = 17
+}
+
 // Stamp the build version into NBBPlugin.
 def generatedSrc = layout.buildDirectory.dir('generated/sources/version')
 

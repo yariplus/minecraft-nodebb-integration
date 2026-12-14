@@ -7,7 +7,10 @@ import com.radiofreederp.nodebbintegration.tasks.TaskStatus;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import io.socket.client.Ack;
 import io.socket.client.IO;
+import io.socket.client.Manager;
 import io.socket.client.Socket;
+import io.socket.thread.EventThread;
+import okhttp3.OkHttpClient;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -27,6 +30,9 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.TimeUnit;
 
 public final class SocketIOClient {
 
@@ -37,6 +43,9 @@ public final class SocketIOClient {
     private final Object connectLock = new Object();
 
     private volatile Socket socket;
+
+    // Our own HTTP client, so that its threads can be stopped when the plugin is disabled.
+    private final OkHttpClient http = new OkHttpClient();
 
     // The forum only accepts a socket that presents a session cookie and that session's CSRF token.
     private String cookie;
@@ -81,8 +90,9 @@ public final class SocketIOClient {
     }
     public static boolean connected() { return hasSocket() && instance.socket.connected(); }
     public static boolean disconnected() { return !connected(); }
+    // Called when the plugin is disabled. Waits for the socket to finish closing.
     public static void close() {
-        if (instance != null) instance.closeSocket();
+        if (instance != null) instance.shutdown();
     }
 
     /**
@@ -226,6 +236,46 @@ public final class SocketIOClient {
         }
     }
 
+    // The socket closes on the socket thread and OkHttp's threads. Wait for them to
+    // finish: the server closes the plugin's jar right after the plugin is disabled,
+    // and those threads still load classes from it while closing.
+    private void shutdown() {
+        CountDownLatch closed = new CountDownLatch(1);
+        boolean open = false;
+
+        synchronized (connectLock) {
+            Socket old = socket;
+            if (old != null) {
+                try {
+                    open = old.connected();
+                    if (open) old.io().once(Manager.EVENT_CLOSE, args -> closed.countDown());
+                } catch (Exception ignored) {}
+            }
+            closeSocket();
+        }
+
+        // Waiting on the socket thread from the socket thread would never finish.
+        if (EventThread.isCurrent()) return;
+
+        try {
+            if (open) closed.await(2, TimeUnit.SECONDS);
+
+            // Cancel requests still in flight and wait for their callbacks to run.
+            http.dispatcher().cancelAll();
+            ExecutorService pool = http.dispatcher().executorService();
+            pool.shutdown();
+            pool.awaitTermination(2, TimeUnit.SECONDS);
+            http.connectionPool().evictAll();
+
+            // Let the socket thread finish what those callbacks handed it.
+            CountDownLatch done = new CountDownLatch(1);
+            EventThread.nextTick(done::countDown);
+            done.await(1, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     // True if the forum address and API key have been changed from the defaults.
     private boolean isConfigured() {
         String url = PluginConfig.instance.getForumURL();
@@ -285,6 +335,8 @@ public final class SocketIOClient {
                     options.path = path + "socket.io";
                     options.query = "_csrf=" + URLEncoder.encode(csrf, StandardCharsets.UTF_8);
                     options.extraHeaders = headers;
+                    options.callFactory = http;
+                    options.webSocketFactory = http;
                     if (transports != null && !transports.isEmpty()) options.transports = transports.toArray(new String[0]);
 
                     // Create a new socket.

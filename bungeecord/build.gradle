@@ -1,27 +1,52 @@
 plugins {
-  id 'java'
-  id 'com.github.johnrengelman.shadow' version '1.2.3'
+  id 'com.gradleup.shadow'
 }
 
-description = 'Minecraft NBBPlugin NodeBB Integration for BungeeCord'
-
-repositories {
-  // BungeeCord
-  maven { url "https://oss.sonatype.org/content/repositories/snapshots" }
-}
+description = 'Minecraft Plugin NodeBB Integration for BungeeCord and its forks'
 
 dependencies {
-  compile project(':nodebb-integration-common')
-  compile group: 'net.md-5', name: 'bungeecord-api', version: '1.9-SNAPSHOT'
+  implementation project(':nodebb-integration-common')
+
+  // Provided by the proxy. Forks such as Waterfall implement the same API.
+  compileOnly('net.md-5:bungeecord-api:1.21-R0.4') {
+    // Only on Mojang's own repository, and not needed by this plugin.
+    exclude group: 'com.mojang', module: 'brigadier'
+  }
 }
 
-configurations {
-  // Don't package plugins into JAR.
-  runtime.exclude module: 'bungeecord-api'
+// BungeeCord runs on Java 17 or later.
+tasks.withType(JavaCompile).configureEach {
+  options.release = 17
+}
+
+processResources {
+  def version = project.version.toString()
+  inputs.property('version', version)
+  filesMatching('bungee.yml') {
+    expand(version: version)
+  }
 }
 
 shadowJar {
+  archiveClassifier = ''
+
   manifest {
-    attributes 'Implementation-Title': description, 'Implementation-Version': project.version
+    attributes 'Implementation-Title': project.description, 'Implementation-Version': project.version
   }
+
+  // Keep our copies of these libraries away from the proxy's and other plugins' copies.
+  relocate 'io.socket', 'com.radiofreederp.nodebbintegration.lib.socket'
+  relocate 'org.json', 'com.radiofreederp.nodebbintegration.lib.json'
+  relocate 'okhttp3', 'com.radiofreederp.nodebbintegration.lib.okhttp3'
+  relocate 'okio', 'com.radiofreederp.nodebbintegration.lib.okio'
+  relocate 'org.yaml.snakeyaml', 'com.radiofreederp.nodebbintegration.lib.snakeyaml'
+}
+
+// The shaded jar is the plugin; the plain jar would be missing its libraries.
+jar {
+  enabled = false
+}
+
+assemble {
+  dependsOn shadowJar
 }
