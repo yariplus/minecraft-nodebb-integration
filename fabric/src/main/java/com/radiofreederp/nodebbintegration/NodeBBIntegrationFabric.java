@@ -14,7 +14,6 @@ import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
 import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -29,14 +28,6 @@ import net.minecraft.server.level.ServerPlayer;
 import org.json.JSONObject;
 import org.slf4j.LoggerFactory;
 
-import java.util.Iterator;
-import java.util.List;
-import java.util.Queue;
-import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
 /**
@@ -46,36 +37,17 @@ import java.util.logging.Level;
  */
 public class NodeBBIntegrationFabric implements DedicatedServerModInitializer, NodeBBIntegrationPlugin {
 
-    // The shared code counts time in Minecraft ticks.
-    private static final long MILLIS_PER_TICK = 50;
-
     private static final org.slf4j.Logger LOGGER = LoggerFactory.getLogger("NodeBB Integration");
 
     private final FabricServer minecraftServer = new FabricServer(this);
 
-    // Fabric has no scheduler. Tasks for the server thread run from its tick.
-    private final Queue<Runnable> nextTick = new ConcurrentLinkedQueue<>();
-    private final List<Timer> timers = new CopyOnWriteArrayList<>();
-    private ScheduledExecutorService async;
-
-    private static final class Timer {
-        final Runnable task;
-        final int interval;
-        int wait;
-
-        Timer(Runnable task, int delay, int interval) {
-            this.task = task;
-            this.wait = delay;
-            this.interval = interval;
-        }
-    }
+    private final VanillaScheduler scheduler = new VanillaScheduler(LOGGER);
 
     @Override
     public void onInitializeServer() {
         ServerLifecycleEvents.SERVER_STARTING.register(FabricServer::setServer);
         ServerLifecycleEvents.SERVER_STARTED.register(this::onServerStarted);
         ServerLifecycleEvents.SERVER_STOPPING.register(this::onServerStopping);
-        ServerTickEvents.END_SERVER_TICK.register(this::onServerTick);
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> registerCommands(dispatcher));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onPlayerJoin(handler.getPlayer()));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> onPlayerLeave(handler.getPlayer()));
@@ -98,22 +70,22 @@ public class NodeBBIntegrationFabric implements DedicatedServerModInitializer, N
 
     @Override
     public void runTaskAsynchronously(Runnable task) {
-        if (async != null) async.execute(task);
+        scheduler.runTaskAsynchronously(task);
     }
 
     @Override
     public void runTaskTimerAsynchronously(Runnable task, int delay, int interval) {
-        if (async != null) async.scheduleAtFixedRate(task, delay * MILLIS_PER_TICK, interval * MILLIS_PER_TICK, TimeUnit.MILLISECONDS);
+        scheduler.runTaskTimerAsynchronously(task, delay, interval);
     }
 
     @Override
     public void runTask(Runnable task) {
-        nextTick.add(task);
+        scheduler.runTask(task);
     }
 
     @Override
     public void runTaskTimer(Runnable task, int delay, int interval) {
-        timers.add(new Timer(task, delay, interval));
+        scheduler.runTaskTimer(task, delay, interval);
     }
 
     @Override
@@ -151,11 +123,7 @@ public class NodeBBIntegrationFabric implements DedicatedServerModInitializer, N
         NBBPlugin.instance = this;
         Logger.init(this);
 
-        async = Executors.newSingleThreadScheduledExecutor(runnable -> {
-            Thread thread = new Thread(runnable, "NodeBB Integration");
-            thread.setDaemon(true);
-            return thread;
-        });
+        scheduler.start(server);
 
         // Loads config and updates if necessary.
         new YamlPluginConfig(FabricLoader.getInstance().getConfigDir().resolve(NBBPlugin.ID).toFile());
@@ -170,33 +138,9 @@ public class NodeBBIntegrationFabric implements DedicatedServerModInitializer, N
     private void onServerStopping(MinecraftServer server) {
         SocketIOClient.close();
 
-        timers.clear();
-        nextTick.clear();
-        if (async != null) async.shutdownNow();
-        async = null;
+        scheduler.stop();
 
         FabricServer.setServer(null);
-    }
-
-    private void onServerTick(MinecraftServer server) {
-        Runnable task;
-        while ((task = nextTick.poll()) != null) run(task);
-
-        for (Iterator<Timer> it = timers.iterator(); it.hasNext(); ) {
-            Timer timer = it.next();
-            if (--timer.wait > 0) continue;
-
-            timer.wait = Math.max(1, timer.interval);
-            run(timer.task);
-        }
-    }
-
-    private static void run(Runnable task) {
-        try {
-            task.run();
-        } catch (RuntimeException e) {
-            LOGGER.error("A NodeBB Integration task failed", e);
-        }
     }
 
     private void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
