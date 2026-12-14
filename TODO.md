@@ -18,7 +18,6 @@ Last updated 2026-12-13, at version 0.9.0-alpha.1.
 - **Events sent while disconnected are dropped.** Joins, quits and chat are not queued for when the forum comes back. The plugin retries after 5, 10, 20 and 40 seconds, then every minute.
 - **Proxies report no prefixes or groups.** Velocity and BungeeCord need a LuckPerms hook.
 - **`backend` role sends chat only.** A server that shares an API key with a proxy cannot report its TPS, world or scoreboards. Fixing this needs the forum plugin to accept a partial status. Until then, give each instance its own API key.
-- **Proxies send no broadcasts.** BungeeCord's `/alert` and Velocity have no hook yet. Placeholders are Bukkit only.
 - **Folia is not supported.** The Bukkit plugin uses the Bukkit scheduler.
 - **`syncgroups` does nothing useful.** The forum plugin has the `ranksWithMembers` and `offlinePlayers` routes commented out.
 

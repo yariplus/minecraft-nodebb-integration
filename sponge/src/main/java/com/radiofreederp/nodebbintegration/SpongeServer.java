@@ -13,11 +13,14 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.spongepowered.api.Platform;
+import org.spongepowered.api.ResourceKey;
 import org.spongepowered.api.Server;
 import org.spongepowered.api.Sponge;
 import org.spongepowered.api.data.Keys;
 import org.spongepowered.api.effect.VanishState;
 import org.spongepowered.api.entity.living.player.server.ServerPlayer;
+import org.spongepowered.api.placeholder.PlaceholderContext;
+import org.spongepowered.api.placeholder.PlaceholderParser;
 import org.spongepowered.api.registry.RegistryTypes;
 import org.spongepowered.api.scoreboard.Score;
 import org.spongepowered.api.scoreboard.Scoreboard;
@@ -30,6 +33,7 @@ import org.spongepowered.plugin.PluginContainer;
 import org.spongepowered.plugin.metadata.PluginMetadata;
 
 import java.io.File;
+import java.util.Optional;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -235,6 +239,31 @@ public class SpongeServer extends MinecraftServerCommon {
     @Override
     public int getMaxPlayers() {
         return server().maxPlayers();
+    }
+
+    /**
+     * Sponge's own placeholders, by their key: "sponge:name". Anything after a
+     * second colon is the placeholder's argument. They are resolved for the
+     * server, not a player.
+     */
+    @Override
+    public String resolvePlaceholder(String name) {
+        String[] parts = name.split(":", 3);
+        if (parts.length < 2) return null;
+
+        try {
+            ResourceKey key = ResourceKey.of(parts[0], parts[1]);
+            Optional<PlaceholderParser> parser = RegistryTypes.PLACEHOLDER_PARSER.get().findValue(key);
+            if (!parser.isPresent()) return null;
+
+            PlaceholderContext.Builder context = PlaceholderContext.builder();
+            if (parts.length > 2) context.argumentString(parts[2]);
+
+            return PlainTextComponentSerializer.plainText().serialize(parser.get().parse(context.build()));
+        } catch (RuntimeException e) {
+            Logger.log("Could not resolve placeholder " + name + ": " + e);
+            return null;
+        }
     }
 
     @Override

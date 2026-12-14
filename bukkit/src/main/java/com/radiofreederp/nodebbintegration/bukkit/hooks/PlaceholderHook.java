@@ -12,19 +12,11 @@ public final class PlaceholderHook
 {
     private PlaceholderHook() {}
 
-    // Whether the missing plugin was already reported, so it is said once.
-    private static boolean warned = false;
-
     /** The placeholder's value for the server, not a player, or null if it can't be resolved. */
     public static String resolve(String name)
     {
-        if (!Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
-            if (!warned) {
-                warned = true;
-                Logger.error("Placeholders are set in settings.yml, but PlaceholderAPI is not installed.");
-            }
-            return null;
-        }
+        // Without it, only the built-in placeholders are sent.
+        if (!Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) return null;
 
         try {
             return PlaceholderAccess.resolve(name);

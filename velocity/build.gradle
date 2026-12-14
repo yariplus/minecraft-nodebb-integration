@@ -14,6 +14,10 @@ dependencies {
 
   // Provided by the proxy. The annotation processor writes velocity-plugin.json.
   compileOnly 'com.velocitypowered:velocity-api:4.3.1'
+  // Optional: placeholders from MiniPlaceholders, if it is installed.
+  compileOnly('io.github.miniplaceholders:miniplaceholders-api:3.2.0') {
+    transitive = false
+  }
   annotationProcessor 'com.velocitypowered:velocity-api:4.3.1'
 }
 
