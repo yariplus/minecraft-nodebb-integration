@@ -1,6 +1,5 @@
 package com.radiofreederp.nodebbintegration;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.logging.LogUtils;
 import com.radiofreederp.nodebbintegration.commands.CommandLink;
@@ -201,10 +200,10 @@ public class NodeBBIntegrationNeoForge implements NodeBBIntegrationPlugin {
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("nodebb")
-            .requires(NeoForgeServer::isAdmin)
+            .requires(Vanilla.admin())
             .executes(context -> nodebb(context, ""))
-            .then(Commands.argument("args", StringArgumentType.greedyString())
-                .executes(context -> nodebb(context, StringArgumentType.getString(context, "args")))));
+            .then(Commands.argument("args", Vanilla.greedyString())
+                .executes(context -> nodebb(context, Vanilla.getString(context, "args")))));
 
         event.getDispatcher().register(Commands.literal("link")
             .executes(context -> {

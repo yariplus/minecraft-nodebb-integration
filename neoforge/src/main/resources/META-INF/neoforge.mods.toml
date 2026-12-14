@@ -14,13 +14,13 @@ description = "Connects the server to a NodeBB forum running Minecraft Integrati
 [[dependencies.nodebbintegration]]
 modId = "neoforge"
 type = "required"
-versionRange = "[21.11,)"
+versionRange = "${neoforge}"
 ordering = "NONE"
 side = "SERVER"
 
 [[dependencies.nodebbintegration]]
 modId = "minecraft"
 type = "required"
-versionRange = "[1.21.11,1.22)"
+versionRange = "${minecraft}"
 ordering = "NONE"
 side = "SERVER"

@@ -5,6 +5,9 @@ plugins {
 
 description = 'Minecraft Mod NodeBB Integration for NeoForge'
 
+evaluationDependsOn(':nodebb-integration-common')
+def commonProject = project(':nodebb-integration-common')
+
 // A mod is built for one Minecraft version, so this jar is not part of the
 // universal jar. NeoForge 21.11 runs Minecraft 1.21.11 on Java 21.
 neoForge {
@@ -13,13 +16,25 @@ neoForge {
   mods {
     nodebbintegration {
       sourceSet sourceSets.main
+      // In a test server the shared code is not shaded in, so it is loaded as part of the mod.
+      sourceSet commonProject.sourceSets.main
     }
   }
 
   runs {
     server {
       server()
+      gameDirectory = file('../run/neoforge')
     }
+  }
+}
+
+// The game's code that differs between Minecraft versions is in vanilla/,
+// one folder for each version, shared with the Fabric modules. The
+// neoforge-1.21.1 module builds these sources too, for Minecraft 1.21.1.
+sourceSets {
+  main {
+    java.srcDir '../vanilla/mc1.21.11/java'
   }
 }
 
@@ -39,10 +54,10 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 processResources {
-  def version = project.version.toString()
-  inputs.property('version', version)
+  def props = [version: project.version.toString(), neoforge: '[21.11,)', minecraft: '[1.21.11,1.22)']
+  inputs.properties(props)
   filesMatching('META-INF/neoforge.mods.toml') {
-    expand(version: version)
+    expand(props)
   }
 }
 
