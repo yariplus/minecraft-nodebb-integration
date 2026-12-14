@@ -13,7 +13,7 @@ This Bukkit plugin is a companion app for [Minecraft Integration](https://commun
 - Optional: [Vault](https://github.com/MilkBowl/Vault) and a permissions plugin, to send player prefixes and groups to the forum. On Sponge, a permissions plugin such as LuckPerms is enough.
 - Optional, for more placeholders than the built-in ones (see **Placeholders** below): [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) on Bukkit servers, or [MiniPlaceholders](https://github.com/MiniPlaceholders/MiniPlaceholders) on Velocity. Sponge's own placeholders need nothing extra.
 
-The Forge (MinecraftForge) version in this repository has not been updated for NodeBB v4 and is not built.
+MinecraftForge is not supported; use the NeoForge mod.
 
 ### On a Sponge server
 
