@@ -15,6 +15,3 @@ project(':nodebb-integration-sponge').projectDir = file('sponge')
 project(':nodebb-integration-bungeecord').projectDir = file('bungeecord')
 project(':nodebb-integration-universal').projectDir = file('universal')
 project(':nodebb-integration-neoforge').projectDir = file('neoforge')
-
-// The bukkit-legacy folder is not part of the build. It targets server APIs
-// from 2016-2018 and has not been ported to the current forum protocol.
