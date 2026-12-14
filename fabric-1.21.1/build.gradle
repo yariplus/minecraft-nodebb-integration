@@ -15,7 +15,7 @@ def fabricApiVersion = '0.116.19+1.21.1'
 // Minecraft 1.21.1 from vanilla/mc1.21.1.
 sourceSets {
   main {
-    java.srcDirs = ['../fabric/src/main/java', '../vanilla/mc1.21.1/java']
+    java.srcDirs = ['../fabric/src/main/java', '../vanilla/shared/java', '../vanilla/mc1.21.1/java']
     resources.srcDirs = ['../fabric/src/main/resources']
   }
 }

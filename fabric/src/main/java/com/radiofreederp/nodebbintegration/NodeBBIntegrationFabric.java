@@ -237,14 +237,14 @@ public class NodeBBIntegrationFabric implements DedicatedServerModInitializer, N
     // A player's /say and /me come here too, after onCommandMessage. Only
     // plain chat is sent from here, so that a /say reaches the forum once.
     private void onChat(PlayerChatMessage message, ServerPlayer player, ChatType.Bound params) {
-        if (!params.chatType().is(ChatType.CHAT)) return;
+        if (!Vanilla.isChatType(params, ChatType.CHAT, player.level().registryAccess())) return;
 
         MinecraftServerEvents.onPlayerChat(player.getUUID().toString(), player.getName().getString(), message.signedContent());
     }
 
     // /say is sent to the forum's chat, from players and the console alike.
     private void onCommandMessage(PlayerChatMessage message, CommandSourceStack source, ChatType.Bound params) {
-        if (!params.chatType().is(ChatType.SAY_COMMAND)) return;
+        if (!Vanilla.isChatType(params, ChatType.SAY_COMMAND, source.getLevel().registryAccess())) return;
 
         String text = message.decoratedContent().getString().trim();
         if (text.isEmpty()) return;

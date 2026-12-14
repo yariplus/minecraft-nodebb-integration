@@ -9,12 +9,13 @@ This Bukkit plugin is a companion app for [Minecraft Integration](https://commun
   - A Velocity 4 proxy, running Java 25 or later.
   - A BungeeCord proxy, or a fork such as Waterfall, for Minecraft 1.21 or later, running Java 17 or later.
   - A NeoForge server for Minecraft 1.21.11 (NeoForge 21.11) or 1.21.1 (NeoForge 21.1), running Java 21 or later.
-  - A Fabric server with Fabric Loader 0.20.1 or later and Fabric API, for Minecraft 26.4 (running Java 25 or later), 1.21.11 or 1.21.1 (running Java 21 or later).
+  - A Fabric server with Fabric Loader 0.20.1 or later and Fabric API, for Minecraft 26.4 (running Java 25 or later), 1.21.11 or 1.21.1 (running Java 21 or later), or 1.20.1 (running Java 17 or later).
+  - A MinecraftForge server for Minecraft 1.20.1 (Forge 47), running Java 17 or later.
 - A NodeBB forum v4.0.0 or later with [nodebb-plugin-minecraft-integration](https://github.com/yariplus/nodebb-plugin-minecraft-integration) 0.9.0 or later.
 - Optional: [Vault](https://github.com/MilkBowl/Vault) and a permissions plugin, to send player prefixes and groups to the forum. On Sponge, a permissions plugin such as LuckPerms is enough.
 - Optional, for more placeholders than the built-in ones (see **Placeholders** below): [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) on Bukkit servers, or [MiniPlaceholders](https://github.com/MiniPlaceholders/MiniPlaceholders) on Velocity. Sponge's own placeholders need nothing extra.
 
-MinecraftForge is not supported; use the NeoForge mod.
+MinecraftForge is supported for Minecraft 1.20.1, the version most Forge modpacks use; for later versions, use the NeoForge mod.
 
 ### On a Sponge server
 
@@ -198,11 +199,15 @@ Place the NeoForge jar for the server's Minecraft version in its `mods` folder; 
 
 ### On a Fabric server
 
-Place the Fabric jar for the server's Minecraft version in its `mods` folder, with [Fabric API](https://modrinth.com/mod/fabric-api); players need nothing installed. There is one for Minecraft 26.4, one for 1.21.11 and one for 1.21.1. As with NeoForge, each is built for one Minecraft version and is not in the universal jar, settings are in `config/nodebbintegration/settings.yml`, and `/nodebb` needs operator level 2. The server reports the same things as a NeoForge server. Fabric API's modules are listed as Fabric API in the mod list.
+Place the Fabric jar for the server's Minecraft version in its `mods` folder, with [Fabric API](https://modrinth.com/mod/fabric-api); players need nothing installed. There is one each for Minecraft 26.4, 1.21.11, 1.21.1 and 1.20.1. As with NeoForge, each is built for one Minecraft version and is not in the universal jar, settings are in `config/nodebbintegration/settings.yml`, and `/nodebb` needs operator level 2. The server reports the same things as a NeoForge server. Fabric API's modules are listed as Fabric API in the mod list.
+
+### On a MinecraftForge server
+
+Place the Forge jar in the server's `mods` folder; players need nothing installed, and can join with or without the mod. It is built for Minecraft 1.20.1 and Forge 47. As with NeoForge, settings are in `config/nodebbintegration/settings.yml`, `/nodebb` needs operator level 2, and the server reports the same things as a NeoForge server.
 
 ### Building for more than one Minecraft version
 
-The Fabric jars are all built from the sources in `fabric/src/main`, and the NeoForge jars from `neoforge/src/main`. The game's code that differs between Minecraft versions is in one small class, `Vanilla`, with a copy for each version in `vanilla/mc<version>`, used by both loaders. Each mod module builds its loader's sources with its version's copy:
+The Fabric jars are all built from the sources in `fabric/src/main`, the NeoForge jars from `neoforge/src/main`, and the Forge jar from `forge/src/main`. What all three loaders do through the game's own code is in `VanillaServer`, in `vanilla/shared`. The game's code that differs between Minecraft versions is in one small class, `Vanilla`, with a copy for each version in `vanilla/mc<version>`. Each mod module builds its loader's sources with `vanilla/shared` and its version's copy of `Vanilla`:
 
 | Module | Minecraft | `Vanilla` from | Test server |
 |---|---|---|---|
@@ -211,8 +216,12 @@ The Fabric jars are all built from the sources in `fabric/src/main`, and the Neo
 | `fabric-1.21.1` | 1.21.1 | `vanilla/mc1.21.1` | `run/fabric-1.21.1` |
 | `neoforge` | 1.21.11 | `vanilla/mc1.21.11` | `run/neoforge` |
 | `neoforge-1.21.1` | 1.21.1 | `vanilla/mc1.21.1` | `run/neoforge-1.21.1` |
+| `fabric-1.20.1` | 1.20.1 | `vanilla/mc1.20.1` | `run/fabric-1.20.1` |
+| `forge` | 1.20.1 | `vanilla/mc1.20.1` | `run/forge` |
 
 `./gradlew :nodebb-integration-<module>:runServer` starts a test server with the mod, in its folder under `run`. Add `--args=nogui` for Fabric.
+
+The Forge module builds and runs on Java 17. If the machine has no Java 17, Gradle downloads one into its own folder the first time.
 
 ## Building
 
@@ -220,7 +229,7 @@ Requires a JDK 25 or later.
 
     ./gradlew build
 
-The plugin jars are written to `bukkit/build/libs`, `sponge/build/libs`, `bungeecord/build/libs` and `velocity/build/libs`. The universal jar, which contains all four, is written to `universal/build/libs`. Each mod is written to its module's `build/libs`, as in the table above; the first build downloads Minecraft, NeoForge and Fabric.
+The plugin jars are written to `bukkit/build/libs`, `sponge/build/libs`, `bungeecord/build/libs` and `velocity/build/libs`. The universal jar, which contains all four, is written to `universal/build/libs`. Each mod is written to its module's `build/libs`, as in the table above; the first build downloads Minecraft, NeoForge, Forge and Fabric.
 
 Each module is compiled for the oldest Java its server runs on: the shared code and the BungeeCord module for Java 17, the Sponge module for Java 21, and the Bukkit and Velocity modules for Java 25. Each server loads only its own module's classes, so one jar can mix them.
 

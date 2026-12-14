@@ -1,0 +1,28 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "CC0-1.0"
+issueTrackerURL = "https://github.com/yariplus/minecraft-nodebb-integration/issues"
+
+[[mods]]
+modId = "nodebbintegration"
+version = "${version}"
+displayName = "NodeBB Integration"
+displayURL = "https://github.com/yariplus/minecraft-nodebb-integration"
+authors = "yariplus"
+description = "Connects the server to a NodeBB forum running Minecraft Integration."
+# Players need nothing installed, so clients with or without the mod can join.
+displayTest = "IGNORE_SERVER_VERSION"
+
+[[dependencies.nodebbintegration]]
+modId = "forge"
+mandatory = true
+versionRange = "${forge}"
+ordering = "NONE"
+side = "SERVER"
+
+[[dependencies.nodebbintegration]]
+modId = "minecraft"
+mandatory = true
+versionRange = "${minecraft}"
+ordering = "NONE"
+side = "SERVER"

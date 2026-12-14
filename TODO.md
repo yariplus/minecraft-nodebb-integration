@@ -1,6 +1,6 @@
 # What still needs work
 
-Last updated 2026-12-13, at version 0.9.0-alpha.1.
+Last updated 2026-12-14, at version 0.9.0-alpha.1.
 
 ## Not yet confirmed by testing
 
@@ -13,7 +13,7 @@ Last updated 2026-12-13, at version 0.9.0-alpha.1.
 - **`/nodebb syncgroups` with real groups.** The forum accepts the `ranks` and `ranksWithMembers` events since nodebb-plugin-minecraft-integration#147, but no sync has been sent from a server with Vault and a permissions plugin.
 - **Broadcasts on Sponge,** and plugins' broadcasts on Bukkit (`BroadcastMessageEvent`). Console `/say` on Paper was tested, with and without a player online.
 - **Fabric with real players.** The jar was run on a Fabric 0.20.1 server for Minecraft 1.21.11, set up with Fabric's server launcher, with an offline-mode bot as the player. Status, mod list, chat, `/say`, `/link`, forum-to-server web chat and scoreboards all reached the forum or the game. Joins and quits were refused by the forum, which looks up the player's name at Mojang. Fabric servers using fabric-permissions-api are untried.
-- **The 1.21.1 jars on installed servers.** The Fabric and NeoForge mods for Minecraft 1.21.1 were run with their modules' `runServer`, with an offline-mode bot as the player: status, mod list, chat, `/say`, `/link` (a clickable link), `/nodebb`, forum-to-server web chat and scoreboards all reached the forum or the game. Neither jar has been run on a server set up with its loader's installer.
+- **The 1.21.1 and 1.20.1 jars on installed servers.** The Fabric and NeoForge mods for Minecraft 1.21.1, and the Fabric and Forge mods for 1.20.1, were run with their modules' `runServer`, with an offline-mode bot as the player: status, mod list, chat, `/say`, `/link` (a clickable link), `/nodebb`, forum-to-server web chat and scoreboards all reached the forum or the game. None of these jars has been run on a server set up with its loader's installer; for Forge, that would also show the renaming to Forge's runtime names works.
 - **Fabric 26.4 with players.** The 26.4 jar was run with Loom's `runServer`: it connected, sent its status and mod list, sent the console's `/say`, ran `/nodebb`, and showed forum web chat in game. No test client can join 26.4 yet (mineflayer stops at 26.1), so chat, a player's `/say`, `/link`, joins, quits and scoreboards are untested there, as is the jar on a server set up with Fabric's installer.
 - **Other servers.** Only Paper 1.21.11, SpongeVanilla, BungeeCord and Velocity 4.3.1 have been run. Plain Spigot and 26.x Bukkit servers are untried.
 
@@ -26,13 +26,12 @@ Last updated 2026-12-13, at version 0.9.0-alpha.1.
 
 ## Other platforms
 
-New plugin platforms should be added to the universal jar's `platforms` list. Mod loaders are tied to Minecraft versions, so they get their own jar for each version instead. NeoForge has modules for Minecraft 1.21.11 and 1.21.1, and Fabric for 26.4, 1.21.11 and 1.21.1 (see **Building for more than one Minecraft version** in the README). Suggested order:
+New plugin platforms should be added to the universal jar's `platforms` list. Mod loaders are tied to Minecraft versions, so they get their own jar for each version instead. NeoForge has modules for Minecraft 1.21.11 and 1.21.1, Fabric for 26.4, 1.21.11, 1.21.1 and 1.20.1, and MinecraftForge for 1.20.1 (see **Building for more than one Minecraft version** in the README). Suggested order:
 
 1. **Bedrock, through Geyser and Floodgate.** Mostly forum-side handling of Floodgate names and UUIDs.
-2. **Fabric:** permissions through fabric-permissions-api when it is installed. Most of `FabricServer` is the same vanilla code as `NeoForgeServer`, and could move to `Vanilla`, or to a shared class built with each version's copy of it.
+2. **Fabric:** permissions through fabric-permissions-api when it is installed.
 3. **NeoForge:** Minecraft 26 once NeoForge 26 is stable, with `vanilla/mc26.4`. Also permission nodes through NeoForge's PermissionAPI instead of operator levels.
-
-4. **Minecraft 1.20.1,** the version most modpacks use. Nearly all of them run MinecraftForge, which would need a module of its own (ModDevGradle's `legacyforge` plugin, `mods.toml`, Forge's events). Its `Vanilla` would need the scoreboard API from before 1.20.3, and the mods Java 17.
+4. **Older Minecraft versions,** such as 1.19.2 and 1.18.2, for Forge and Fabric. Each needs its own copy of `Vanilla`, and 1.18.2 has no Fabric chat event.
 
 Beyond three or four Minecraft versions, a multi-version build tool such as Stonecutter could replace the module per version.
 

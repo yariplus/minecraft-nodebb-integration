@@ -17,7 +17,7 @@ def fabricApiVersion = '0.141.7+1.21.11'
 // sources too, for their own versions.
 sourceSets {
   main {
-    java.srcDir '../vanilla/mc1.21.11/java'
+    java.srcDirs += ['../vanilla/shared/java', '../vanilla/mc1.21.11/java']
   }
 }
 
