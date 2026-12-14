@@ -5,7 +5,7 @@ Last updated 2026-12-14, at version 0.9.0-alpha.1.
 ## Not yet confirmed by testing
 
 - **Chat and quit through a proxy.** With a Velocity proxy in `proxy` role and a Paper server in `backend` role, chat should reach the forum once (from Paper) and quit once (from the proxy). Both were lost to forum restarts during the test and need another pass.
-- **Forum-to-server web chat** (`eventWebChat`), on Bukkit, Sponge and Velocity.
+- **Forum-to-server web chat** (`eventWebChat`), on Bukkit and Sponge. On Velocity it reached players on two proxies sharing a key.
 - **Vault prefixes and groups**, and scoreboard entries with real scores.
 - **Players on Sponge.** SpongeVanilla 1.21.10 (Java 21) and the 26.4 release candidate (API 22, Java 25) were run without players: the plugin loaded, connected, sent its status and ran `/nodebb`. Joins, quits, chat, `/link`, vanish, playtime, prefixes and scoreboard entries are untested. SpongeForge is untried.
 - **Players on BungeeCord.** BungeeCord build 2118 was run on Java 21 without players or backend servers: the plugin loaded, connected, sent its status, ran `/nodebb` and shut down cleanly. Joins, quits, chat, `/link` and the `server` field are untested, as are Java 17 and forks such as Waterfall. The module is compiled against API 1.21-R0.4; build 2118 reports API 26.1.
@@ -16,7 +16,7 @@ Last updated 2026-12-14, at version 0.9.0-alpha.1.
 - **Fabric 26.1 to 26.3, and Quilt.** On 2026-12-14 the `fabric/mc26.1` jar was run with Fabric's launcher on Minecraft 26.1, 26.2 and 26.3. The Fabric jars were also run on Quilt Loader 0.30.2, with Fabric API, on 1.20.1, 1.21.1, 1.21.11, 26.1 and 26.3, and with Quilted Fabric API on 1.20.1. The bot played on 26.1 and the older versions, where everything passed as above. On 26.2 and 26.3, which mineflayer can't join, the console's `/say`, `/nodebb`, status, mod list and web chat passed. Chat, `/link` and scoreboards are untested there. `test/real-servers/quilt.sh` repeats the Quilt runs.
 - **Fabric 26.4 with players.** The 26.4 jar was run on a server set up with Fabric's launcher: it connected, sent its status and mod list, sent the console's `/say` and ran `/nodebb`. No test client can join 26.4 yet (mineflayer stops at 26.1), so chat, a player's `/say`, `/link`, joins, quits and scoreboards are untested there.
 - **ValioBungee (RedisBungee) networks** were tested on 2026-12-14 with two BungeeCord proxies (build 2118, ValioBungee 0.12.6), then two Velocity 4.3.1 proxies (ValioBungee 0.12.5), a Paper backend and a bot through each proxy: the forum showed both players, on their server, and the count stayed at 2 whichever proxy reported. Web chat across proxies, and proxies with different backend servers, are untested. Releases older than 0.12 are untried.
-- **Proxies sharing an API key without ValioBungee** were tested on 2026-12-14 with two Velocity 4.3.1 proxies and the forum change in nodebb-plugin-minecraft-integration#183: the forum showed both proxies' players. BungeeCord and PaperProxy were not run this way, and joins and quits, which add to and remove from a proxy's players, only in the forum's tests.
+- **Proxies sharing an API key without ValioBungee** were tested on 2026-12-14, with the forum changes in nodebb-plugin-minecraft-integration#183, #184 and #185. On two Velocity 4.3.1 proxies with a bot each, the forum showed both proxies' players and the sum of their limits, web chat reached both bots once, the MOTD stayed one proxy's, and a proxy that shut down was gone from the forum within a second. Two BungeeCord proxies, each in front of its own Paper server, showed both players on their own servers. Joins and quits were tested with scripted proxies and real Mojang players, as the bots' joins are refused. Untested: a `backend` server sharing a proxy's key, notifications in game, and PaperProxy.
 - **Other servers.** Only Paper 1.21.11, SpongeVanilla, BungeeCord and Velocity 4.3.1 have been run. Plain Spigot and 26.x Bukkit servers are untried.
 
 ## Known gaps
@@ -42,4 +42,4 @@ Beyond three or four Minecraft versions, a multi-version build tool such as Ston
 These are fixed in nodebb-plugin-minecraft-integration, not here:
 
 - Accepting a partial status, for the `backend` role above.
-- Adding up the player limits of proxies that share an API key: nodebb-plugin-minecraft-integration#184, not yet merged.
+- Adding up the player limits of proxies that share an API key, sending web chat and notifications to every proxy, and dropping a proxy that stops: nodebb-plugin-minecraft-integration#184 and #185, not yet merged.

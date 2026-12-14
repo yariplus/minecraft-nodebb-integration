@@ -31,6 +31,7 @@ public class YamlPluginConfig extends PluginConfig {
 	private static final String KEY_SOCKET_TRANSPORTS = ConfigKey.SOCKETTRANSPORTS.getKey();
 	private static final String KEY_SOCKET_NAMESPACE = ConfigKey.SOCKETNAMESPACE.getKey();
 	private static final String KEY_ROLE = "Role";
+	private static final String KEY_INSTANCE_ID = "Instance ID";
 	private static final String KEY_PLACEHOLDERS = "Placeholders";
 
 	// Set by init(), which the parent constructor calls. Don't give these initial values here.
@@ -47,6 +48,7 @@ public class YamlPluginConfig extends PluginConfig {
 
 	@Override
 	public void init(Object... args) {
+		instanceId = null;
 		if (args.length > 0 && args[0] instanceof File) settingsFile = new File((File) args[0], "settings.yml");
 
 		settings = new LinkedHashMap<>();
@@ -77,6 +79,7 @@ public class YamlPluginConfig extends PluginConfig {
 		complete.put(KEY_SOCKET_TRANSPORTS, getSocketTransports());
 		complete.put(KEY_SOCKET_NAMESPACE, getString(KEY_SOCKET_NAMESPACE, defSocketNamespace));
 		complete.put(KEY_ROLE, getRole().getName());
+		complete.put(KEY_INSTANCE_ID, getString(KEY_INSTANCE_ID, ""));
 		complete.put(KEY_PLACEHOLDERS, getPlaceholders());
 		settings = complete;
 
@@ -129,8 +132,19 @@ public class YamlPluginConfig extends PluginConfig {
 		return transports.isEmpty() ? new ArrayList<>(defSocketTransports) : transports;
 	}
 
+	// Made from the machine and folder, unless set: a container that is
+	// recreated gets a new machine name, so give it one that stays.
 	@Override public String getInstanceId() {
-		if (instanceId == null) instanceId = InstanceId.of(settingsFile.getAbsoluteFile().getParent());
+		if (instanceId != null) return instanceId;
+
+		String configured = getString(KEY_INSTANCE_ID, "").trim();
+		if (configured.matches("[A-Za-z0-9_.:-]{1,64}")) {
+			instanceId = configured;
+		} else {
+			if (!configured.isEmpty()) Logger.notice("Instance ID may only use letters, digits and _ . : -, up to 64 of them. Using one made from this machine instead.");
+			instanceId = InstanceId.of(settingsFile.getAbsoluteFile().getParent());
+		}
+
 		return instanceId;
 	}
 

@@ -71,7 +71,7 @@ Role | Reports
 ---------------|-------------
 **standalone** | Everything. The default, for an instance with its own API key.
 **proxy** | Joins, quits and the status. Chat is left to the servers.
-**backend** | Chat only. Joins, quits and the status are left to the proxy.
+**backend** | Chat only. Joins, quits and the status are left to the proxy, which also shows the forum's web chat and notifications.
 
 #### More than one proxy
 
@@ -80,6 +80,13 @@ A network with several proxies can show on the forum as one server: install this
 With [ValioBungee](https://github.com/ProxioDev/ValioBungee) (formerly RedisBungee) installed, each proxy also reports every player on the whole network and the network's player count. Then the forum shows the whole network even if only one proxy runs this plugin, or with an older forum. Tested with ValioBungee 0.12.6 on BungeeCord and 0.12.5 on Velocity 4.3.1.
 
 With a forum that has yariplus/nodebb-plugin-minecraft-integration#184, the maximum player count shown is the sum of the proxies' own. With an older forum, it is that of the proxy that reported last.
+
+With a forum that has yariplus/nodebb-plugin-minecraft-integration#185:
+- Web chat and forum notifications reach every proxy, and each shows them to its own players. With an older forum, they reach only one proxy at a time.
+- A proxy that shuts down stops counting on the forum at once. One that stops without saying so stops counting after two minutes.
+- The MOTD, icon and version shown are those of one proxy, the same each minute, and the plugins are those of all of them.
+
+The id each proxy sends is made from the machine's name and the plugin's folder. A proxy in a container that is recreated gets a new machine name, so set **Instance ID** in its settings.yml to keep the same one.
 
 ### What is NodeBB?
 
@@ -121,6 +128,7 @@ Option | Usage
 **SocketIO Transports** | Advanced use only. Default is `polling` and `websocket`
 **SocketIO Namespace** | Advanced use only. Default is `plugins.MinecraftIntegration`
 **Role** | `standalone`, `proxy` or `backend`. See "On a Velocity or BungeeCord proxy" above. Default is `standalone`
+**Instance ID** | Tells this server apart from others that share its API key, such as the other proxies of a network. Letters, digits and `_ . : -`, up to 64. Default is empty, for one made from the machine's name and the plugin's folder. See "More than one proxy" above
 **Placeholders** | A list of placeholders to send with the server's status, resolved for the server, not a player. Default is none. See "Placeholders" below.
 
 After editing the file by hand, use the command `/nodebb reload` to reconnect to the forum.

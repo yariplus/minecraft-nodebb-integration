@@ -3,6 +3,7 @@ package com.radiofreederp.nodebbintegration.socketio;
 public interface ESocketEvent {
 	String SERVER_STATUS = "status";
 	String SERVER_PING = "ping";
+	String INSTANCE_STOP = "stop";
 	String OFFLINE_PLAYERS = "offlinePlayers";
 	String WRITE_RANKS = "ranks";
 	String RANKS_WITH_MEMBERS = "ranksWithMembers";
