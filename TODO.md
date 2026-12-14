@@ -12,6 +12,7 @@ Last updated 2026-12-13, at version 0.9.0-alpha.1.
 - **Forum notifications in game.** The handler is written for every platform but has not shown a notification to a player. The forum only sends them for players whose UUID matches their Mojang account, which an offline-mode test server cannot give.
 - **`/nodebb syncgroups` with real groups.** The forum accepts the `ranks` and `ranksWithMembers` events since nodebb-plugin-minecraft-integration#147, but no sync has been sent from a server with Vault and a permissions plugin.
 - **Broadcasts on Sponge,** and plugins' broadcasts on Bukkit (`BroadcastMessageEvent`). Console `/say` on Paper was tested, with and without a player online.
+- **The Fabric jar on a production server.** The mod was run with Loom's `runServer` on Minecraft 1.21.11: it connected, sent its status and mod list, and sent chat, a player's and the console's `/say`, and `/link`. The remapped jar in `fabric/build/libs` has not been run on a server installed with Fabric's installer. Forum-to-server web chat and scoreboards are untested.
 - **Other servers.** Only Paper 1.21.11, SpongeVanilla, BungeeCord and Velocity 4.3.1 have been run. Plain Spigot and 26.x Bukkit servers are untried.
 
 ## Known gaps
@@ -23,10 +24,10 @@ Last updated 2026-12-13, at version 0.9.0-alpha.1.
 
 ## Other platforms
 
-New plugin platforms should be added to the universal jar's `platforms` list. Mod loaders are tied to Minecraft versions, so they get their own jar for each version instead. NeoForge 21.11 (Minecraft 1.21.11) has its own module. Suggested order:
+New plugin platforms should be added to the universal jar's `platforms` list. Mod loaders are tied to Minecraft versions, so they get their own jar for each version instead. NeoForge 21.11 and Fabric (both Minecraft 1.21.11) have their own modules. Suggested order:
 
 1. **Bedrock, through Geyser and Floodgate.** Mostly forum-side handling of Floodgate names and UUIDs.
-2. **Fabric,** perhaps sharing the vanilla code with the NeoForge module.
+2. **Fabric:** permissions through fabric-permissions-api when it is installed, and Minecraft 26 once Fabric supports it. Most of `FabricServer` is the same vanilla code as `NeoForgeServer`; a shared module would need building against Minecraft for both loaders.
 3. **NeoForge:** permission nodes through NeoForge's PermissionAPI instead of operator levels, and the next Minecraft version once NeoForge 26 is out of beta.
 
 MinecraftForge is not planned; NeoForge has most modded servers.
