@@ -15,7 +15,7 @@
     "server": ["com.radiofreederp.nodebbintegration.NodeBBIntegrationFabric"]
   },
   "depends": {
-    "fabricloader": ">=${loader}",
+    "fabricloader": ">=0.15.0",
     "fabric-api": "*",
     "minecraft": "${minecraft}",
     "java": ">=${java}"

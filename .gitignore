@@ -31,3 +31,6 @@ hs_err_pid*
 
 # Local test server
 /run/
+
+# The real-server tests' Minecraft client
+/test/real-servers/bot/node_modules/

@@ -1,0 +1,9 @@
+{
+  "name": "nodebb-integration-real-server-tests",
+  "private": true,
+  "description": "A Minecraft client that tests the mod on a real server, and checks what reached the forum.",
+  "type": "commonjs",
+  "dependencies": {
+    "mineflayer": "^4.39.1"
+  }
+}

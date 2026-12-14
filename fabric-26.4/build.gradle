@@ -11,6 +11,8 @@ description = 'Minecraft Mod NodeBB Integration for Fabric (Minecraft 26.4)'
 // are written in. The game's code that differs between versions is in
 // vanilla/mc26.4.
 def minecraftVersion = '26.4'
+// The loader the mod is built with. Its fabric.mod.json asks only for 0.15,
+// as Quilt reports an older Fabric Loader version than Fabric's own.
 def loaderVersion = '0.20.1'
 def fabricApiVersion = '0.169.4+26.4'
 
@@ -39,7 +41,7 @@ dependencies {
 // Minecraft 26 requires Java 25, the root project's default.
 
 processResources {
-  def props = [version: project.version.toString(), minecraft: '~' + minecraftVersion, loader: loaderVersion, java: '25']
+  def props = [version: project.version.toString(), minecraft: '~' + minecraftVersion, java: '25']
   inputs.properties(props)
   filesMatching('fabric.mod.json') {
     expand(props)
