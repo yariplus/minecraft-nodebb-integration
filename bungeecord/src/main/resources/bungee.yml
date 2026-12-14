@@ -2,6 +2,7 @@ name: NodeBBIntegration
 main: com.radiofreederp.nodebbintegration.NodeBBIntegrationBungeeCord
 version: ${version}
 author: yariplus
-# Loaded after the alert module, so that its commands can be wrapped.
-softDepends: [cmd_alert]
+# Loaded after the alert module, so that its commands can be wrapped, and
+# after RedisBungee (ValioBungee), so that its API is ready.
+softDepends: [cmd_alert, RedisBungee]
 description: Connects the proxy to a NodeBB forum running Minecraft Integration.

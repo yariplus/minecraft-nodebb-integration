@@ -14,11 +14,13 @@ Last updated 2026-12-14, at version 0.9.0-alpha.1.
 - **Broadcasts on Sponge,** and plugins' broadcasts on Bukkit (`BroadcastMessageEvent`). Console `/say` on Paper was tested, with and without a player online.
 - **Mods with real players.** On 2026-12-14 every mod jar was run on a server set up the way a server owner would, with Fabric's server launcher or the loader's own installer, and the Java the version needs: Fabric for Minecraft 1.21.11, 1.21.1 and 1.20.1, NeoForge 21.11 and 21.1, and MinecraftForge 47 (1.20.1). An offline-mode bot was the player. On each, status, mod list, chat, `/say`, `/link` (a clickable link), `/nodebb`, forum-to-server web chat and scoreboards all reached the forum or the game, with no exceptions from the mod. Joins and quits were refused by the forum, which looks up the player's name at Mojang. Servers using fabric-permissions-api are untried.
 - **Fabric 26.4 with players.** The 26.4 jar was run on a server set up with Fabric's launcher: it connected, sent its status and mod list, sent the console's `/say` and ran `/nodebb`. No test client can join 26.4 yet (mineflayer stops at 26.1), so chat, a player's `/say`, `/link`, joins, quits and scoreboards are untested there.
+- **ValioBungee (RedisBungee) networks** were tested on 2026-12-14 with two BungeeCord proxies (build 2118, ValioBungee 0.12.6), then two Velocity 4.3.1 proxies (ValioBungee 0.12.5), a Paper backend and a bot through each proxy: the forum showed both players, on their server, and the count stayed at 2 whichever proxy reported. Web chat across proxies, and proxies with different backend servers, are untested. Releases older than 0.12 are untried.
 - **Other servers.** Only Paper 1.21.11, SpongeVanilla, BungeeCord and Velocity 4.3.1 have been run. Plain Spigot and 26.x Bukkit servers are untried.
 
 ## Known gaps
 
 - **Events sent while disconnected are dropped.** Joins, quits and chat are not queued for when the forum comes back. The plugin retries after 5, 10, 20 and 40 seconds, then every minute.
+- **PaperProxy's own multi-proxy sync is not read.** It has no API for the network's players. ValioBungee on PaperProxy should work as on Velocity, but is untried; otherwise give each PaperProxy its own API key. Letting the forum combine several proxies' reports under one key would cover it, and networks with no sync plugin at all.
 - **Proxies report no prefixes or groups.** Velocity and BungeeCord need a LuckPerms hook.
 - **`backend` role sends chat only.** A server that shares an API key with a proxy cannot report its TPS, world or scoreboards. Fixing this needs the forum plugin to accept a partial status. Until then, give each instance its own API key.
 - **Folia is not supported.** The Bukkit plugin uses the Bukkit scheduler.

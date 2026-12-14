@@ -13,6 +13,7 @@ This Bukkit plugin is a companion app for [Minecraft Integration](https://commun
   - A MinecraftForge server for Minecraft 1.20.1 (Forge 47), running Java 17 or later.
 - A NodeBB forum v4.0.0 or later with [nodebb-plugin-minecraft-integration](https://github.com/yariplus/nodebb-plugin-minecraft-integration) 0.9.0 or later.
 - Optional: [Vault](https://github.com/MilkBowl/Vault) and a permissions plugin, to send player prefixes and groups to the forum. On Sponge, a permissions plugin such as LuckPerms is enough.
+- Optional, on a network of several BungeeCord or Velocity proxies: [ValioBungee](https://github.com/ProxioDev/ValioBungee) (formerly RedisBungee), so that each proxy reports the whole network. See **More than one proxy** below.
 - Optional, for more placeholders than the built-in ones (see **Placeholders** below): [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) on Bukkit servers, or [MiniPlaceholders](https://github.com/MiniPlaceholders/MiniPlaceholders) on Velocity. Sponge's own placeholders need nothing extra.
 
 MinecraftForge is supported for Minecraft 1.20.1, the version most Forge modpacks use; for later versions, use the NeoForge mod.
@@ -36,6 +37,12 @@ Role | Reports
 **standalone** | Everything. The default, for an instance with its own API key.
 **proxy** | Joins, quits and the status. Chat is left to the servers.
 **backend** | Chat only. Joins, quits and the status are left to the proxy.
+
+#### More than one proxy
+
+A network with several proxies, kept in step by [ValioBungee](https://github.com/ProxioDev/ValioBungee) (formerly RedisBungee), shows on the forum as one server. Install ValioBungee and this plugin on every proxy, and give them all the same server entry and API key. With ValioBungee installed, each proxy reports every player on the network, with the server each is on, and the network's player count, so it doesn't matter which proxy reported last. Each proxy reports the joins, quits and chat of its own players. Tested with ValioBungee 0.12.6 on BungeeCord and 0.12.5 on Velocity 4.3.1.
+
+The maximum player count shown is the reporting proxy's own. Without ValioBungee, give each proxy its own server entry and API key, or each proxy's status will replace the others'.
 
 ### What is NodeBB?
 

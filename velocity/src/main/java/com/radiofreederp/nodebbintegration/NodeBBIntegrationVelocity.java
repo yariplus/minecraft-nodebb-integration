@@ -46,7 +46,11 @@ import java.util.logging.Level;
     url = "https://github.com/yariplus/minecraft-nodebb-integration",
     authors = {"yariplus"},
     // Loaded first if installed, for its placeholders.
-    dependencies = { @Dependency(id = "miniplaceholders", optional = true) }
+    dependencies = {
+        @Dependency(id = "miniplaceholders", optional = true),
+        // RedisBungee, now named ValioBungee, for the players on every proxy of a network.
+        @Dependency(id = "redisbungee", optional = true)
+    }
 )
 public class NodeBBIntegrationVelocity implements NodeBBIntegrationPlugin {
 
