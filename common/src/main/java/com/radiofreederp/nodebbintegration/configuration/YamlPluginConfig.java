@@ -1,5 +1,6 @@
 package com.radiofreederp.nodebbintegration.configuration;
 
+import com.radiofreederp.nodebbintegration.utils.InstanceId;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.Yaml;
@@ -34,6 +35,7 @@ public class YamlPluginConfig extends PluginConfig {
 
 	// Set by init(), which the parent constructor calls. Don't give these initial values here.
 	private File settingsFile;
+	private String instanceId;
 	private Map<String, Object> settings;
 
 	/**
@@ -125,6 +127,11 @@ public class YamlPluginConfig extends PluginConfig {
 			for (Object transport : (List<?>) value) transports.add(String.valueOf(transport));
 		}
 		return transports.isEmpty() ? new ArrayList<>(defSocketTransports) : transports;
+	}
+
+	@Override public String getInstanceId() {
+		if (instanceId == null) instanceId = InstanceId.of(settingsFile.getAbsoluteFile().getParent());
+		return instanceId;
 	}
 
 	@Override public Role getRole() {

@@ -15,8 +15,10 @@ import net.md_5.bungee.api.plugin.Plugin;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -71,9 +73,22 @@ public class BungeeCordServer extends MinecraftServerCommon {
     public ArrayList<JSONObject> getPlayerList() {
         final ArrayList<JSONObject> playerList = new ArrayList<>();
 
-        for (ProxiedPlayer player : proxy().getPlayers()) playerList.add(getPlayerJSON(player));
+        final Set<UUID> localPlayers = new HashSet<>();
+
+        for (ProxiedPlayer player : proxy().getPlayers()) {
+            playerList.add(getPlayerJSON(player));
+            localPlayers.add(player.getUniqueId());
+        }
+
+        // And the players on the network's other proxies.
+        if (hasRedisBungee()) playerList.addAll(RedisBungeeHook.getOtherPlayers(localPlayers));
 
         return playerList;
+    }
+
+    // RedisBungee, now named ValioBungee, still loads under its old name.
+    private static boolean hasRedisBungee() {
+        return proxy().getPluginManager().getPlugin("RedisBungee") != null;
     }
 
     @Override
@@ -137,7 +152,8 @@ public class BungeeCordServer extends MinecraftServerCommon {
 
     @Override
     public int getOnlinePlayers() {
-        return proxy().getOnlineCount();
+        int network = hasRedisBungee() ? RedisBungeeHook.getPlayerCount() : -1;
+        return network >= 0 ? network : proxy().getOnlineCount();
     }
 
     @Override

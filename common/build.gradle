@@ -5,6 +5,24 @@ dependencies {
   api 'io.socket:socket.io-client:2.1.2'
   api 'org.json:json:20260814'
   api 'org.yaml:snakeyaml:2.7'
+
+  // Optional, on proxies: RedisBungee (now named ValioBungee) for the players
+  // on every proxy of a network. Provided by the proxy when it is installed.
+  compileOnly('com.github.ProxioDev.ValioBungee:RedisBungee-API:0.12.6') {
+    transitive = false
+  }
+}
+
+repositories {
+  // RedisBungee is only published on JitPack. Nothing else is fetched from it.
+  exclusiveContent {
+    forRepository {
+      maven { url = 'https://jitpack.io' }
+    }
+    filter {
+      includeGroup 'com.github.ProxioDev.ValioBungee'
+    }
+  }
 }
 
 // Shared by every platform, so built for the oldest Java any of them runs on:

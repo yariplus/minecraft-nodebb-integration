@@ -16,7 +16,9 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -72,9 +74,22 @@ public class VelocityServer extends MinecraftServerCommon {
     public ArrayList<JSONObject> getPlayerList() {
         final ArrayList<JSONObject> playerList = new ArrayList<>();
 
-        for (Player player : proxy.getAllPlayers()) playerList.add(getPlayerJSON(player));
+        final Set<UUID> localPlayers = new HashSet<>();
+
+        for (Player player : proxy.getAllPlayers()) {
+            playerList.add(getPlayerJSON(player));
+            localPlayers.add(player.getUniqueId());
+        }
+
+        // And the players on the network's other proxies.
+        if (hasRedisBungee()) playerList.addAll(RedisBungeeHook.getOtherPlayers(localPlayers));
 
         return playerList;
+    }
+
+    // RedisBungee, now named ValioBungee, still loads under its old id.
+    private boolean hasRedisBungee() {
+        return proxy.getPluginManager().isLoaded("redisbungee");
     }
 
     @Override
@@ -130,7 +145,8 @@ public class VelocityServer extends MinecraftServerCommon {
 
     @Override
     public int getOnlinePlayers() {
-        return proxy.getPlayerCount();
+        int network = hasRedisBungee() ? RedisBungeeHook.getPlayerCount() : -1;
+        return network >= 0 ? network : proxy.getPlayerCount();
     }
 
     @Override
