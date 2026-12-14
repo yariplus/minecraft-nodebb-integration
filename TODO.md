@@ -24,10 +24,12 @@ Last updated 2026-12-13, at version 0.9.0-alpha.1.
 
 ## Other platforms
 
-The Forge sources in this repository predate NodeBB v4 and are left out of the build. New plugin platforms should be added to the universal jar's `platforms` list. Mod loaders are tied to Minecraft versions, so they should get their own jar for each version instead. Suggested order:
+The Forge sources in this repository predate NodeBB v4 and are left out of the build. New plugin platforms should be added to the universal jar's `platforms` list. Mod loaders are tied to Minecraft versions, so they get their own jar for each version instead. NeoForge 21.11 (Minecraft 1.21.11) has its own module. Suggested order:
 
 1. **Bedrock, through Geyser and Floodgate.** Mostly forum-side handling of Floodgate names and UUIDs.
-2. **NeoForge and Fabric,** sharing one module for the vanilla code. Whether their Gradle plugins work with this build's Gradle and JDK is unchecked.
+2. **Fabric,** perhaps sharing the vanilla code with the NeoForge module.
+3. **NeoForge:** permission nodes through NeoForge's PermissionAPI instead of operator levels, and the next Minecraft version once NeoForge 26 is out of beta.
+4. **MinecraftForge,** only if asked for: NeoForge has most of its servers.
 
 ## Depends on the forum plugin
 
