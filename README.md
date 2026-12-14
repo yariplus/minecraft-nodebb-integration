@@ -75,11 +75,11 @@ Role | Reports
 
 #### More than one proxy
 
-A network with several proxies can show on the forum as one server: install this plugin on every proxy, and give them all the same server entry and API key. Each proxy sends its own players with an id of its own, and the forum shows the players of every proxy that reported in the last three minutes, each player once. Each proxy reports the joins, quits and chat of its own players. This needs nodebb-plugin-minecraft-integration with yariplus/nodebb-plugin-minecraft-integration#183; with an older forum, each proxy's status replaces the others', so give each proxy its own server entry and API key instead. The id is made from the machine's name and the plugin's folder, so it stays the same when a proxy restarts.
+A network with several proxies can show on the forum as one server: install this plugin on every proxy, and give them all the same server entry and API key. Each proxy sends its own players with an id of its own, and the forum shows the players of every proxy that reported in the last three minutes, each player once. Each proxy reports the joins, quits and chat of its own players. This needs a forum with yariplus/nodebb-plugin-minecraft-integration#183; with an older forum, each proxy's status replaces the others', so give each proxy its own server entry and API key instead. The id is made from the machine's name and the plugin's folder, so it stays the same when a proxy restarts.
 
 With [ValioBungee](https://github.com/ProxioDev/ValioBungee) (formerly RedisBungee) installed, each proxy also reports every player on the whole network and the network's player count. Then the forum shows the whole network even if only one proxy runs this plugin, or with an older forum. Tested with ValioBungee 0.12.6 on BungeeCord and 0.12.5 on Velocity 4.3.1.
 
-The maximum player count shown is that of the proxy that reported last.
+With a forum that has yariplus/nodebb-plugin-minecraft-integration#184, the maximum player count shown is the sum of the proxies' own. With an older forum, it is that of the proxy that reported last.
 
 ### What is NodeBB?
 
