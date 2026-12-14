@@ -13,22 +13,28 @@ import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
 import com.velocitypowered.api.command.CommandManager;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.command.SimpleCommand;
+import com.velocitypowered.api.event.PostOrder;
 import com.velocitypowered.api.event.Subscribe;
+import com.velocitypowered.api.event.command.CommandExecuteEvent;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
 import com.velocitypowered.api.event.connection.PostLoginEvent;
 import com.velocitypowered.api.event.player.PlayerChatEvent;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
+import com.velocitypowered.api.plugin.Dependency;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.json.JSONObject;
 
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
@@ -38,7 +44,9 @@ import java.util.logging.Level;
     version = NBBPlugin.VERSION,
     description = "Connects the proxy to a NodeBB forum running Minecraft Integration.",
     url = "https://github.com/yariplus/minecraft-nodebb-integration",
-    authors = {"yariplus"}
+    authors = {"yariplus"},
+    // Loaded first if installed, for its placeholders.
+    dependencies = { @Dependency(id = "miniplaceholders", optional = true) }
 )
 public class NodeBBIntegrationVelocity implements NodeBBIntegrationPlugin {
 
@@ -162,6 +170,26 @@ public class NodeBBIntegrationVelocity implements NodeBBIntegrationPlugin {
         if (status != DisconnectEvent.LoginStatus.SUCCESSFUL_LOGIN && status != DisconnectEvent.LoginStatus.PRE_SERVER_JOIN) return;
 
         MinecraftServerEvents.onPlayerQuit(event.getPlayer(), minecraftServer.getPlayerJSON(event.getPlayer()));
+    }
+
+    // Velocity has no broadcast command of its own. Those of the common
+    // broadcast plugins are sent to the forum's chat, if the sender may run
+    // them. Last, so that only commands no other plugin denied are sent.
+    private static final Set<String> BROADCAST_COMMANDS = Set.of("alert", "broadcast");
+
+    @Subscribe(order = PostOrder.LAST)
+    public void onCommand(CommandExecuteEvent event) {
+        if (!event.getResult().isAllowed()) return;
+
+        String command = event.getResult().getCommand().orElse(event.getCommand()).trim();
+        String[] parts = command.split(" ", 2);
+        String alias = parts[0].toLowerCase(Locale.ROOT);
+
+        if (!BROADCAST_COMMANDS.contains(alias) || parts.length < 2 || parts[1].isBlank()) return;
+        if (!proxy.getCommandManager().hasCommand(alias, event.getCommandSource())) return;
+
+        // These plugins mostly take MiniMessage, whose tags the forum would show as text.
+        MinecraftServerEvents.onBroadcast("Server", MiniMessage.miniMessage().stripTags(parts[1].trim()));
     }
 
     // Chat is only read here. Changing or cancelling signed chat on a proxy disconnects the player.

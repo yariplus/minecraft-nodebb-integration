@@ -11,7 +11,7 @@ This Bukkit plugin is a companion app for [Minecraft Integration](https://commun
   - A NeoForge 21.11 server (Minecraft 1.21.11), running Java 21 or later.
 - A NodeBB forum v4.0.0 or later with [nodebb-plugin-minecraft-integration](https://github.com/yariplus/nodebb-plugin-minecraft-integration) 0.9.0 or later.
 - Optional: [Vault](https://github.com/MilkBowl/Vault) and a permissions plugin, to send player prefixes and groups to the forum. On Sponge, a permissions plugin such as LuckPerms is enough.
-- Optional: [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) on Bukkit servers, to send placeholder values with the server's status (see **Placeholders** below).
+- Optional, for more placeholders than the built-in ones (see **Placeholders** below): [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) on Bukkit servers, or [MiniPlaceholders](https://github.com/MiniPlaceholders/MiniPlaceholders) on Velocity. Sponge's own placeholders need nothing extra.
 
 The Forge (MinecraftForge) version in this repository has not been updated for NodeBB v4 and is not built.
 
@@ -24,6 +24,8 @@ Place the Sponge jar, or the universal jar, in the server's `mods` folder. Spong
 Place the Velocity or BungeeCord jar, or the universal jar, in the proxy's plugins folder. A proxy reports the players on the whole network, the MOTD, the icon and its plugins. It has no worlds, tick rate, scoreboards, playtime or prefixes to report.
 
 The proxy takes over the `/link` command for every server behind it.
+
+Broadcasts made on the proxy are sent to the forum's chat: BungeeCord's `/alert` and `/alertraw`, and on Velocity, `/alert` and `/broadcast` from whichever plugin provides them. Broadcasts are sent whatever the role, since each exists only on the instance that made it.
 
 Give the proxy its own server entry and API key on the forum. If the proxy and the servers behind it must share one API key, set a role on each with `/nodebb role` so that nothing is reported twice:
 
@@ -50,7 +52,7 @@ NodeBB Integration sends socket events to your forum when a Bukkit event occurs.
 - Synchronize server chat and forum shoutboxes. `/say`, plugins' broadcasts to every player and [Dynmap](https://github.com/webbukkit/dynmap) web chat are sent to the forum's chat as broadcasts. Dynmap web chatters named only by their IP address are sent without a name.
 - Show forum notifications to linked players while they are in game, with a link to what they are about.
 - On a proxy, list every server behind it on the forum, including those with nobody on them.
-- Send PlaceholderAPI values to the forum, for its pages and widgets to show.
+- Send placeholder values to the forum, for its pages and widgets to show.
 - Synchronize server ranks with forum group membership.
 - Apply ranks to Minecraft players based on Forum usage. (Posts, reputation, etc..)
 
@@ -73,9 +75,31 @@ Option | Usage
 **SocketIO Transports** | Advanced use only. Default is `polling` and `websocket`
 **SocketIO Namespace** | Advanced use only. Default is `plugins.MinecraftIntegration`
 **Role** | `standalone`, `proxy` or `backend`. See "On a Velocity or BungeeCord proxy" above. Default is `standalone`
-**Placeholders** | A list of PlaceholderAPI placeholders to send with the server's status, such as `server_online` or `%vault_eco_balance_top_1%`. Resolved for the server, not a player. Names may use letters, digits and `_ . : -`, up to 64 characters; values are cut to 256 characters; at most 100 are sent. Bukkit only, and needs PlaceholderAPI. Default is none
+**Placeholders** | A list of placeholders to send with the server's status, resolved for the server, not a player. Default is none. See "Placeholders" below.
 
 After editing the file by hand, use the command `/nodebb reload` to reconnect to the forum.
+
+## Placeholders
+
+The placeholders listed under **Placeholders** in settings.yml are sent with the server's status each minute, for the forum's pages and widgets to show. Names may use letters, digits and `_ . : -`, up to 64 characters, and may be written with or without their percent signs. Values are cut to 256 characters, and at most 100 are sent. A placeholder that can't be resolved is reported once in the console and left out.
+
+These work on every server and proxy, without a placeholder plugin:
+
+Placeholder | Value
+---|---
+`server_online` | Players online
+`server_max_players` | The player limit
+`server_name` | The server or proxy software, such as `Paper` or `Velocity`
+`server_version` | Its version
+`server_tps` | Ticks per second (not on proxies)
+`server_count` | How many servers a proxy has (proxies only)
+
+Each platform also resolves its own placeholders first:
+
+- **Bukkit, Spigot and Paper:** any [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) placeholder, such as `vault_eco_balance_top_1`, if PlaceholderAPI is installed.
+- **Velocity:** any global [MiniPlaceholders](https://github.com/MiniPlaceholders/MiniPlaceholders) placeholder, written as its tag without the brackets: `velocity_online_players` for `<velocity_online_players>`, or `name:argument` for a tag with an argument.
+- **Sponge:** Sponge's own placeholders, by key, such as `sponge:name`. Anything after a second colon is passed as the argument.
+- **BungeeCord:** only the built-in ones.
 
 ## Commands
 

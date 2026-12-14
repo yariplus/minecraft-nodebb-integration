@@ -43,7 +43,11 @@ public abstract class MinecraftServerCommon implements IMinecraftServerCommon {
     /** The names of the servers behind a proxy, or null on a server. */
     public List<String> getServerNames() { return null; }
 
-    /** A placeholder's value, by name without the percent signs, or null if it can't be resolved here. */
+    /**
+     * A placeholder's value from the platform's placeholder plugin, by name
+     * without the percent signs, or null if it can't be resolved there. The
+     * built-in placeholders are tried after this.
+     */
     public String resolvePlaceholder(String name) { return null; }
 
     /** The online player with this id, as the object sendMessage takes, or null. */

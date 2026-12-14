@@ -1,5 +1,6 @@
 package com.radiofreederp.nodebbintegration.tasks;
 
+import com.radiofreederp.nodebbintegration.BuiltInPlaceholders;
 import com.radiofreederp.nodebbintegration.MinecraftServerCommon;
 import com.radiofreederp.nodebbintegration.NodeBBIntegrationPlugin;
 import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
@@ -9,7 +10,9 @@ import com.radiofreederp.nodebbintegration.utils.Logger;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 public class TaskStatus implements Runnable {
@@ -30,6 +33,8 @@ public class TaskStatus implements Runnable {
     private static final int MAX_PLACEHOLDERS = 100;
     private static final int MAX_PLACEHOLDER_LENGTH = 256;
 
+    private final Set<String> unresolved = new HashSet<>();
+
     private JSONObject getPlaceholders() {
         JSONObject placeholders = new JSONObject();
 
@@ -42,7 +47,12 @@ public class TaskStatus implements Runnable {
             if (!PLACEHOLDER_NAME.matcher(name).matches()) continue;
 
             String value = server.resolvePlaceholder(name);
-            if (value == null) continue;
+            if (value == null) value = BuiltInPlaceholders.resolve(server, name);
+            if (value == null) {
+                // Said once for each name, not every minute.
+                if (unresolved.add(name)) Logger.error("The placeholder " + name + " in settings.yml could not be resolved, so it is not sent.");
+                continue;
+            }
 
             placeholders.put(name, value.length() > MAX_PLACEHOLDER_LENGTH ? value.substring(0, MAX_PLACEHOLDER_LENGTH) : value);
         }

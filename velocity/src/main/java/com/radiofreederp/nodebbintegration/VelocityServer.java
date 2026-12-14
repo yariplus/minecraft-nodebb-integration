@@ -146,6 +146,18 @@ public class VelocityServer extends MinecraftServerCommon {
     }
 
     @Override
+    public String resolvePlaceholder(String name) {
+        if (!proxy.getPluginManager().isLoaded("miniplaceholders")) return null;
+
+        try {
+            return MiniPlaceholdersHook.resolve(name);
+        } catch (Throwable e) {
+            Logger.log("Could not resolve placeholder " + name + " with MiniPlaceholders: " + e);
+            return null;
+        }
+    }
+
+    @Override
     public Object getOnlinePlayer(UUID id) {
         return proxy.getPlayer(id).orElse(null);
     }
