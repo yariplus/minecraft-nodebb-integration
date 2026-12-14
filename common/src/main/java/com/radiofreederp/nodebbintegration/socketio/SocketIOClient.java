@@ -5,6 +5,7 @@ import com.radiofreederp.nodebbintegration.NodeBBIntegrationPlugin;
 import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
 import com.radiofreederp.nodebbintegration.tasks.TaskPing;
 import com.radiofreederp.nodebbintegration.tasks.TaskStatus;
+import com.radiofreederp.nodebbintegration.utils.ForumURL;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import io.socket.client.Ack;
 import io.socket.client.IO;
@@ -316,9 +317,10 @@ public final class SocketIOClient {
                     closeSocket();
 
                     // Get config.
-                    String url = withTrailingSlash(plugin.getMinecraftServer().removeColors(PluginConfig.instance.getForumURL()));
+                    // Addresses typed into the config file get the same scheme as from /nodebb url.
+                    String url = ForumURL.format(plugin.getMinecraftServer().removeColors(PluginConfig.instance.getForumURL()));
                     String live = plugin.getMinecraftServer().removeColors(PluginConfig.instance.getSocketAddress());
-                    live = live == null || live.trim().isEmpty() ? url : withTrailingSlash(live);
+                    live = live == null || live.trim().isEmpty() ? url : ForumURL.format(live);
                     List<String> transports = PluginConfig.instance.getSocketTransports();
 
                     // Get a session cookie and its CSRF token.
@@ -363,11 +365,6 @@ public final class SocketIOClient {
                 }
             }
         });
-    }
-
-    private static String withTrailingSlash(String url) {
-        url = url.trim();
-        return url.endsWith("/") ? url : url + "/";
     }
 
     // Get the express session cookie and the CSRF token that belongs to it.

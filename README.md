@@ -120,7 +120,7 @@ Reloads the settings from disk and reconnects to the forum.
 Gets or sets the forum API Key and reconnects.
 
 **/nodebb url [url]**
-Gets or sets the forum URL and reconnects.
+Gets or sets the forum URL and reconnects. An address without `http://` or `https://` gets `https://`, unless it is on the server's machine or local network, such as `localhost:4567` or `192.168.1.20:4567`, which gets `http://`. The same goes for addresses typed into the config file.
 
 **/nodebb name [name]**
 Gets or sets the forum name.
