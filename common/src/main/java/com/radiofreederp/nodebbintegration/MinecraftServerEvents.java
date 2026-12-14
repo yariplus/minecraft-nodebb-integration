@@ -35,6 +35,9 @@ public class MinecraftServerEvents {
 
         final String socketEvent = ESocketEvent.PLAYER_JOIN;
 
+        // The forum adds the player to this instance's players until its next status.
+        data.put("instance", PluginConfig.instance.getInstanceId());
+
         sendEvent(socketEvent, data, object -> {
             // The forum only describes the linked user in some versions, say nothing if it didn't.
             if (!(object instanceof JSONObject)) return;

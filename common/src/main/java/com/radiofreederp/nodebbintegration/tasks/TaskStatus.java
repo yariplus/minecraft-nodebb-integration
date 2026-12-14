@@ -82,6 +82,9 @@ public class TaskStatus implements Runnable {
         try {
             obj.put("timestamp", System.currentTimeMillis());
 
+            // So that the forum can show the players of every proxy sharing this API key.
+            obj.put("instance", PluginConfig.instance.getInstanceId());
+
             obj.put("tps", server.getTPS());
             obj.put("version", server.getVersion());
             obj.put("name", server.getServerName());

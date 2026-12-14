@@ -76,6 +76,11 @@ public abstract class PluginConfig implements IPluginConfig {
 	public Role getRole() { return Role.STANDALONE; }
 	public void setRole(Role role) {}
 
+	// Tells this instance apart from others using the same API key. Without a
+	// settings folder to make it from, it lasts until the next restart.
+	private static final String RUN_ID = java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+	public String getInstanceId() { return RUN_ID; }
+
 	// Names of placeholders to resolve and send in the status, without the percent signs.
 	public List<String> getPlaceholders() { return new ArrayList<>(); }
 
