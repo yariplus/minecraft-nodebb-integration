@@ -11,16 +11,17 @@ import io.socket.client.IO;
 import io.socket.client.Manager;
 import io.socket.client.Socket;
 import io.socket.thread.EventThread;
+import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import javax.net.ssl.SSLHandshakeException;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.ConnectException;
-import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URLEncoder;
@@ -378,18 +379,26 @@ public final class SocketIOClient {
         cookie = null;
         csrf = null;
 
-        HttpURLConnection connection = (HttpURLConnection) new URI(configUrl).toURL().openConnection();
-        connection.setInstanceFollowRedirects(false);
-        connection.setConnectTimeout(10000);
-        connection.setReadTimeout(10000);
-        connection.setRequestProperty("Accept", "application/json");
+        HttpUrl address = HttpUrl.parse(new URI(configUrl).toString());
+        if (address == null) throw new URISyntaxException(configUrl, "Not an http or https address");
 
-        try {
-            connection.connect();
-            int response = connection.getResponseCode();
+        // Through the socket's own client, which tries each of the forum's
+        // addresses in turn. Java's own connection tries only the first, so
+        // a server whose Java prefers IPv6 (NeoForge's launcher sets this)
+        // could not reach a forum that only listens on IPv4.
+        OkHttpClient client = http.newBuilder()
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+            .build();
+        Request request = new Request.Builder().url(address).header("Accept", "application/json").build();
+
+        try (Response connection = client.newCall(request).execute()) {
+            int response = connection.code();
 
             if (response / 100 == 3) {
-                Logger.error("Forum returned a " + response + " Redirect to " + connection.getHeaderField("Location") + ", please use the actual forum address.");
+                Logger.error("Forum returned a " + response + " Redirect to " + connection.header("Location") + ", please use the actual forum address.");
                 return false;
             }
             if (response / 100 != 2) {
@@ -399,17 +408,10 @@ public final class SocketIOClient {
 
             // Keep the name=value part of each cookie.
             List<String> cookies = new ArrayList<>();
-            for (Map.Entry<String, List<String>> header : connection.getHeaderFields().entrySet()) {
-                if (header.getKey() == null || !header.getKey().equalsIgnoreCase("Set-Cookie")) continue;
-                for (String value : header.getValue()) cookies.add(value.split(";", 2)[0].trim());
-            }
+            for (String value : connection.headers("Set-Cookie")) cookies.add(value.split(";", 2)[0].trim());
 
-            String body;
-            try (InputStream in = connection.getInputStream()) {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                in.transferTo(out);
-                body = out.toString(StandardCharsets.UTF_8);
-            }
+            ResponseBody responseBody = connection.body();
+            String body = responseBody == null ? "" : responseBody.string();
 
             String token;
             try {
@@ -439,8 +441,6 @@ public final class SocketIOClient {
             messageOps("Can't connect to forum at " + url);
             messageOps("Use `/nodebb url URL` to set the forum address.");
             messageOps("Use `/nodebb key KEY` to set the forum key.");
-        } finally {
-            connection.disconnect();
         }
 
         return false;

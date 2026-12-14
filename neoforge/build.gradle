@@ -1,0 +1,72 @@
+plugins {
+  id 'net.neoforged.moddev' version '2.0.150'
+  id 'com.gradleup.shadow'
+}
+
+description = 'Minecraft Mod NodeBB Integration for NeoForge'
+
+// A mod is built for one Minecraft version, so this jar is not part of the
+// universal jar. NeoForge 21.11 runs Minecraft 1.21.11 on Java 21.
+neoForge {
+  version = '21.11.48'
+
+  mods {
+    nodebbintegration {
+      sourceSet sourceSets.main
+    }
+  }
+
+  runs {
+    server {
+      server()
+    }
+  }
+}
+
+// The shared code and its libraries are shaded into the mod. NeoForge and
+// Minecraft are on the classpath too, and must stay out of the jar.
+configurations {
+  shade
+  implementation.extendsFrom shade
+}
+
+dependencies {
+  shade project(':nodebb-integration-common')
+}
+
+tasks.withType(JavaCompile).configureEach {
+  options.release = 21
+}
+
+processResources {
+  def version = project.version.toString()
+  inputs.property('version', version)
+  filesMatching('META-INF/neoforge.mods.toml') {
+    expand(version: version)
+  }
+}
+
+shadowJar {
+  archiveClassifier = ''
+  configurations = [project.configurations.shade]
+
+  manifest {
+    attributes 'Implementation-Title': project.description, 'Implementation-Version': project.version
+  }
+
+  // Keep our copies of these libraries away from the server's and other mods' copies.
+  relocate 'io.socket', 'com.radiofreederp.nodebbintegration.lib.socket'
+  relocate 'org.json', 'com.radiofreederp.nodebbintegration.lib.json'
+  relocate 'okhttp3', 'com.radiofreederp.nodebbintegration.lib.okhttp3'
+  relocate 'okio', 'com.radiofreederp.nodebbintegration.lib.okio'
+  relocate 'org.yaml.snakeyaml', 'com.radiofreederp.nodebbintegration.lib.snakeyaml'
+}
+
+// The shaded jar is the mod; the plain jar would be missing its libraries.
+jar {
+  enabled = false
+}
+
+assemble {
+  dependsOn shadowJar
+}

@@ -85,6 +85,10 @@ public class TaskStatus implements Runnable {
 
             obj.put("plugins", server.getPluginList());
 
+            // A modded server lists its mods apart, for the forum to show as mods.
+            List<JSONObject> mods = server.getModList();
+            if (mods != null) obj.put("mods", new JSONArray(mods));
+
             obj.put("icon", server.getServerIcon());
 
             obj.put("objectives", server.getScoreboards());

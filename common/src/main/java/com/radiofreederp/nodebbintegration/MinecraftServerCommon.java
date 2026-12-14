@@ -37,6 +37,9 @@ public abstract class MinecraftServerCommon implements IMinecraftServerCommon {
     @Override public String getPlayerPrefix(Object player) { return null; }
     @Override public JSONArray getScoreboards() { return new JSONArray(); }
 
+    /** The mods on a modded server, as {name, version}, or null where there are none. */
+    public List<JSONObject> getModList() { return null; }
+
     /** The names of the servers behind a proxy, or null on a server. */
     public List<String> getServerNames() { return null; }
 

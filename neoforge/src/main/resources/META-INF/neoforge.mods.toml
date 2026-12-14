@@ -1,0 +1,26 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "CC0-1.0"
+issueTrackerURL = "https://github.com/yariplus/minecraft-nodebb-integration/issues"
+
+[[mods]]
+modId = "nodebbintegration"
+version = "${version}"
+displayName = "NodeBB Integration"
+displayURL = "https://github.com/yariplus/minecraft-nodebb-integration"
+authors = "yariplus"
+description = "Connects the server to a NodeBB forum running Minecraft Integration."
+
+[[dependencies.nodebbintegration]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.11,)"
+ordering = "NONE"
+side = "SERVER"
+
+[[dependencies.nodebbintegration]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.11,1.22)"
+ordering = "NONE"
+side = "SERVER"
