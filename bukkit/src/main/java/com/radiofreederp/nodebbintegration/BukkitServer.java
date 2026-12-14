@@ -1,5 +1,6 @@
 package com.radiofreederp.nodebbintegration;
 
+import com.radiofreederp.nodebbintegration.bukkit.hooks.PlaceholderHook;
 import com.radiofreederp.nodebbintegration.bukkit.hooks.VaultHook;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import net.md_5.bungee.api.chat.ClickEvent;
@@ -250,6 +251,16 @@ public class BukkitServer extends MinecraftServerCommon {
     @Override
     public int getMaxPlayers() {
         return Bukkit.getMaxPlayers();
+    }
+
+    @Override
+    public String resolvePlaceholder(String name) {
+        return PlaceholderHook.resolve(name);
+    }
+
+    @Override
+    public Object getOnlinePlayer(UUID id) {
+        return Bukkit.getPlayer(id);
     }
 
     private JSONArray getPlayerGroups(OfflinePlayer player) {

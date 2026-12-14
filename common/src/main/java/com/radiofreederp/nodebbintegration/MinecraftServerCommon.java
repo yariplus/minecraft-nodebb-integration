@@ -6,6 +6,7 @@ import org.json.JSONObject;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Created by Yari on 4/17/2016.
@@ -35,6 +36,15 @@ public abstract class MinecraftServerCommon implements IMinecraftServerCommon {
     @Override public String getServerIcon() { return ""; }
     @Override public String getPlayerPrefix(Object player) { return null; }
     @Override public JSONArray getScoreboards() { return new JSONArray(); }
+
+    /** The names of the servers behind a proxy, or null on a server. */
+    public List<String> getServerNames() { return null; }
+
+    /** A placeholder's value, by name without the percent signs, or null if it can't be resolved here. */
+    public String resolvePlaceholder(String name) { return null; }
+
+    /** The online player with this id, as the object sendMessage takes, or null. */
+    public Object getOnlinePlayer(UUID id) { return null; }
     @Override public JSONObject getGroups() { return new JSONObject(); }
     @Override public JSONObject getGroupsWithMembers() { return new JSONObject(); }
     @Override public JSONObject getOfflinePlayers() { return new JSONObject(); }

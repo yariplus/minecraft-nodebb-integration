@@ -8,6 +8,8 @@ import com.radiofreederp.nodebbintegration.utils.Logger;
 import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
 import org.json.JSONObject;
 
+import java.util.UUID;
+
 public class MinecraftServerEvents {
 
     private static void sendEvent(final String socketEvent, final JSONObject data, final Doable res) {
@@ -69,5 +71,62 @@ public class MinecraftServerEvents {
         data.put("date", System.currentTimeMillis());
 
         sendEvent(ESocketEvent.PLAYER_CHAT_EVENT, data, null);
+    }
+
+    /**
+     * A message sent to everyone on the server, such as /say or a plugin's
+     * announcement. It only exists on the instance that sent it, so it is sent
+     * whatever this instance's role is.
+     *
+     * @param name Where it came from, such as "Server", or null.
+     */
+    public static void onBroadcast(final String name, final String message) {
+        if (message == null || message.trim().isEmpty()) return;
+        if (SocketIOClient.disconnected()) return;
+
+        JSONObject data = new JSONObject();
+        data.put("type", "broadcast");
+        if (name != null && !name.isEmpty()) data.put("name", name);
+        data.put("message", message);
+        data.put("date", System.currentTimeMillis());
+
+        sendEvent(ESocketEvent.PLAYER_CHAT_EVENT, data, null);
+    }
+
+    /**
+     * A forum notification for a linked player: {id, name, message, url, unread}.
+     * Shown to the player if they are on this server.
+     */
+    public static void onNotification(final Object args) {
+        if (!(args instanceof JSONObject)) return;
+        final JSONObject data = (JSONObject) args;
+
+        final UUID id = parseUUID(data.optString("id", ""));
+        final String message = data.optString("message", "");
+        final String url = data.optString("url", "");
+        if (id == null || message.isEmpty()) return;
+
+        // Socket events arrive on the socket's own thread.
+        NBBPlugin.instance.runTask(() -> {
+            MinecraftServerCommon server = NBBPlugin.instance.getMinecraftServer();
+
+            Object player = server.getOnlinePlayer(id);
+            if (player == null) return;
+
+            server.sendMessage(player, "&b" + message);
+            if (!url.isEmpty()) server.sendLink(player, url);
+        });
+    }
+
+    // The forum may send ids with or without dashes.
+    private static UUID parseUUID(String id) {
+        if (id.length() == 32) {
+            id = id.substring(0, 8) + "-" + id.substring(8, 12) + "-" + id.substring(12, 16) + "-" + id.substring(16, 20) + "-" + id.substring(20);
+        }
+        try {
+            return UUID.fromString(id);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 }

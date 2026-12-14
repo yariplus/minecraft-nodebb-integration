@@ -1,5 +1,6 @@
 package com.radiofreederp.nodebbintegration.socketio;
 
+import com.radiofreederp.nodebbintegration.MinecraftServerEvents;
 import com.radiofreederp.nodebbintegration.NodeBBIntegrationPlugin;
 import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
 import com.radiofreederp.nodebbintegration.tasks.TaskPing;
@@ -216,6 +217,9 @@ public final class SocketIOClient {
 
         socket.on("eventWebChat", args -> {
             if (args.length > 0) plugin.eventWebChat(args[0]);
+        });
+        socket.on("eventNotification", args -> {
+            if (args.length > 0) MinecraftServerEvents.onNotification(args[0]);
         });
         socket.on("eventGetPlayerVotes", args -> {
             if (args.length > 0) plugin.eventGetPlayerVotes(args[0]);

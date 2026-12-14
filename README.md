@@ -10,6 +10,7 @@ This Bukkit plugin is a companion app for [Minecraft Integration](https://commun
   - A BungeeCord proxy, or a fork such as Waterfall, for Minecraft 1.21 or later, running Java 17 or later.
 - A NodeBB forum v4.0.0 or later with [nodebb-plugin-minecraft-integration](https://github.com/yariplus/nodebb-plugin-minecraft-integration) 0.9.0 or later.
 - Optional: [Vault](https://github.com/MilkBowl/Vault) and a permissions plugin, to send player prefixes and groups to the forum. On Sponge, a permissions plugin such as LuckPerms is enough.
+- Optional: [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) on Bukkit servers, to send placeholder values with the server's status (see **Placeholders** below).
 
 The Forge version in this repository has not been updated for NodeBB v4 and is not built.
 
@@ -45,7 +46,10 @@ NodeBB Integration sends socket events to your forum when a Bukkit event occurs.
 
 - Display server info such as online time, plugins, mods, and online players, updated in real-time.
 - Show rankings such as most money, playtime, or McMMO skills on your forum, also updated in real-time.
-- Synchronize server chat and forum shoutboxes.
+- Synchronize server chat and forum shoutboxes. `/say` and plugins' broadcasts to every player are sent to the forum's chat as broadcasts.
+- Show forum notifications to linked players while they are in game, with a link to what they are about.
+- On a proxy, list every server behind it on the forum, including those with nobody on them.
+- Send PlaceholderAPI values to the forum, for its pages and widgets to show.
 - Synchronize server ranks with forum group membership.
 - Apply ranks to Minecraft players based on Forum usage. (Posts, reputation, etc..)
 
@@ -68,6 +72,7 @@ Option | Usage
 **SocketIO Transports** | Advanced use only. Default is `polling` and `websocket`
 **SocketIO Namespace** | Advanced use only. Default is `plugins.MinecraftIntegration`
 **Role** | `standalone`, `proxy` or `backend`. See "On a Velocity or BungeeCord proxy" above. Default is `standalone`
+**Placeholders** | A list of PlaceholderAPI placeholders to send with the server's status, such as `server_online` or `%vault_eco_balance_top_1%`. Resolved for the server, not a player. Names may use letters, digits and `_ . : -`, up to 64 characters; values are cut to 256 characters; at most 100 are sent. Bukkit only, and needs PlaceholderAPI. Default is none
 
 After editing the file by hand, use the command `/nodebb reload` to reconnect to the forum.
 

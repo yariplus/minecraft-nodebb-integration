@@ -23,6 +23,7 @@ import org.spongepowered.api.config.ConfigDir;
 import org.spongepowered.api.entity.living.player.server.ServerPlayer;
 import org.spongepowered.api.event.Listener;
 import org.spongepowered.api.event.Order;
+import org.spongepowered.api.event.command.ExecuteCommandEvent;
 import org.spongepowered.api.event.lifecycle.RegisterCommandEvent;
 import org.spongepowered.api.event.lifecycle.StartedEngineEvent;
 import org.spongepowered.api.event.lifecycle.StoppingEngineEvent;
@@ -35,6 +36,7 @@ import org.spongepowered.plugin.builtin.jvm.Plugin;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Locale;
 import java.util.logging.Level;
 
 @Plugin(NBBPlugin.ID)
@@ -196,6 +198,19 @@ public class NodeBBIntegrationSponge implements NodeBBIntegrationPlugin {
     @Listener
     public void onPlayerLeave(ServerSideConnectionEvent.Leave event) {
         MinecraftServerEvents.onPlayerQuit(event.player(), minecraftServer.getPlayerJSON(event.player()));
+    }
+
+    // /say is sent to the forum's chat once it has run.
+    @Listener(order = Order.POST)
+    public void onCommand(ExecuteCommandEvent.Post event) {
+        String command = event.command().toLowerCase(Locale.ROOT);
+        if (!command.equals("say") && !command.equals("minecraft:say")) return;
+        if (!event.result().isSuccess() || event.arguments().trim().isEmpty()) return;
+
+        Object source = event.commandCause().root();
+        String name = source instanceof ServerPlayer ? ((ServerPlayer) source).name() : "Server";
+
+        MinecraftServerEvents.onBroadcast(name, event.arguments().trim());
     }
 
     // Last, so that we only see chat that no other plugin cancelled.
