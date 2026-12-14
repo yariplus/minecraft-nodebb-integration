@@ -1,7 +1,6 @@
 package com.radiofreederp.nodebbintegration;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.radiofreederp.nodebbintegration.commands.CommandLink;
 import com.radiofreederp.nodebbintegration.commands.CommandNodeBB;
@@ -202,10 +201,11 @@ public class NodeBBIntegrationFabric implements DedicatedServerModInitializer, N
 
     private void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("nodebb")
-            .requires(FabricServer::isAdmin)
+            // Minecraft 26 accepts only its own permission checks here, and fails to start with any other.
+            .requires(Commands.hasPermission(FabricServer.ADMIN))
             .executes(context -> nodebb(context, ""))
-            .then(Commands.argument("args", StringArgumentType.greedyString())
-                .executes(context -> nodebb(context, StringArgumentType.getString(context, "args")))));
+            .then(Commands.argument("args", FabricArguments.greedyString())
+                .executes(context -> nodebb(context, FabricArguments.getString(context, "args")))));
 
         dispatcher.register(Commands.literal("link")
             .executes(context -> {

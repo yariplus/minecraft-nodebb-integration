@@ -3,13 +3,13 @@ package com.radiofreederp.nodebbintegration;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.scores.DisplaySlot;
 import net.minecraft.world.scores.Objective;
@@ -38,7 +38,8 @@ import java.util.regex.Pattern;
 public class FabricServer extends MinecraftServerCommon {
 
     // What a player needs for /nodebb: operator level 2, as for /say and other game master commands.
-    private static final PermissionCheck ADMIN = Commands.LEVEL_GAMEMASTERS;
+    // Built here, as Commands.LEVEL_GAMEMASTERS was, since Minecraft 26 removed that constant.
+    static final PermissionCheck ADMIN = new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER);
 
     private static final Pattern FORMAT_CODES = Pattern.compile("(?i)§[0-9A-FK-ORX]");
 
