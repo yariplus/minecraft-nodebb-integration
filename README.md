@@ -9,7 +9,7 @@ This Bukkit plugin is a companion app for [Minecraft Integration](https://commun
   - A Velocity 4 proxy, running Java 25 or later.
   - A BungeeCord proxy, or a fork such as Waterfall, for Minecraft 1.21 or later, running Java 17 or later.
   - A NeoForge server for Minecraft 1.21.11 (NeoForge 21.11) or 1.21.1 (NeoForge 21.1), running Java 21 or later.
-  - A Fabric server with Fabric Loader 0.20.1 or later and Fabric API, for Minecraft 26.4 (running Java 25 or later), 1.21.11 or 1.21.1 (running Java 21 or later), or 1.20.1 (running Java 17 or later).
+  - A Fabric or Quilt server with Fabric Loader 0.15 or later (or Quilt Loader) and Fabric API (or Quilted Fabric API), for Minecraft 26.1 to 26.4 (running Java 25 or later), 1.21.11 or 1.21.1 (running Java 21 or later), or 1.20.1 (running Java 17 or later).
   - A MinecraftForge server for Minecraft 1.20.1 (Forge 47), running Java 17 or later.
 - A NodeBB forum v4.0.0 or later with [nodebb-plugin-minecraft-integration](https://github.com/yariplus/nodebb-plugin-minecraft-integration) 0.9.0 or later.
 - Optional: [Vault](https://github.com/MilkBowl/Vault) and a permissions plugin, to send player prefixes and groups to the forum. On Sponge, a permissions plugin such as LuckPerms is enough.
@@ -17,6 +17,41 @@ This Bukkit plugin is a companion app for [Minecraft Integration](https://commun
 - Optional, for more placeholders than the built-in ones (see **Placeholders** below): [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) on Bukkit servers, or [MiniPlaceholders](https://github.com/MiniPlaceholders/MiniPlaceholders) on Velocity. Sponge's own placeholders need nothing extra.
 
 MinecraftForge is supported for Minecraft 1.20.1, the version most Forge modpacks use; for later versions, use the NeoForge mod.
+
+### Supported modpack versions
+
+Which Minecraft versions and mod loaders the mod supports, and how many modpacks use each. The counts are from [Modrinth](https://modrinth.com/modpacks) on 14 December 2026. Most Forge modpacks are published on CurseForge instead, so Modrinth undercounts Forge.
+
+Each cell reads `all / top 500`:
+- **all** is the number of Modrinth modpacks for that version and loader. A pack made for several versions counts under each one.
+- **top 500** is how many of the 500 most-downloaded modpacks that need a server are on that version, counting each pack only at its newest version.
+
+✅ supported · ❌ not supported · ❔ untested · — no modpacks
+
+| Minecraft | Fabric | Quilt | NeoForge | MinecraftForge |
+|---|---|---|---|---|
+| 26.4 | ✅ 141 / 12 | ❔ 0 / 4 | ❌ 10 / 7 | ❌ 2 / 7 |
+| 26.3 | ✅ 1,182 / 37 | ✅ 11 / 7 | ❌ 35 / 8 | ❌ 8 / 6 |
+| 26.2 | ✅ 1,716 / 23 | ✅ 16 / 5 | ❌ 65 / 3 | ❌ 5 / 7 |
+| 26.1 | ✅ 484 / 8 | ✅ 6 / 0 | ❌ 17 / 3 | ❌ 2 / 1 |
+| 1.21.11 | ✅ 2,979 / 23 | ✅ 37 / 1 | ✅ 86 / 1 | ❌ 19 / 1 |
+| 1.21.10 | ❌ 1,591 / 5 | ❌ 20 / 1 | ❌ 48 / 2 | ❌ 10 / 1 |
+| 1.21.8 | ❌ 1,524 / 3 | ❌ 28 / 0 | ❌ 68 / 0 | ❌ 8 / 0 |
+| 1.21.5 | ❌ 1,365 / 4 | ❌ 29 / 0 | ❌ 63 / 0 | ❌ 9 / 0 |
+| 1.21.4 | ❌ 1,834 / 5 | ❌ 46 / 1 | ❌ 79 / 2 | ❌ 13 / 1 |
+| 1.21.1 | ✅ 3,152 / 70 | ✅ 57 / 2 | ✅ 2,364 / 54 | ❌ 26 / 26 * |
+| 1.20.6 | ❌ 479 / 0 | ❌ 23 / 0 | ❌ 20 / 0 | ❌ 8 / 0 |
+| 1.20.4 | ❌ 1,196 / 5 | ❌ 77 / 0 | ❌ 42 / 0 | ❌ 13 / 1 |
+| 1.20.1 | ✅ 4,319 / 65 | ✅ 344 / 0 | ❌ 265 / 7 | ✅ 3,082 / 126 |
+| 1.19.2 | ❌ 628 / 8 | ❌ 161 / 2 | ❌ 1 / 0 | ❌ 365 / 13 |
+| 1.18.2 | ❌ 272 / 1 | ❌ 60 / 3 | — | ❌ 169 / 9 |
+| 1.16.5 | ❌ 183 / 0 | ❌ 8 / 0 | — | ❌ 139 / 5 |
+| 1.12.2 | ❌ 3 / 0 | — | — | ❌ 193 / 12 |
+| 1.7.10 | ❌ 1 / 0 | — | — | ❌ 65 / 6 |
+
+\* Most of the top 1.21.1 modpacks made for MinecraftForge are also made for NeoForge, which is supported.
+
+Together, the supported versions cover about 92% of the downloads of the top 500 modpacks. Quilt runs the Fabric jars; there is no stable Quilt for 26.4 yet. On 26.2 and 26.3, the mod's chat, `/link` and scoreboards have not been tested with a player yet, because the test bot can't join those versions.
 
 ### On a Sponge server
 
