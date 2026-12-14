@@ -2,13 +2,16 @@ plugins {
   id 'com.gradleup.shadow'
 }
 
-description = 'Minecraft Plugin NodeBB Integration for Bukkit, Spigot, Paper and Velocity'
+description = 'Minecraft Plugin NodeBB Integration for Bukkit, Spigot, Paper, Sponge, BungeeCord and Velocity'
 
 // One jar for every platform listed here. Each server reads only its own
-// metadata file (plugin.yml, velocity-plugin.json) and loads only its own main
-// class, so the platforms' classes can sit side by side.
+// metadata file (plugin.yml, sponge_plugins.json, bungee.yml, velocity-plugin.json) and loads
+// only its own main class, so the platforms' classes can sit side by side, even
+// when they are compiled for different Java versions.
 def platforms = [
   ':nodebb-integration-bukkit',
+  ':nodebb-integration-sponge',
+  ':nodebb-integration-bungeecord',
   ':nodebb-integration-velocity',
 ]
 

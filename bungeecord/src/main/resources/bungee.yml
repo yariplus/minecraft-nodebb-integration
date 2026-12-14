@@ -1,4 +1,5 @@
 name: NodeBBIntegration
 main: com.radiofreederp.nodebbintegration.NodeBBIntegrationBungeeCord
-version: 0.8.0-alpha.22
+version: ${version}
 author: yariplus
+description: Connects the proxy to a NodeBB forum running Minecraft Integration.

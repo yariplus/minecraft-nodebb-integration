@@ -3,15 +3,23 @@ This Bukkit plugin is a companion app for [Minecraft Integration](https://commun
 
 ## Requirements
 
-- A Bukkit, Spigot or Paper server for Minecraft 1.21 or later, or a Velocity 4 proxy, running Java 25 or later.
+- One of:
+  - A Bukkit, Spigot or Paper server for Minecraft 1.21 or later, running Java 25 or later.
+  - A SpongeVanilla server with Sponge API 17 (Minecraft 1.21.10) or later, running Java 21 or later. SpongeForge should work too, but is untested.
+  - A Velocity 4 proxy, running Java 25 or later.
+  - A BungeeCord proxy, or a fork such as Waterfall, for Minecraft 1.21 or later, running Java 17 or later.
 - A NodeBB forum v4.0.0 or later with [nodebb-plugin-minecraft-integration](https://github.com/yariplus/nodebb-plugin-minecraft-integration) 0.9.0 or later.
-- Optional: [Vault](https://github.com/MilkBowl/Vault) and a permissions plugin, to send player prefixes and groups to the forum.
+- Optional: [Vault](https://github.com/MilkBowl/Vault) and a permissions plugin, to send player prefixes and groups to the forum. On Sponge, a permissions plugin such as LuckPerms is enough.
 
-The Sponge, Forge and BungeeCord versions in this repository have not been updated for NodeBB v4 and are not built.
+The Forge version in this repository has not been updated for NodeBB v4 and is not built.
 
-### On a Velocity proxy
+### On a Sponge server
 
-Place the Velocity jar, or the universal jar, in the proxy's plugins folder. A proxy reports the players on the whole network, the MOTD, the icon and its plugins. It has no worlds, tick rate, scoreboards, playtime or prefixes to report.
+Place the Sponge jar, or the universal jar, in the server's `mods` folder. Sponge reports the same things as Bukkit, except the world type, and the world name is the world's key, such as `overworld`. Prefixes, suffixes and groups come from the permissions plugin's `prefix` and `suffix` options and the player's parent groups.
+
+### On a Velocity or BungeeCord proxy
+
+Place the Velocity or BungeeCord jar, or the universal jar, in the proxy's plugins folder. A proxy reports the players on the whole network, the MOTD, the icon and its plugins. It has no worlds, tick rate, scoreboards, playtime or prefixes to report.
 
 The proxy takes over the `/link` command for every server behind it.
 
@@ -43,13 +51,13 @@ NodeBB Integration sends socket events to your forum when a Bukkit event occurs.
 
 ## Plugin Configuration
 
-1. Place the NodeBB Integration jar into your plugins folder and restart your Minecraft server. The universal jar works on Bukkit, Spigot, Paper and Velocity.
+1. Place the NodeBB Integration jar into your plugins folder and restart your Minecraft server. The universal jar works on Bukkit, Spigot, Paper, Sponge, BungeeCord and Velocity.
 2. On your forum, go to **Plugins->Minecraft Integration** in the admin control panel, add a server, and copy its API key.
 3. On your Minecraft server console, enter `/nodebb url https://community.example.com/` and then `/nodebb key {APIkey}`
 
 The server connects to the forum as soon as both are set. *No server restart is required.*
 
-The settings are saved to `plugins/NodeBBIntegration/settings.yml` (`plugins/nodebbintegration/settings.yml` on Velocity):
+The settings are saved to `plugins/NodeBBIntegration/settings.yml` (`plugins/nodebbintegration/settings.yml` on Velocity, `config/nodebbintegration/settings.yml` on Sponge):
 
 Option | Usage
 ---------------|-------------
@@ -59,7 +67,7 @@ Option | Usage
 **SocketIO Address** | Advanced use only. Where the forum serves socket.io, if that is not the forum URL.
 **SocketIO Transports** | Advanced use only. Default is `polling` and `websocket`
 **SocketIO Namespace** | Advanced use only. Default is `plugins.MinecraftIntegration`
-**Role** | `standalone`, `proxy` or `backend`. See "On a Velocity proxy" above. Default is `standalone`
+**Role** | `standalone`, `proxy` or `backend`. See "On a Velocity or BungeeCord proxy" above. Default is `standalone`
 
 After editing the file by hand, use the command `/nodebb reload` to reconnect to the forum.
 
@@ -159,7 +167,9 @@ Requires a JDK 25 or later.
 
     ./gradlew build
 
-The plugin jars are written to `bukkit/build/libs` and `velocity/build/libs`. The universal jar, which contains both, is written to `universal/build/libs`.
+The plugin jars are written to `bukkit/build/libs`, `sponge/build/libs`, `bungeecord/build/libs` and `velocity/build/libs`. The universal jar, which contains all four, is written to `universal/build/libs`.
+
+Each module is compiled for the oldest Java its server runs on: the shared code and the BungeeCord module for Java 17, the Sponge module for Java 21, and the Bukkit and Velocity modules for Java 25. Each server loads only its own module's classes, so one jar can mix them.
 
 ## Project Information
 
