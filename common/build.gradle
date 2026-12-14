@@ -36,3 +36,13 @@ public final class BuildInfo {
 }
 
 sourceSets.main.java.srcDir(generateVersion)
+
+dependencies {
+  testImplementation platform('org.junit:junit-bom:5.13.4')
+  testImplementation 'org.junit.jupiter:junit-jupiter'
+  testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+  useJUnitPlatform()
+}

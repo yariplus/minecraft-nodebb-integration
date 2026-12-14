@@ -5,6 +5,7 @@ import com.radiofreederp.nodebbintegration.configuration.Role;
 import com.radiofreederp.nodebbintegration.socketio.ESocketEvent;
 import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
 import com.radiofreederp.nodebbintegration.tasks.Messages;
+import com.radiofreederp.nodebbintegration.utils.ForumURL;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
 
@@ -123,7 +124,7 @@ public class CommandNodeBB extends MinecraftCommand {
                         config.save();
                         break;
                     case "url":
-                        value = formatURL(value);
+                        value = ForumURL.format(value);
                         config.setForumURL(value);
                         config.setSocketAddress(value);
                         server.sendMessage(sender, "Set forum url to " + value);
@@ -142,7 +143,7 @@ public class CommandNodeBB extends MinecraftCommand {
                     case "siourl":
                     case "socketurl":
                     case "socket":
-                        value = formatURL(value);
+                        value = ForumURL.format(value);
                         config.setSocketAddress(value);
                         HashMap<String, String> vars = new HashMap<>();
                         vars.put("%live%", config.getSocketAddress());
@@ -178,14 +179,6 @@ public class CommandNodeBB extends MinecraftCommand {
         }
 
         return true;
-    }
-
-    // Use https unless the address says otherwise, and end with a slash.
-    private static String formatURL(String value) {
-        value = value.trim();
-        if (!value.startsWith("https://") && !value.startsWith("http://")) value = "https://" + value;
-        if (!value.endsWith("/")) value = value + "/";
-        return value;
     }
 
     private void help(Object sender) {
