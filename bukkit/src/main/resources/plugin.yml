@@ -2,7 +2,7 @@ name: NodeBBIntegration
 main: com.radiofreederp.nodebbintegration.NodeBBIntegrationBukkit
 version: ${version}
 api-version: '1.21'
-softdepend: [Vault, PlaceholderAPI]
+softdepend: [Vault, PlaceholderAPI, dynmap]
 commands:
   nodebb:
     description: NodeBB Integration parent command.

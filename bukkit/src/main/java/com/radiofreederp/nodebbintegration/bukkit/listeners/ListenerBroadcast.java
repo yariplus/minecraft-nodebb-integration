@@ -1,6 +1,7 @@
 package com.radiofreederp.nodebbintegration.bukkit.listeners;
 
 import com.radiofreederp.nodebbintegration.MinecraftServerEvents;
+import com.radiofreederp.nodebbintegration.bukkit.hooks.DynmapHook;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -25,6 +26,9 @@ public class ListenerBroadcast implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBroadcast(BroadcastMessageEvent event) {
         if (!isToEveryone(event.getRecipients())) return;
+
+        // Dynmap's web chat, which DynmapHook already sent.
+        if (DynmapHook.isWebChatEcho(event.getMessage())) return;
 
         MinecraftServerEvents.onBroadcast("Server", event.getMessage());
     }

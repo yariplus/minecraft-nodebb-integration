@@ -46,7 +46,7 @@ NodeBB Integration sends socket events to your forum when a Bukkit event occurs.
 
 - Display server info such as online time, plugins, mods, and online players, updated in real-time.
 - Show rankings such as most money, playtime, or McMMO skills on your forum, also updated in real-time.
-- Synchronize server chat and forum shoutboxes. `/say` and plugins' broadcasts to every player are sent to the forum's chat as broadcasts.
+- Synchronize server chat and forum shoutboxes. `/say`, plugins' broadcasts to every player and [Dynmap](https://github.com/webbukkit/dynmap) web chat are sent to the forum's chat as broadcasts. Dynmap web chatters named only by their IP address are sent without a name.
 - Show forum notifications to linked players while they are in game, with a link to what they are about.
 - On a proxy, list every server behind it on the forum, including those with nobody on them.
 - Send PlaceholderAPI values to the forum, for its pages and widgets to show.
