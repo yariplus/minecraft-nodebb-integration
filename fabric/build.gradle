@@ -12,11 +12,12 @@ def minecraftVersion = '1.21.11'
 def loaderVersion = '0.20.1'
 def fabricApiVersion = '0.141.7+1.21.11'
 
-// The fabric-26.4 module builds these sources too. What differs between
-// Minecraft versions is in src/mc1.21.11, and in that module's own sources.
+// The game's code that differs between Minecraft versions is in vanilla/,
+// one folder for each version. The other Fabric modules build these
+// sources too, for their own versions.
 sourceSets {
   main {
-    java.srcDir 'src/mc1.21.11/java'
+    java.srcDir '../vanilla/mc1.21.11/java'
   }
 }
 
@@ -42,7 +43,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 processResources {
-  def props = [version: project.version.toString(), minecraft: minecraftVersion, loader: loaderVersion, java: '21']
+  def props = [version: project.version.toString(), minecraft: '~' + minecraftVersion, loader: loaderVersion, java: '21']
   inputs.properties(props)
   filesMatching('fabric.mod.json') {
     expand(props)

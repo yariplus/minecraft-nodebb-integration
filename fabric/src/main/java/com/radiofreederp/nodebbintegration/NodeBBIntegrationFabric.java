@@ -201,11 +201,10 @@ public class NodeBBIntegrationFabric implements DedicatedServerModInitializer, N
 
     private void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("nodebb")
-            // Minecraft 26 accepts only its own permission checks here, and fails to start with any other.
-            .requires(Commands.hasPermission(FabricServer.ADMIN))
+            .requires(Vanilla.admin())
             .executes(context -> nodebb(context, ""))
-            .then(Commands.argument("args", FabricArguments.greedyString())
-                .executes(context -> nodebb(context, FabricArguments.getString(context, "args")))));
+            .then(Commands.argument("args", Vanilla.greedyString())
+                .executes(context -> nodebb(context, Vanilla.getString(context, "args")))));
 
         dispatcher.register(Commands.literal("link")
             .executes(context -> {

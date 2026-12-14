@@ -8,15 +8,15 @@ description = 'Minecraft Mod NodeBB Integration for Fabric (Minecraft 26.4)'
 
 // The same mod as the fabric module, built for Minecraft 26.4, from that
 // module's sources and resources: Minecraft 26 uses the Mojang names they
-// are written in. What differs from Minecraft 1.21.11 is in this module's
-// own src/main/java, in place of the fabric module's src/mc1.21.11.
+// are written in. The game's code that differs between versions is in
+// vanilla/mc26.4.
 def minecraftVersion = '26.4'
 def loaderVersion = '0.20.1'
 def fabricApiVersion = '0.169.4+26.4'
 
 sourceSets {
   main {
-    java.srcDirs = ['../fabric/src/main/java', 'src/main/java']
+    java.srcDirs = ['../fabric/src/main/java', '../vanilla/mc26.4/java']
     resources.srcDirs = ['../fabric/src/main/resources']
   }
 }
@@ -39,7 +39,7 @@ dependencies {
 // Minecraft 26 requires Java 25, the root project's default.
 
 processResources {
-  def props = [version: project.version.toString(), minecraft: minecraftVersion, loader: loaderVersion, java: '25']
+  def props = [version: project.version.toString(), minecraft: '~' + minecraftVersion, loader: loaderVersion, java: '25']
   inputs.properties(props)
   filesMatching('fabric.mod.json') {
     expand(props)

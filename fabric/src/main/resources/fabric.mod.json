@@ -17,7 +17,7 @@
   "depends": {
     "fabricloader": ">=${loader}",
     "fabric-api": "*",
-    "minecraft": "~${minecraft}",
+    "minecraft": "${minecraft}",
     "java": ">=${java}"
   }
 }

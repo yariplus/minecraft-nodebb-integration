@@ -3,13 +3,9 @@ package com.radiofreederp.nodebbintegration;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.scores.DisplaySlot;
 import net.minecraft.world.scores.Objective;
@@ -24,7 +20,6 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.URI;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -36,9 +31,6 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 public class NeoForgeServer extends MinecraftServerCommon {
-
-    // What a player needs for /nodebb: operator level 2, as for /say and other game master commands.
-    private static final PermissionCheck ADMIN = Commands.LEVEL_GAMEMASTERS;
 
     private static final Pattern FORMAT_CODES = Pattern.compile("(?i)§[0-9A-FK-ORX]");
 
@@ -53,7 +45,7 @@ public class NeoForgeServer extends MinecraftServerCommon {
     }
 
     static boolean isAdmin(CommandSourceStack source) {
-        return ADMIN.check(source.permissions());
+        return Vanilla.isAdmin(source);
     }
 
     // Messages from the socket thread are sent from the server thread.
@@ -97,11 +89,9 @@ public class NeoForgeServer extends MinecraftServerCommon {
     public void sendLink(Object receiver, String url) {
         Component link;
         try {
-            link = Component.literal(url).withStyle(style -> style
+            link = Component.literal(url).withStyle(style -> Vanilla.link(style
                 .withColor(ChatFormatting.AQUA)
-                .withUnderlined(true)
-                .withClickEvent(new ClickEvent.OpenUrl(URI.create(url)))
-                .withHoverEvent(new HoverEvent.ShowText(Component.literal("Click to open in your browser"))));
+                .withUnderlined(true), url, "Click to open in your browser"));
         } catch (IllegalArgumentException e) {
             link = Component.literal(url);
         }
