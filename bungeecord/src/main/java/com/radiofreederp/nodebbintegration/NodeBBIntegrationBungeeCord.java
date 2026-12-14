@@ -29,6 +29,9 @@ import java.util.logging.Level;
 
 public class NodeBBIntegrationBungeeCord extends Plugin implements NodeBBIntegrationPlugin, Listener {
 
+    // /alert and /alertraw, sent to the forum's chat.
+    private final AlertForwarding alerts = new AlertForwarding();
+
     // The shared code counts time in Minecraft ticks.
     private static final long MILLIS_PER_TICK = 50;
 
@@ -109,6 +112,7 @@ public class NodeBBIntegrationBungeeCord extends Plugin implements NodeBBIntegra
         getProxy().getPluginManager().registerListener(this, this);
         getProxy().getPluginManager().registerCommand(this, new NodeBBCommand());
         getProxy().getPluginManager().registerCommand(this, new LinkCommand());
+        alerts.enable(this);
 
         // Turn off debug messages after setup.
         PluginConfig.setDebug(false);
@@ -116,6 +120,8 @@ public class NodeBBIntegrationBungeeCord extends Plugin implements NodeBBIntegra
 
     @Override
     public void onDisable() {
+        alerts.disable();
+
         // Try to close the connection gracefully.
         SocketIOClient.close();
     }
