@@ -64,7 +64,9 @@ public final class DynmapHook implements Listener
                     echo = message;
                     echoTime = System.currentTimeMillis();
 
-                    boolean anonymous = name == null || name.trim().isEmpty() || ADDRESS.matcher(name.trim()).matches();
+                    // A request without a name reaches us as the text "null".
+                    boolean anonymous = name == null || name.trim().isEmpty() || name.trim().equals("null")
+                        || ADDRESS.matcher(name.trim()).matches();
                     MinecraftServerEvents.onBroadcast("Dynmap", anonymous ? message : name.trim() + ": " + message);
                 } catch (ReflectiveOperationException e) {
                     Logger.error("Could not read a Dynmap web chat message: " + e);
