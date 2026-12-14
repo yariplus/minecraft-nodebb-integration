@@ -27,14 +27,15 @@ legacyForge {
   runs {
     server {
       server()
-      gameDirectory = file('../run/forge')
+      gameDirectory = file('../../run/forge')
     }
   }
 }
 
 sourceSets {
   main {
-    java.srcDirs += ['../vanilla/shared/java', '../vanilla/mc1.20.1/java']
+    java.srcDirs = ['../src/main/java', '../../vanilla/shared/java', '../../vanilla/mc1.20.1/java']
+    resources.srcDirs = ['../src/main/resources']
   }
 }
 

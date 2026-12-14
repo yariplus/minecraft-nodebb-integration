@@ -251,22 +251,22 @@ Place the Forge jar in the server's `mods` folder; players need nothing installe
 
 ### Building for more than one Minecraft version
 
-The Fabric jars are all built from the sources in `fabric/src/main`, the NeoForge jars from `neoforge/src/main`, and the Forge jar from `forge/src/main`. What all three loaders do through the game's own code is in `VanillaServer`, in `vanilla/shared`. The game's code that differs between Minecraft versions is in one small class, `Vanilla`, with a copy for each version in `vanilla/mc<version>`. Each mod module builds its loader's sources with `vanilla/shared` and its version's copy of `Vanilla`:
+The Fabric jars are all built from the sources in `fabric/src/main`, the NeoForge jars from `neoforge/src/main`, and the Forge jar from `forge/src/main`. What all three loaders do through the game's own code is in `VanillaServer`, in `vanilla/shared`. The game's code that differs between Minecraft versions is in one small class, `Vanilla`, with a copy for each version in `vanilla/mc<version>`. Each loader's folder has a module for each Minecraft version, in `<loader>/mc<version>`, such as `fabric/mc1.21.1`. Each module builds its loader's sources with `vanilla/shared` and its version's copy of `Vanilla`:
 
-| Module | Minecraft | `Vanilla` from | Test server |
-|---|---|---|---|
-| `fabric-26.4` | 26.4 | `vanilla/mc26.4` | `run/fabric-26.4` |
-| `fabric-26.1` | 26.1 to 26.3 | `vanilla/mc1.21.11` | `run/fabric-26.1` |
-| `fabric` | 1.21.11 | `vanilla/mc1.21.11` | `run/fabric` |
-| `fabric-1.21.1` | 1.21.1 | `vanilla/mc1.21.1` | `run/fabric-1.21.1` |
-| `neoforge` | 1.21.11 | `vanilla/mc1.21.11` | `run/neoforge` |
-| `neoforge-1.21.1` | 1.21.1 | `vanilla/mc1.21.1` | `run/neoforge-1.21.1` |
-| `fabric-1.20.1` | 1.20.1 | `vanilla/mc1.20.1` | `run/fabric-1.20.1` |
-| `forge` | 1.20.1 | `vanilla/mc1.20.1` | `run/forge` |
+| Folder | Gradle project | Minecraft | `Vanilla` from | Test server |
+|---|---|---|---|---|
+| `fabric/mc26.4` | `nodebb-integration-fabric-26.4` | 26.4 | `vanilla/mc26.4` | `run/fabric-26.4` |
+| `fabric/mc26.1` | `nodebb-integration-fabric-26.1` | 26.1 to 26.3 | `vanilla/mc1.21.11` | `run/fabric-26.1` |
+| `fabric/mc1.21.11` | `nodebb-integration-fabric` | 1.21.11 | `vanilla/mc1.21.11` | `run/fabric` |
+| `fabric/mc1.21.1` | `nodebb-integration-fabric-1.21.1` | 1.21.1 | `vanilla/mc1.21.1` | `run/fabric-1.21.1` |
+| `fabric/mc1.20.1` | `nodebb-integration-fabric-1.20.1` | 1.20.1 | `vanilla/mc1.20.1` | `run/fabric-1.20.1` |
+| `neoforge/mc1.21.11` | `nodebb-integration-neoforge` | 1.21.11 | `vanilla/mc1.21.11` | `run/neoforge` |
+| `neoforge/mc1.21.1` | `nodebb-integration-neoforge-1.21.1` | 1.21.1 | `vanilla/mc1.21.1` | `run/neoforge-1.21.1` |
+| `forge/mc1.20.1` | `nodebb-integration-forge` | 1.20.1 | `vanilla/mc1.20.1` | `run/forge` |
 
-`./gradlew :nodebb-integration-<module>:runServer` starts a test server with the mod, in its folder under `run`. Add `--args=nogui` for Fabric.
+`./gradlew :<Gradle project>:runServer` starts a test server with the mod, in its folder under `run`. Add `--args=nogui` for Fabric.
 
-Minecraft 26.1 to 26.3 use the same game code as 1.21.11 where the mod uses it, so `fabric-26.1` shares `vanilla/mc1.21.11`. It is built against 26.1, and the one jar runs on all three.
+Minecraft 26.1 to 26.3 use the same game code as 1.21.11 where the mod uses it, so `fabric/mc26.1` shares `vanilla/mc1.21.11`. It is built against 26.1, and the one jar runs on all three.
 
 `test/real-servers` has scripts that set up servers the way a server owner would, and test the mod on them with a bot player; see its README.
 
@@ -278,7 +278,7 @@ Requires a JDK 25 or later.
 
     ./gradlew build
 
-The plugin jars are written to `bukkit/build/libs`, `sponge/build/libs`, `bungeecord/build/libs` and `velocity/build/libs`. The universal jar, which contains all four, is written to `universal/build/libs`. Each mod is written to its module's `build/libs`, as in the table above; the first build downloads Minecraft, NeoForge, Forge and Fabric.
+The plugin jars are written to `bukkit/build/libs`, `sponge/build/libs`, `bungeecord/build/libs` and `velocity/build/libs`. The universal jar, which contains all four, is written to `universal/build/libs`. Each mod is written to its module folder's `build/libs`, as in the table above; the first build downloads Minecraft, NeoForge, Forge and Fabric.
 
 Each module is compiled for the oldest Java its server runs on: the shared code and the BungeeCord module for Java 17, the Sponge module for Java 21, and the Bukkit and Velocity modules for Java 25. Each server loads only its own module's classes, so one jar can mix them.
 

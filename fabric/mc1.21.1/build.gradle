@@ -1,24 +1,24 @@
 plugins {
-  // Minecraft 1.20.1 is obfuscated, so it needs the remapping Loom.
+  // Minecraft 1.21.1 is obfuscated, so it needs the remapping Loom.
   id 'net.fabricmc.fabric-loom-remap' version '1.20.2'
   id 'com.gradleup.shadow'
 }
 
-description = 'Minecraft Mod NodeBB Integration for Fabric (Minecraft 1.20.1)'
+description = 'Minecraft Mod NodeBB Integration for Fabric (Minecraft 1.21.1)'
 
-// The same mod as the fabric module, built for Minecraft 1.20.1 on Java 17.
-def minecraftVersion = '1.20.1'
+// The same mod as the fabric module, built for Minecraft 1.21.1 on Java 21.
+def minecraftVersion = '1.21.1'
 // The loader the mod is built with. Its fabric.mod.json asks only for 0.15,
 // as Quilt reports an older Fabric Loader version than Fabric's own.
 def loaderVersion = '0.20.1'
-def fabricApiVersion = '0.92.13+1.20.1'
+def fabricApiVersion = '0.116.19+1.21.1'
 
-// The fabric module's sources and resources, with the game's code for
-// Minecraft 1.20.1 from vanilla/mc1.20.1.
+// The shared Fabric sources and resources in fabric/src, with the game's code for
+// Minecraft 1.21.1 from vanilla/mc1.21.1.
 sourceSets {
   main {
-    java.srcDirs = ['../fabric/src/main/java', '../vanilla/shared/java', '../vanilla/mc1.20.1/java']
-    resources.srcDirs = ['../fabric/src/main/resources']
+    java.srcDirs = ['../src/main/java', '../../vanilla/shared/java', '../../vanilla/mc1.21.1/java']
+    resources.srcDirs = ['../src/main/resources']
   }
 }
 
@@ -40,11 +40,11 @@ dependencies {
 }
 
 tasks.withType(JavaCompile).configureEach {
-  options.release = 17
+  options.release = 21
 }
 
 processResources {
-  def props = [version: project.version.toString(), minecraft: '>=1.20 <1.20.2', java: '17']
+  def props = [version: project.version.toString(), minecraft: '>=1.21 <1.21.2', java: '21']
   inputs.properties(props)
   filesMatching('fabric.mod.json') {
     expand(props)
@@ -77,12 +77,12 @@ remapJar {
   archiveClassifier = ''
 }
 
-// `gradlew :nodebb-integration-fabric-1.20.1:runServer` starts a server with
+// `gradlew :nodebb-integration-fabric-1.21.1:runServer` starts a server with
 // the mod, in the ignored run folder beside the other test servers.
 loom {
   runs {
     server {
-      runDir = '../run/fabric-1.20.1'
+      runDir = '../../run/fabric-1.21.1'
     }
   }
 }

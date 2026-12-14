@@ -3,15 +3,15 @@ plugins {
   id 'com.gradleup.shadow'
 }
 
-description = 'Minecraft Mod NodeBB Integration for NeoForge (Minecraft 1.21.1)'
+description = 'Minecraft Mod NodeBB Integration for NeoForge'
 
 evaluationDependsOn(':nodebb-integration-common')
 def commonProject = project(':nodebb-integration-common')
 
-// The same mod as the neoforge module, built for NeoForge 21.1, which runs
-// Minecraft 1.21.1 on Java 21.
+// A mod is built for one Minecraft version, so this jar is not part of the
+// universal jar. NeoForge 21.11 runs Minecraft 1.21.11 on Java 21.
 neoForge {
-  version = '21.1.268'
+  version = '21.11.48'
 
   mods {
     nodebbintegration {
@@ -24,17 +24,18 @@ neoForge {
   runs {
     server {
       server()
-      gameDirectory = file('../run/neoforge-1.21.1')
+      gameDirectory = file('../../run/neoforge')
     }
   }
 }
 
-// The neoforge module's sources and resources, with the game's code for
-// Minecraft 1.21.1 from vanilla/mc1.21.1.
+// The game's code that differs between Minecraft versions is in vanilla/,
+// one folder for each version, shared with the Fabric modules. The
+// neoforge/mc1.21.1 module builds the same sources in neoforge/src for 1.21.1.
 sourceSets {
   main {
-    java.srcDirs = ['../neoforge/src/main/java', '../vanilla/shared/java', '../vanilla/mc1.21.1/java']
-    resources.srcDirs = ['../neoforge/src/main/resources']
+    java.srcDirs = ['../src/main/java', '../../vanilla/shared/java', '../../vanilla/mc1.21.11/java']
+    resources.srcDirs = ['../src/main/resources']
   }
 }
 
@@ -47,11 +48,6 @@ configurations {
 
 dependencies {
   shade project(':nodebb-integration-common')
-
-  // A test server from NeoForge 21.1 loads only mods and the libraries
-  // listed here: the shared code is part of the mod (see neoForge.mods),
-  // and its libraries are listed as common/build.gradle declares them.
-  commonProject.configurations.api.dependencies.each { additionalRuntimeClasspath it.copy() }
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -59,7 +55,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 processResources {
-  def props = [version: project.version.toString(), neoforge: '[21.1,21.2)', minecraft: '[1.21.1,1.21.2)']
+  def props = [version: project.version.toString(), neoforge: '[21.11,)', minecraft: '[1.21.11,1.22)']
   inputs.properties(props)
   filesMatching('META-INF/neoforge.mods.toml') {
     expand(props)

@@ -35,11 +35,11 @@ find_java() {
 # The module whose jar runs on a Minecraft version with Fabric or Quilt.
 fabric_module() {
   case $1 in
-    26.4) echo fabric-26.4 ;;
-    26.[1-3]|26.[1-3].*) echo fabric-26.1 ;;
-    1.21.11) echo fabric ;;
-    1.21|1.21.1) echo fabric-1.21.1 ;;
-    1.20|1.20.1) echo fabric-1.20.1 ;;
+    26.4) echo fabric/mc26.4 ;;
+    26.[1-3]|26.[1-3].*) echo fabric/mc26.1 ;;
+    1.21.11) echo fabric/mc1.21.11 ;;
+    1.21|1.21.1) echo fabric/mc1.21.1 ;;
+    1.20|1.20.1) echo fabric/mc1.20.1 ;;
     *) die "No Fabric jar is built for Minecraft $1." ;;
   esac
 }
@@ -47,7 +47,7 @@ fabric_module() {
 module_jar() {
   local jar
   jar=$(ls "$REPO/$1"/build/libs/nodebb-integration-*.jar 2>/dev/null | grep -v -- '-dev\|-sources' | head -1)
-  [[ -n $jar ]] || die "Build the mod first: ./gradlew :nodebb-integration-$1:build"
+  [[ -n $jar ]] || die "Build the mod first: ./gradlew build"
   echo "$jar"
 }
 
