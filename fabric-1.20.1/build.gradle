@@ -8,6 +8,8 @@ description = 'Minecraft Mod NodeBB Integration for Fabric (Minecraft 1.20.1)'
 
 // The same mod as the fabric module, built for Minecraft 1.20.1 on Java 17.
 def minecraftVersion = '1.20.1'
+// The loader the mod is built with. Its fabric.mod.json asks only for 0.15,
+// as Quilt reports an older Fabric Loader version than Fabric's own.
 def loaderVersion = '0.20.1'
 def fabricApiVersion = '0.92.13+1.20.1'
 
@@ -42,7 +44,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 processResources {
-  def props = [version: project.version.toString(), minecraft: '>=1.20 <1.20.2', loader: loaderVersion, java: '17']
+  def props = [version: project.version.toString(), minecraft: '>=1.20 <1.20.2', java: '17']
   inputs.properties(props)
   filesMatching('fabric.mod.json') {
     expand(props)

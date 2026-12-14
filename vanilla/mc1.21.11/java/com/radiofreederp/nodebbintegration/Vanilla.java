@@ -28,7 +28,7 @@ import java.util.function.Predicate;
 
 /**
  * The game's code that differs between Minecraft versions, used by both the
- * Fabric and the NeoForge mod. This is the copy for Minecraft 1.21.11; each
+ * Fabric and the NeoForge mod. This is the copy for Minecraft 1.21.11, and 26.1 to 26.3; each
  * folder in vanilla/ has one for its version.
  */
 final class Vanilla {

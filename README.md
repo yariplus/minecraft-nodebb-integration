@@ -199,7 +199,7 @@ Place the NeoForge jar for the server's Minecraft version in its `mods` folder; 
 
 ### On a Fabric server
 
-Place the Fabric jar for the server's Minecraft version in its `mods` folder, with [Fabric API](https://modrinth.com/mod/fabric-api); players need nothing installed. There is one each for Minecraft 26.4, 1.21.11, 1.21.1 and 1.20.1. As with NeoForge, each is built for one Minecraft version and is not in the universal jar, settings are in `config/nodebbintegration/settings.yml`, and `/nodebb` needs operator level 2. The server reports the same things as a NeoForge server. Fabric API's modules are listed as Fabric API in the mod list.
+Place the Fabric jar for the server's Minecraft version in its `mods` folder, with [Fabric API](https://modrinth.com/mod/fabric-api); players need nothing installed. There is one for Minecraft 26.4, one for 26.1 to 26.3, and one each for 1.21.11, 1.21.1 and 1.20.1. The same jars run on Quilt, with Fabric API or Quilted Fabric API. As with NeoForge, each is built for one Minecraft version and is not in the universal jar, settings are in `config/nodebbintegration/settings.yml`, and `/nodebb` needs operator level 2. The server reports the same things as a NeoForge server. Fabric API's modules are listed as Fabric API in the mod list.
 
 ### On a MinecraftForge server
 
@@ -212,6 +212,7 @@ The Fabric jars are all built from the sources in `fabric/src/main`, the NeoForg
 | Module | Minecraft | `Vanilla` from | Test server |
 |---|---|---|---|
 | `fabric-26.4` | 26.4 | `vanilla/mc26.4` | `run/fabric-26.4` |
+| `fabric-26.1` | 26.1 to 26.3 | `vanilla/mc1.21.11` | `run/fabric-26.1` |
 | `fabric` | 1.21.11 | `vanilla/mc1.21.11` | `run/fabric` |
 | `fabric-1.21.1` | 1.21.1 | `vanilla/mc1.21.1` | `run/fabric-1.21.1` |
 | `neoforge` | 1.21.11 | `vanilla/mc1.21.11` | `run/neoforge` |
@@ -220,6 +221,10 @@ The Fabric jars are all built from the sources in `fabric/src/main`, the NeoForg
 | `forge` | 1.20.1 | `vanilla/mc1.20.1` | `run/forge` |
 
 `./gradlew :nodebb-integration-<module>:runServer` starts a test server with the mod, in its folder under `run`. Add `--args=nogui` for Fabric.
+
+Minecraft 26.1 to 26.3 use the same game code as 1.21.11 where the mod uses it, so `fabric-26.1` shares `vanilla/mc1.21.11`. It is built against 26.1, and the one jar runs on all three.
+
+`test/real-servers` has scripts that set up servers the way a server owner would, and test the mod on them with a bot player; see its README.
 
 The Forge module builds and runs on Java 17. If the machine has no Java 17, Gradle downloads one into its own folder the first time.
 

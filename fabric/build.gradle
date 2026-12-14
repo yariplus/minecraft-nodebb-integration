@@ -9,6 +9,8 @@ description = 'Minecraft Mod NodeBB Integration for Fabric'
 // A mod is built for one Minecraft version, so this jar is not part of the
 // universal jar. Fabric for Minecraft 1.21.11 runs on Java 21.
 def minecraftVersion = '1.21.11'
+// The loader the mod is built with. Its fabric.mod.json asks only for 0.15,
+// as Quilt reports an older Fabric Loader version than Fabric's own.
 def loaderVersion = '0.20.1'
 def fabricApiVersion = '0.141.7+1.21.11'
 
@@ -43,7 +45,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 processResources {
-  def props = [version: project.version.toString(), minecraft: '~' + minecraftVersion, loader: loaderVersion, java: '21']
+  def props = [version: project.version.toString(), minecraft: '~' + minecraftVersion, java: '21']
   inputs.properties(props)
   filesMatching('fabric.mod.json') {
     expand(props)
