@@ -34,7 +34,7 @@ neoForge {
 // neoforge-1.21.1 module builds these sources too, for Minecraft 1.21.1.
 sourceSets {
   main {
-    java.srcDir '../vanilla/mc1.21.11/java'
+    java.srcDirs += ['../vanilla/shared/java', '../vanilla/mc1.21.11/java']
   }
 }
 

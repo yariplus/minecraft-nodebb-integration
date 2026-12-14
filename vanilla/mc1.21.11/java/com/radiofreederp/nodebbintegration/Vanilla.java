@@ -4,15 +4,26 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.scores.DisplaySlot;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.PlayerScoreEntry;
+import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
 
 import java.net.URI;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.function.Predicate;
 
 /**
@@ -48,5 +59,31 @@ final class Vanilla {
 
     static String getString(CommandContext<?> context, String name) {
         return StringArgumentType.getString(context, name);
+    }
+
+    static double averageTickMillis(MinecraftServer server) {
+        return server.getAverageTickTimeNanos() / 1_000_000.0;
+    }
+
+    // Each objective shown in a display slot, with the slot's name. An objective in several slots gets the first.
+    static Map<Objective, String> displaySlots(Scoreboard scoreboard) {
+        Map<Objective, String> slots = new HashMap<>();
+        for (DisplaySlot slot : DisplaySlot.values()) {
+            Objective objective = scoreboard.getDisplayObjective(slot);
+            if (objective != null) slots.putIfAbsent(objective, slot.getSerializedName());
+        }
+        return slots;
+    }
+
+    // The objective's scores, by the name of what holds them.
+    static Map<String, Integer> scores(Scoreboard scoreboard, Objective objective) {
+        Map<String, Integer> scores = new LinkedHashMap<>();
+        for (PlayerScoreEntry entry : scoreboard.listPlayerScores(objective)) scores.put(entry.owner(), entry.value());
+        return scores;
+    }
+
+    // Whether a chat message is of the given type, such as plain chat or /say.
+    static boolean isChatType(ChatType.Bound params, ResourceKey<ChatType> type, RegistryAccess registries) {
+        return params.chatType().is(type);
     }
 }
