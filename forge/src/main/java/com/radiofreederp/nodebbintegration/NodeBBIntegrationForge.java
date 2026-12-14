@@ -21,7 +21,6 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.CommandEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.ServerChatEvent;
-import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
@@ -31,15 +30,7 @@ import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.loading.FMLPaths;
 import org.json.JSONObject;
 
-import java.util.Iterator;
-import java.util.List;
 import java.util.Locale;
-import java.util.Queue;
-import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
 /**
@@ -50,29 +41,11 @@ import java.util.logging.Level;
 @Mod(NBBPlugin.ID)
 public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
 
-    // The shared code counts time in Minecraft ticks.
-    private static final long MILLIS_PER_TICK = 50;
-
     private static final org.slf4j.Logger LOGGER = LogUtils.getLogger();
 
     private final ForgeServer minecraftServer = new ForgeServer(this);
 
-    // Forge has no scheduler. Tasks for the server thread run from its tick.
-    private final Queue<Runnable> nextTick = new ConcurrentLinkedQueue<>();
-    private final List<Timer> timers = new CopyOnWriteArrayList<>();
-    private ScheduledExecutorService async;
-
-    private static final class Timer {
-        final Runnable task;
-        final int interval;
-        int wait;
-
-        Timer(Runnable task, int delay, int interval) {
-            this.task = task;
-            this.wait = delay;
-            this.interval = interval;
-        }
-    }
+    private final VanillaScheduler scheduler = new VanillaScheduler(LOGGER);
 
     public NodeBBIntegrationForge() {
         // Forge loads a mod on clients too, where there is no server of ours to connect.
@@ -80,7 +53,6 @@ public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
 
         MinecraftForge.EVENT_BUS.addListener(this::onServerStarted);
         MinecraftForge.EVENT_BUS.addListener(this::onServerStopping);
-        MinecraftForge.EVENT_BUS.addListener(this::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(this::onRegisterCommands);
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerJoin);
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerLeave);
@@ -103,22 +75,22 @@ public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
 
     @Override
     public void runTaskAsynchronously(Runnable task) {
-        if (async != null) async.execute(task);
+        scheduler.runTaskAsynchronously(task);
     }
 
     @Override
     public void runTaskTimerAsynchronously(Runnable task, int delay, int interval) {
-        if (async != null) async.scheduleAtFixedRate(task, delay * MILLIS_PER_TICK, interval * MILLIS_PER_TICK, TimeUnit.MILLISECONDS);
+        scheduler.runTaskTimerAsynchronously(task, delay, interval);
     }
 
     @Override
     public void runTask(Runnable task) {
-        nextTick.add(task);
+        scheduler.runTask(task);
     }
 
     @Override
     public void runTaskTimer(Runnable task, int delay, int interval) {
-        timers.add(new Timer(task, delay, interval));
+        scheduler.runTaskTimer(task, delay, interval);
     }
 
     @Override
@@ -156,11 +128,7 @@ public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
         NBBPlugin.instance = this;
         Logger.init(this);
 
-        async = Executors.newSingleThreadScheduledExecutor(runnable -> {
-            Thread thread = new Thread(runnable, "NodeBB Integration");
-            thread.setDaemon(true);
-            return thread;
-        });
+        scheduler.start(event.getServer());
 
         // Loads config and updates if necessary.
         new YamlPluginConfig(FMLPaths.CONFIGDIR.get().resolve(NBBPlugin.ID).toFile());
@@ -175,33 +143,7 @@ public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
     private void onServerStopping(ServerStoppingEvent event) {
         SocketIOClient.close();
 
-        timers.clear();
-        nextTick.clear();
-        if (async != null) async.shutdownNow();
-        async = null;
-    }
-
-    private void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-
-        Runnable task;
-        while ((task = nextTick.poll()) != null) run(task);
-
-        for (Iterator<Timer> it = timers.iterator(); it.hasNext(); ) {
-            Timer timer = it.next();
-            if (--timer.wait > 0) continue;
-
-            timer.wait = Math.max(1, timer.interval);
-            run(timer.task);
-        }
-    }
-
-    private static void run(Runnable task) {
-        try {
-            task.run();
-        } catch (RuntimeException e) {
-            LOGGER.error("A NodeBB Integration task failed", e);
-        }
+        scheduler.stop();
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {

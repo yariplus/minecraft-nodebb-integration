@@ -22,7 +22,6 @@ Last updated 2026-12-14, at version 0.9.0-alpha.1.
 - **Proxies report no prefixes or groups.** Velocity and BungeeCord need a LuckPerms hook.
 - **`backend` role sends chat only.** A server that shares an API key with a proxy cannot report its TPS, world or scoreboards. Fixing this needs the forum plugin to accept a partial status. Until then, give each instance its own API key.
 - **Folia is not supported.** The Bukkit plugin uses the Bukkit scheduler.
-- **The mods stall while an empty server is paused.** Since Minecraft 1.21.2 a server with nobody on it pauses after `pause-when-empty-seconds` (60 by default). The Fabric, NeoForge and Forge mods run their status task and forum events (such as web chat) from the server's tick, so while it is paused the forum gets no status, TPS or scoreboard, and web chat waits until the next player joins, then arrives all at once. The forum still shows the server online, from the ping. Seen on Fabric 26.4 and 1.21.11. Paper was not tried with pausing on: the test server has it off.
 
 ## Other platforms
 
