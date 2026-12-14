@@ -3,6 +3,7 @@ package com.radiofreederp.nodebbintegration.configuration;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -74,6 +75,9 @@ public abstract class PluginConfig implements IPluginConfig {
 	// Platforms without a role setting report everything.
 	public Role getRole() { return Role.STANDALONE; }
 	public void setRole(Role role) {}
+
+	// Names of placeholders to resolve and send in the status, without the percent signs.
+	public List<String> getPlaceholders() { return new ArrayList<>(); }
 
 	public static JSONObject setPlayerVotes(JSONObject req) {
 		return new JSONObject();

@@ -237,6 +237,11 @@ public class SpongeServer extends MinecraftServerCommon {
         return server().maxPlayers();
     }
 
+    @Override
+    public Object getOnlinePlayer(UUID id) {
+        return server().player(id).orElse(null);
+    }
+
     // Names of the players that have been on this server, to match scoreboard entries to players.
     private final Map<String, UUID> knownPlayers = new HashMap<>();
     private long knownPlayersStamp = 0;

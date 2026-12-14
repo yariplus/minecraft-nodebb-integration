@@ -9,6 +9,8 @@ Last updated 2026-12-13, at version 0.9.0-alpha.1.
 - **Vault prefixes and groups**, and scoreboard entries with real scores.
 - **Players on Sponge.** SpongeVanilla 1.21.10 (Java 21) and the 26.4 release candidate (API 22, Java 25) were run without players: the plugin loaded, connected, sent its status and ran `/nodebb`. Joins, quits, chat, `/link`, vanish, playtime, prefixes and scoreboard entries are untested. SpongeForge is untried.
 - **Players on BungeeCord.** BungeeCord build 2118 was run on Java 21 without players or backend servers: the plugin loaded, connected, sent its status, ran `/nodebb` and shut down cleanly. Joins, quits, chat, `/link` and the `server` field are untested, as are Java 17 and forks such as Waterfall. The module is compiled against API 1.21-R0.4; build 2118 reports API 26.1.
+- **Forum notifications in game.** The handler is written for every platform but has not shown a notification to a player. The forum only sends them for players whose UUID matches their Mojang account, which an offline-mode test server cannot give.
+- **Broadcasts on Sponge,** and plugins' broadcasts on Bukkit (`BroadcastMessageEvent`). Console `/say` on Paper was tested, with and without a player online.
 - **Other servers.** Only Paper 1.21.11, SpongeVanilla, BungeeCord and Velocity 4.3.1 have been run. Plain Spigot and 26.x Bukkit servers are untried.
 
 ## Known gaps
@@ -16,6 +18,7 @@ Last updated 2026-12-13, at version 0.9.0-alpha.1.
 - **Events sent while disconnected are dropped.** Joins, quits and chat are not queued for when the forum comes back. The plugin retries after 5, 10, 20 and 40 seconds, then every minute.
 - **Proxies report no prefixes or groups.** Velocity and BungeeCord need a LuckPerms hook.
 - **`backend` role sends chat only.** A server that shares an API key with a proxy cannot report its TPS, world or scoreboards. Fixing this needs the forum plugin to accept a partial status. Until then, give each instance its own API key.
+- **Proxies send no broadcasts.** BungeeCord's `/alert` and Velocity have no hook yet. Placeholders are Bukkit only.
 - **Folia is not supported.** The Bukkit plugin uses the Bukkit scheduler.
 - **`syncgroups` does nothing useful.** The forum plugin has the `ranksWithMembers` and `offlinePlayers` routes commented out.
 

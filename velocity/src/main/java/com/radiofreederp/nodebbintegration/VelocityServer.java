@@ -5,6 +5,7 @@ import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.plugin.PluginContainer;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
+import com.velocitypowered.api.proxy.server.RegisteredServer;
 import com.velocitypowered.api.util.Favicon;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -15,6 +16,8 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
@@ -133,5 +136,17 @@ public class VelocityServer extends MinecraftServerCommon {
     @Override
     public int getMaxPlayers() {
         return proxy.getConfiguration().getShowMaxPlayers();
+    }
+
+    @Override
+    public List<String> getServerNames() {
+        List<String> names = new ArrayList<>();
+        for (RegisteredServer server : proxy.getAllServers()) names.add(server.getServerInfo().getName());
+        return names;
+    }
+
+    @Override
+    public Object getOnlinePlayer(UUID id) {
+        return proxy.getPlayer(id).orElse(null);
     }
 }

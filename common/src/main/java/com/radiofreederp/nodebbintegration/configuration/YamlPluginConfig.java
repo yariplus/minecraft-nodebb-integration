@@ -30,6 +30,7 @@ public class YamlPluginConfig extends PluginConfig {
 	private static final String KEY_SOCKET_TRANSPORTS = ConfigKey.SOCKETTRANSPORTS.getKey();
 	private static final String KEY_SOCKET_NAMESPACE = ConfigKey.SOCKETNAMESPACE.getKey();
 	private static final String KEY_ROLE = "Role";
+	private static final String KEY_PLACEHOLDERS = "Placeholders";
 
 	// Set by init(), which the parent constructor calls. Don't give these initial values here.
 	private File settingsFile;
@@ -74,6 +75,7 @@ public class YamlPluginConfig extends PluginConfig {
 		complete.put(KEY_SOCKET_TRANSPORTS, getSocketTransports());
 		complete.put(KEY_SOCKET_NAMESPACE, getString(KEY_SOCKET_NAMESPACE, defSocketNamespace));
 		complete.put(KEY_ROLE, getRole().getName());
+		complete.put(KEY_PLACEHOLDERS, getPlaceholders());
 		settings = complete;
 
 		save();
@@ -140,6 +142,15 @@ public class YamlPluginConfig extends PluginConfig {
 	@Override public void setSocketNamespace(String name) { settings.put(KEY_SOCKET_NAMESPACE, name); }
 
 	@Override public void setRole(Role role) { settings.put(KEY_ROLE, role.getName()); }
+
+	@Override public List<String> getPlaceholders() {
+		List<String> names = new ArrayList<>();
+		Object value = settings.get(KEY_PLACEHOLDERS);
+		if (value instanceof List) {
+			for (Object name : (List<?>) value) if (name != null) names.add(String.valueOf(name));
+		}
+		return names;
+	}
 
 	@Override
 	public String getSocketTransportsAsString() {

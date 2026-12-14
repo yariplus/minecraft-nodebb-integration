@@ -1,0 +1,72 @@
+package com.radiofreederp.nodebbintegration.bukkit.listeners;
+
+import com.radiofreederp.nodebbintegration.MinecraftServerEvents;
+import org.bukkit.Bukkit;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.server.BroadcastMessageEvent;
+import org.bukkit.event.server.ServerCommandEvent;
+
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * Sends /say and plugins' broadcasts to the forum's chat.
+ */
+public class ListenerBroadcast implements Listener {
+
+    private static final String SAY_PERMISSION = "minecraft.command.say";
+
+    // A plugin's message to everyone, such as an announcement.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBroadcast(BroadcastMessageEvent event) {
+        if (!isToEveryone(event.getRecipients())) return;
+
+        MinecraftServerEvents.onBroadcast("Server", event.getMessage());
+    }
+
+    /**
+     * Broadcasts can be limited to players with a permission, such as admin
+     * notices, and those must not reach a public forum. The event doesn't say
+     * which permission was used, so only send one that reached every player.
+     * With nobody online that can't be told, so nothing is sent.
+     */
+    private static boolean isToEveryone(Set<CommandSender> recipients) {
+        if (Bukkit.getOnlinePlayers().isEmpty()) return false;
+
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (!recipients.contains(player)) return false;
+        }
+        return true;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onConsoleCommand(ServerCommandEvent event) {
+        String message = getSayMessage(event.getCommand());
+        if (message != null) MinecraftServerEvents.onBroadcast("Server", message);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlayerCommand(PlayerCommandPreprocessEvent event) {
+        String message = getSayMessage(event.getMessage());
+        if (message == null || !event.getPlayer().hasPermission(SAY_PERMISSION)) return;
+
+        MinecraftServerEvents.onBroadcast(event.getPlayer().getName(), message);
+    }
+
+    // The text of a /say command, or null for any other command.
+    private static String getSayMessage(String command) {
+        command = command.trim();
+        if (command.startsWith("/")) command = command.substring(1);
+
+        String[] parts = command.split(" ", 2);
+        String label = parts[0].toLowerCase(Locale.ROOT);
+        if (!label.equals("say") && !label.equals("minecraft:say")) return null;
+
+        return parts.length > 1 && !parts[1].trim().isEmpty() ? parts[1].trim() : null;
+    }
+}

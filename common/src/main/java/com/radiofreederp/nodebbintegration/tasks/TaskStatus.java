@@ -6,7 +6,11 @@ import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
 import com.radiofreederp.nodebbintegration.socketio.ESocketEvent;
 import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
 import com.radiofreederp.nodebbintegration.utils.Logger;
+import org.json.JSONArray;
 import org.json.JSONObject;
+
+import java.util.List;
+import java.util.regex.Pattern;
 
 public class TaskStatus implements Runnable {
 
@@ -18,6 +22,32 @@ public class TaskStatus implements Runnable {
         this.server = plugin.getMinecraftServer();
 
         plugin.runTaskTimer(instance, 20 * 5, 20 * 60);
+    }
+
+    // The forum keeps up to 100 placeholders, named with letters, digits and _ . : -
+    // up to 64 characters, with values up to 256 characters.
+    private static final Pattern PLACEHOLDER_NAME = Pattern.compile("[A-Za-z0-9_.:-]{1,64}");
+    private static final int MAX_PLACEHOLDERS = 100;
+    private static final int MAX_PLACEHOLDER_LENGTH = 256;
+
+    private JSONObject getPlaceholders() {
+        JSONObject placeholders = new JSONObject();
+
+        for (String name : PluginConfig.instance.getPlaceholders()) {
+            if (placeholders.length() >= MAX_PLACEHOLDERS) break;
+
+            // Accept names written with their percent signs too.
+            name = name.trim();
+            if (name.length() > 1 && name.startsWith("%") && name.endsWith("%")) name = name.substring(1, name.length() - 1);
+            if (!PLACEHOLDER_NAME.matcher(name).matches()) continue;
+
+            String value = server.resolvePlaceholder(name);
+            if (value == null) continue;
+
+            placeholders.put(name, value.length() > MAX_PLACEHOLDER_LENGTH ? value.substring(0, MAX_PLACEHOLDER_LENGTH) : value);
+        }
+
+        return placeholders;
     }
 
     public static TaskStatus getTask () {
@@ -58,6 +88,13 @@ public class TaskStatus implements Runnable {
             obj.put("icon", server.getServerIcon());
 
             obj.put("objectives", server.getScoreboards());
+
+            // A proxy lists its servers, so that those with nobody on them are shown too.
+            List<String> servers = server.getServerNames();
+            if (servers != null) obj.put("servers", new JSONArray(servers));
+
+            JSONObject placeholders = getPlaceholders();
+            if (placeholders.length() > 0) obj.put("placeholders", placeholders);
 
         } catch (Exception e) {
             Logger.log("Error constructing JSON Object for " + socketEvent);

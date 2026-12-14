@@ -16,6 +16,8 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.List;
+import java.util.UUID;
 
 /**
  * A proxy has no worlds, tick rate, scoreboards or permission groups of its
@@ -142,5 +144,15 @@ public class BungeeCordServer extends MinecraftServerCommon {
     public int getMaxPlayers() {
         ListenerInfo listener = listener();
         return listener == null ? proxy().getConfig().getPlayerLimit() : listener.getMaxPlayers();
+    }
+
+    @Override
+    public List<String> getServerNames() {
+        return new ArrayList<>(proxy().getServers().keySet());
+    }
+
+    @Override
+    public Object getOnlinePlayer(UUID id) {
+        return proxy().getPlayer(id);
     }
 }
