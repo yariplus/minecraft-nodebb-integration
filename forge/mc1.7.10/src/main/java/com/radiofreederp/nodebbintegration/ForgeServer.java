@@ -41,8 +41,9 @@ public class ForgeServer extends MinecraftServerCommon {
 
     private static final Pattern FORMAT_CODES = Pattern.compile("(?i)§[0-9A-FK-ORX]");
 
-    // The scoreboard's display slots: list, sidebar, below name, then a sidebar for each of the 16 team colors.
-    private static final int DISPLAY_SLOTS = 19;
+    // The scoreboard's display slots: list, sidebar and below name. The team
+    // colors' sidebars came in Minecraft 1.8.
+    private static final int DISPLAY_SLOTS = 3;
 
     private final NodeBBIntegrationForge plugin;
 
