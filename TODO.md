@@ -1,6 +1,6 @@
 # What still needs work
 
-Last updated 2026-12-14, at version 0.9.0-alpha.1.
+Last updated 2026-12-15, at version 0.9.0-alpha.1.
 
 ## Not yet confirmed by testing
 
@@ -8,7 +8,7 @@ Last updated 2026-12-14, at version 0.9.0-alpha.1.
 - **Vault prefixes and groups**, and scoreboard entries with real scores.
 - **Players on Sponge.** SpongeVanilla 1.21.10 (Java 21) and the 26.4 release candidate (API 22, Java 25) were run without players: the plugin loaded, connected, sent its status and ran `/nodebb`. Joins, quits, chat, `/link`, vanish, playtime, prefixes and scoreboard entries are untested. SpongeForge is untried.
 - **Players on BungeeCord.** BungeeCord build 2118 was run on Java 21 without players or backend servers: the plugin loaded, connected, sent its status, ran `/nodebb` and shut down cleanly. Joins, quits, chat, `/link` and the `server` field are untested, as are Java 17 and forks such as Waterfall. The module is compiled against API 1.21-R0.4; build 2118 reports API 26.1.
-- **`/nodebb syncgroups` with real groups.** The forum accepts the `ranks` and `ranksWithMembers` events since nodebb-plugin-minecraft-integration#147, but no sync has been sent from a server with Vault and a permissions plugin.
+- **Linked groups** were tested on 2026-12-15 on Paper 1.21.11 with LuckPerms 5.5.96 and Vault, a bot linked to a forum user, and the forum change in nodebb-plugin-minecraft-integration#188. The forum made the groups with the prefixes' colors. LuckPerms changes reached the forum at once, and an admin's changes on the forum reached LuckPerms, with the player online or offline. Unlinking took the user out of the groups. `/nodebb syncgroups` sent the groups and their members. Untested: Vault with a permissions plugin other than LuckPerms, Sponge's permission service, and LuckPerms on proxies and mod loaders.
 - **Broadcasts on Sponge,** and plugins' broadcasts on Bukkit (`BroadcastMessageEvent`). Console `/say` on Paper was tested, with and without a player online.
 - **Mods with real players.** On 2026-12-14 every mod jar was run on a server set up the way a server owner would, with Fabric's server launcher or the loader's own installer, and the Java the version needs: Fabric for Minecraft 1.21.11, 1.21.1 and 1.20.1, NeoForge 21.11 and 21.1, and MinecraftForge 47 (1.20.1). An offline-mode bot was the player. On each, status, mod list, chat, `/say`, `/link` (a clickable link), `/nodebb`, forum-to-server web chat and scoreboards all reached the forum or the game, with no exceptions from the mod. Joins and quits were refused by the forum, which looks up the player's name at Mojang. Servers using fabric-permissions-api are untried.
 - **Older versions, for the top 500 modpacks.** On 2026-12-14 the jars for older versions were run on servers set up with Fabric's launcher or the loader's installer, with the bot as the player: Fabric 1.18.2, 1.19.2, 1.19.4, 1.20.2, 1.20.4, 1.20.6, 1.21.1, 1.21.4, 1.21.5, 1.21.8 and 1.21.10; MinecraftForge 40 (1.18.2), 43 (1.19.2), 45 (1.19.4), 48 (1.20.2), 47 (1.20.1), 36 (1.16.5), 14 (1.12.2) and 10 (1.7.10); NeoForge 47.1 (1.20.1) with the Forge 1.20.1 jar; and Quilt 1.18.2. Chat, `/say`, status, mod list and scoreboards all reached the forum, with no errors from the mod; 1.7.10 was run from the console, as mineflayer can't join it, so its chat, `/link` and scoreboard are untested. Fabric 1.21.2 was run from the console, as mineflayer can't join it: `/say`, status and mod list passed. The other versions in each Fabric jar's range (1.19.3, 1.20, 1.20.3, 1.20.5, 1.21, 1.21.3, 1.21.6, 1.21.7 and 1.21.9) were not run: their remapped jars use the same game methods and fields as the jar that ships.
@@ -25,7 +25,7 @@ Last updated 2026-12-14, at version 0.9.0-alpha.1.
 ## Known gaps
 
 - **Events sent while disconnected are dropped.** Joins, quits and chat are not queued for when the forum comes back. The plugin retries after 5, 10, 20 and 40 seconds, then every minute.
-- **Proxies report no prefixes or groups.** Velocity and BungeeCord need a LuckPerms hook.
+- **Proxies report no prefixes.** Velocity and BungeeCord send no prefix with a player's join. Linked groups work there through LuckPerms.
 - **`backend` role sends chat only.** A server that shares an API key with a proxy cannot report its TPS, world or scoreboards. Fixing this needs the forum plugin to accept a partial status. Until then, give each instance its own API key.
 - **Folia is not supported.** The Bukkit plugin uses the Bukkit scheduler.
 
