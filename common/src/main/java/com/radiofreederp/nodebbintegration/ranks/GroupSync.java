@@ -12,7 +12,9 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Keeps the server's linked groups and the forum's groups of the same names
@@ -38,6 +40,10 @@ public final class GroupSync {
 
     private static RankProvider provider;
     private static boolean listening = false;
+
+    // The missing groups already logged since the plugin last connected, so
+    // that each is logged once, not on every join and group change.
+    private static final Set<String> warned = ConcurrentHashMap.newKeySet();
 
     /**
      * LuckPerms when it is installed, else the platform's own (Vault, Sponge),
@@ -71,7 +77,7 @@ public final class GroupSync {
 
     /**
      * The linked groups that exist, spelled as the permissions plugin spells
-     * them. Groups in the settings that don't exist are logged.
+     * them. Groups in the settings that don't exist are logged, once each.
      */
     private static List<String> linkedGroups(RankProvider ranks) {
         List<String> existing = ranks.getGroups();
@@ -80,7 +86,7 @@ public final class GroupSync {
         for (String name : configured()) {
             String found = find(existing, name);
             if (found == null) {
-                Logger.notice("Linked group \"" + name + "\" is not a " + ranks.getName() + " group.");
+                if (warned.add(name.toLowerCase())) Logger.notice("Linked group \"" + name + "\" is not a " + ranks.getName() + " group.");
             } else if (!linked.contains(found)) {
                 linked.add(found);
             }
@@ -117,6 +123,7 @@ public final class GroupSync {
 
     /** After connecting to the forum: tell it which groups are linked. */
     public static void onConnect() {
+        warned.clear();
         if (configured().isEmpty()) return;
 
         RankProvider ranks = getProvider();
