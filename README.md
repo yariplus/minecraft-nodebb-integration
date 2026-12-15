@@ -13,7 +13,7 @@ This Bukkit plugin is a companion app for [Minecraft Integration](https://commun
   - A MinecraftForge server for Minecraft 1.20.1 (Forge 47), running Java 17 or later.
 - A NodeBB forum v4.0.0 or later with [nodebb-plugin-minecraft-integration](https://github.com/yariplus/nodebb-plugin-minecraft-integration) 0.9.0 or later.
 - Optional: [Vault](https://github.com/MilkBowl/Vault) and a permissions plugin, to send player prefixes and groups to the forum. On Sponge, a permissions plugin such as LuckPerms is enough.
-- Optional, on a network of several BungeeCord or Velocity proxies: [ValioBungee](https://github.com/ProxioDev/ValioBungee) (formerly RedisBungee). See **More than one proxy** below.
+- Optional, on a network of several BungeeCord, Velocity or PaperProxy proxies: [ValioBungee](https://github.com/ProxioDev/ValioBungee) (formerly RedisBungee). See **More than one proxy** below.
 - Optional, for more placeholders than the built-in ones (see **Placeholders** below): [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) on Bukkit servers, or [MiniPlaceholders](https://github.com/MiniPlaceholders/MiniPlaceholders) on Velocity. Sponge's own placeholders need nothing extra.
 
 MinecraftForge is supported for Minecraft 1.20.1, the version most Forge modpacks use; for later versions, use the NeoForge mod.
@@ -59,7 +59,7 @@ Place the Sponge jar, or the universal jar, in the server's `mods` folder. Spong
 
 ### On a Velocity or BungeeCord proxy
 
-Place the Velocity or BungeeCord jar, or the universal jar, in the proxy's plugins folder. A proxy reports the players on the whole network, the MOTD, the icon and its plugins. It has no worlds, tick rate, scoreboards, playtime or prefixes to report.
+Place the Velocity or BungeeCord jar, or the universal jar, in the proxy's plugins folder. On [PaperProxy](https://codeberg.org/LucasTHCR/PaperProxy), a Velocity fork, use the Velocity jar. A proxy reports the players on the whole network, the MOTD, the icon and its plugins. It has no worlds, tick rate, scoreboards, playtime or prefixes to report.
 
 The proxy takes over the `/link` command for every server behind it.
 
