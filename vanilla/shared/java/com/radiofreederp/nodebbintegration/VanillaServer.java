@@ -1,5 +1,6 @@
 package com.radiofreederp.nodebbintegration;
 
+import com.radiofreederp.nodebbintegration.utils.Afk;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -139,6 +140,9 @@ public abstract class VanillaServer extends MinecraftServerCommon {
             playerObj.put("name", player.getName().getString());
             playerObj.put("displayName", player.getDisplayName().getString());
             playerObj.put("id", player.getUUID().toString());
+
+            // The server marks a player active with Util.getMillis(), which counts from System.nanoTime().
+            playerObj.put("afk", Afk.isIdleTooLong(System.nanoTime() / 1_000_000L - player.getLastActionTime()));
 
             // The forum counts playtime in milliseconds, the server in ticks.
             int ticks = Vanilla.playTicks(player);

@@ -65,7 +65,7 @@ Place the Sponge jar, or the universal jar, in the server's `mods` folder. Spong
 
 ### On a Velocity or BungeeCord proxy
 
-Place the Velocity or BungeeCord jar, or the universal jar, in the proxy's plugins folder. On [PaperProxy](https://codeberg.org/LucasTHCR/PaperProxy), a Velocity fork, use the Velocity jar. A proxy reports the players on the whole network, the MOTD, the icon and its plugins. It has no worlds, tick rate, scoreboards, playtime or prefixes to report.
+Place the Velocity or BungeeCord jar, or the universal jar, in the proxy's plugins folder. On [PaperProxy](https://codeberg.org/LucasTHCR/PaperProxy), a Velocity fork, use the Velocity jar. A proxy reports the players on the whole network, the MOTD, the icon and its plugins. It has no worlds, tick rate, scoreboards, playtime, prefixes or AFK players to report.
 
 The proxy takes over the `/link` command for every server behind it.
 
@@ -111,6 +111,7 @@ NodeBB Integration sends socket events to your forum when a Bukkit event occurs.
 - Synchronize server chat and forum shoutboxes. `/say`, plugins' broadcasts to every player and [Dynmap](https://github.com/webbukkit/dynmap) web chat are sent to the forum's chat as broadcasts. Dynmap web chatters named only by their IP address are sent without a name.
 - Show forum notifications to linked players while they are in game, with a link to what they are about.
 - On a proxy, list every server behind it on the forum, including those with nobody on them.
+- Show which players are away from the keyboard: those that Essentials, CMI or Purpur marks AFK, and those who have not moved, looked around, chatted or run a command for 5 minutes.
 - Send placeholder values to the forum, for its pages and widgets to show.
 - Synchronize server ranks with forum group membership.
 - Apply ranks to Minecraft players based on Forum usage. (Posts, reputation, etc..)

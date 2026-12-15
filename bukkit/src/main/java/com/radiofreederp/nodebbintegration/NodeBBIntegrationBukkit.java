@@ -3,6 +3,7 @@ package com.radiofreederp.nodebbintegration;
 import com.radiofreederp.nodebbintegration.bukkit.commands.CommandLinkBukkit;
 import com.radiofreederp.nodebbintegration.bukkit.commands.CommandNodeBBBukkit;
 import com.radiofreederp.nodebbintegration.bukkit.commands.CommandRegisterBukkit;
+import com.radiofreederp.nodebbintegration.bukkit.hooks.AfkHook;
 import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
 import com.radiofreederp.nodebbintegration.configuration.YamlPluginConfig;
 import com.radiofreederp.nodebbintegration.bukkit.hooks.DynmapHook;
@@ -112,6 +113,7 @@ public class NodeBBIntegrationBukkit extends JavaPlugin implements NodeBBIntegra
         getServer().getPluginManager().registerEvents(new ListenerPlayerChat(this), this);
         getServer().getPluginManager().registerEvents(new ListenerServerListPing(this), this);
         getServer().getPluginManager().registerEvents(new ListenerBroadcast(), this);
+        AfkHook.register(this);
         DynmapHook.hook(this);
 
         // Register commands.

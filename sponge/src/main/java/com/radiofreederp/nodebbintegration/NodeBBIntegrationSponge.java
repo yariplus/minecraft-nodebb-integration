@@ -8,6 +8,7 @@ import com.radiofreederp.nodebbintegration.configuration.YamlPluginConfig;
 import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
 import com.radiofreederp.nodebbintegration.tasks.TaskPing;
 import com.radiofreederp.nodebbintegration.tasks.TaskStatus;
+import com.radiofreederp.nodebbintegration.utils.Afk;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
 import net.kyori.adventure.text.Component;
@@ -24,6 +25,8 @@ import org.spongepowered.api.entity.living.player.server.ServerPlayer;
 import org.spongepowered.api.event.Listener;
 import org.spongepowered.api.event.Order;
 import org.spongepowered.api.event.command.ExecuteCommandEvent;
+import org.spongepowered.api.event.entity.MoveEntityEvent;
+import org.spongepowered.api.event.entity.RotateEntityEvent;
 import org.spongepowered.api.event.lifecycle.RegisterCommandEvent;
 import org.spongepowered.api.event.lifecycle.StartedEngineEvent;
 import org.spongepowered.api.event.lifecycle.StoppingEngineEvent;
@@ -189,6 +192,8 @@ public class NodeBBIntegrationSponge implements NodeBBIntegrationPlugin {
 
     @Listener
     public void onPlayerJoin(ServerSideConnectionEvent.Join event) {
+        Afk.active(event.player().uniqueId());
+
         // Ignore vanished players.
         if (SpongeServer.isVanished(event.player())) return;
 
@@ -198,6 +203,24 @@ public class NodeBBIntegrationSponge implements NodeBBIntegrationPlugin {
     @Listener
     public void onPlayerLeave(ServerSideConnectionEvent.Leave event) {
         MinecraftServerEvents.onPlayerQuit(event.player(), minecraftServer.getPlayerJSON(event.player()));
+        Afk.forget(event.player().uniqueId());
+    }
+
+    // Sponge keeps no idle time, so each player's last move, look, chat or command is kept here.
+    @Listener(order = Order.POST)
+    public void onPlayerMove(MoveEntityEvent event) {
+        if (event.entity() instanceof ServerPlayer) Afk.active(event.entity().uniqueId());
+    }
+
+    @Listener(order = Order.POST)
+    public void onPlayerRotate(RotateEntityEvent event) {
+        if (event.entity() instanceof ServerPlayer) Afk.active(event.entity().uniqueId());
+    }
+
+    @Listener(order = Order.POST)
+    public void onPlayerCommand(ExecuteCommandEvent.Pre event) {
+        Object source = event.commandCause().root();
+        if (source instanceof ServerPlayer) Afk.active(((ServerPlayer) source).uniqueId());
     }
 
     // /say is sent to the forum's chat once it has run.
@@ -216,6 +239,7 @@ public class NodeBBIntegrationSponge implements NodeBBIntegrationPlugin {
     // Last, so that we only see chat that no other plugin cancelled.
     @Listener(order = Order.POST)
     public void onPlayerChat(PlayerChatEvent.Submit event) {
+        event.player().ifPresent(player -> Afk.active(player.uniqueId()));
         event.player().ifPresent(player -> MinecraftServerEvents.onPlayerChat(
             player.uniqueId().toString(),
             player.name(),

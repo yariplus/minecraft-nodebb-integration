@@ -1,5 +1,6 @@
 package com.radiofreederp.nodebbintegration;
 
+import com.radiofreederp.nodebbintegration.bukkit.hooks.AfkHook;
 import com.radiofreederp.nodebbintegration.bukkit.hooks.PlaceholderHook;
 import com.radiofreederp.nodebbintegration.bukkit.hooks.VaultHook;
 import com.radiofreederp.nodebbintegration.utils.Logger;
@@ -154,6 +155,7 @@ public class BukkitServer extends MinecraftServerCommon {
             playerObj.put("name", player.getName());
             playerObj.put("displayName", player.getDisplayName());
             playerObj.put("id", player.getUniqueId().toString());
+            playerObj.put("afk", AfkHook.isAfk(player));
 
             if (VaultHook.hasChat()) {
                 playerObj.put("primaryGroup", VaultHook.getPrimaryGroup(player));
