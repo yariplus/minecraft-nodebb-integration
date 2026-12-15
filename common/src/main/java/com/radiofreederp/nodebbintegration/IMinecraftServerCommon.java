@@ -1,29 +1,27 @@
 package com.radiofreederp.nodebbintegration;
 
+import com.radiofreederp.nodebbintegration.configuration.PluginMessages.Message;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public interface IMinecraftServerCommon {
 
-    // TODO: I feel like this can be improved a lot.
+    // Text may use & color codes. Messages players see are in messages.yml:
+    // send those with sendMessage(receiver, Message) so they can be changed.
     void sendMessage(Object receiver, String message);
-    void sendMessage(Object receiver, String message, HashMap<String, String> vars);
     void sendMessage(Object receiver, List<String> messages);
-    void sendMessage(Object receiver, List<String> messages, HashMap<String, String> vars);
+    void sendMessage(Object receiver, Message message);
+    void sendMessage(Object receiver, Message message, Map<String, String> vars);
 
     void sendConsoleMessage(String message);
-    void sendConsoleMessage(String message, HashMap<String, String> vars);
     void sendConsoleMessage(List<String> messages);
-    void sendConsoleMessage(List<String> messages, HashMap<String, String> vars);
 
     void sendMessageToOps(String message);
-    void sendMessageToOps(String message, HashMap<String, String> vars);
     void sendMessageToOps(List<String> messages);
-    void sendMessageToOps(List<String> messages, HashMap<String, String> vars);
 
     String translateColors(String string);
     String removeColors(String string);

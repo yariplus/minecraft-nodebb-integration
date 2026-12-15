@@ -139,6 +139,12 @@ Option | Usage
 
 After editing the file by hand, use the command `/nodebb reload` to reconnect to the forum.
 
+### Messages
+
+The messages players see, such as the reply to `/link` and forum notifications, are in `messages.yml` in the same folder. Each can be one line of text or a list of lines, and an empty list (`[]`) sends nothing. Colors use `&`. `%forumname%` and `%forumurl%` work in all of them, and `%message%` in `notification`. Use `/nodebb reload` after editing the file, or change them in game with `/nodebb messages`.
+
+When an update changes a default message, a message you never changed takes the new one, and one you changed is kept, with a note in the console. `messages-defaults.yml` records the defaults the file was written from, to tell them apart: leave it alone. If `messages.yml` can't be read, the defaults are used and the file is left as it is until it is fixed.
+
 ## Placeholders
 
 The placeholders listed under **Placeholders** in settings.yml are sent with the server's status each minute, for the forum's pages and widgets to show. Names may use letters, digits and `_ . : -`, up to 64 characters, and may be written with or without their percent signs. Values are cut to 256 characters, and at most 100 are sent. A placeholder that can't be resolved is reported once in the console and left out.
@@ -189,6 +195,9 @@ Gets or sets what this server reports to the forum.
 
 **/nodebb settings**
 Shows the connection status and all settings.
+
+**/nodebb messages**
+Lists the messages players see, changed ones in yellow. `/nodebb messages [name]` shows one as written and as sent, with the placeholders it can use. `/nodebb messages [name] [text]` changes it: put `\n` between lines. `/nodebb messages [name] none` sends nothing in its place, `/nodebb messages [name] reset` returns it to its default, and `/nodebb messages reset` returns them all.
 
 **/nodebb debug**
 Toggles verbose logging, useful for fixing errors.
