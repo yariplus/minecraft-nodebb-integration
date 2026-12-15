@@ -1,5 +1,6 @@
 package com.radiofreederp.nodebbintegration;
 
+import com.radiofreederp.nodebbintegration.utils.Afk;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
@@ -136,6 +137,7 @@ public class SpongeServer extends MinecraftServerCommon {
             playerObj.put("name", player.name());
             playerObj.put("displayName", player.get(Keys.DISPLAY_NAME).map(SECTION::serialize).orElse(player.name()));
             playerObj.put("id", player.uniqueId().toString());
+            playerObj.put("afk", Afk.isAfk(player.uniqueId()));
 
             // Permission plugins such as LuckPerms provide these as options.
             player.option("prefix").ifPresent(prefix -> playerObj.put("prefix", prefix));

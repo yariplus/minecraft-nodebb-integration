@@ -18,6 +18,7 @@ import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.ModContainer;
 import org.json.JSONArray;
+import com.radiofreederp.nodebbintegration.utils.Afk;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -157,6 +158,9 @@ public class ForgeServer extends MinecraftServerCommon {
             playerObj.put("name", player.getCommandSenderName());
             playerObj.put("displayName", player.getDisplayName());
             playerObj.put("id", player.getUniqueID().toString());
+
+            // The server marks a player active with the time it keeps in milliseconds.
+            playerObj.put("afk", Afk.isIdleTooLong(MinecraftServer.getCurrentTimeMillis() - player.getLastActiveTime()));
 
             // The forum counts playtime in milliseconds, the server in ticks.
             // Minecraft 1.7.10 names the stat for time played minutesPlayed, though it counts
