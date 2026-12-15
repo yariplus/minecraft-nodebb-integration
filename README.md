@@ -23,37 +23,35 @@ MinecraftForge is supported for Minecraft 1.20.1, the version most Forge modpack
 Which Minecraft versions and mod loaders the mod supports, and how many modpacks use each. The counts are from [Modrinth](https://modrinth.com/modpacks) on 14 December 2026. Most Forge modpacks are published on CurseForge instead, so Modrinth undercounts Forge.
 
 Each cell reads `all / top 500`:
-- **all** is the number of Modrinth modpacks for that version and loader. A pack made for several versions counts under each one.
-- **top 500** is how many of the 500 most-downloaded modpacks that need a server are on that version, counting each pack only at its newest version.
+- **all** is the number of Modrinth modpacks for that version and loader, as Modrinth's search counts them. A pack made for several versions counts under each one. A pack also counts under every loader it has ever used, even if its version for that row uses another, so this overcounts the less common loaders, Quilt most of all.
+- **top 500** is how many of the 500 most-downloaded modpacks that need a server are on that version, counting each pack only at its newest version, under the loaders that version uses. Rows include the patch releases their jars run on: 26.1 includes 26.1.1 and 26.1.2, and 1.21.1 includes 1.21.
 
 ✅ supported · ❌ not supported · ❔ untested · — no modpacks
 
 | Minecraft | Fabric | Quilt | NeoForge | MinecraftForge |
 |---|---|---|---|---|
-| 26.4 | ✅ 141 / 12 | ❔ 0 / 4 | ✅ 10 / 7 † | ✅ 2 / 7 |
-| 26.3 | ✅ 1,182 / 37 | ✅ 11 / 7 | ✅ 35 / 8 | ✅ 8 / 6 |
-| 26.2 | ✅ 1,716 / 23 | ✅ 16 / 5 | ✅ 65 / 3 | ✅ 5 / 7 |
-| 26.1 | ✅ 484 / 8 | ✅ 6 / 0 | ✅ 17 / 3 | ✅ 2 / 1 |
-| 1.21.11 | ✅ 2,979 / 23 | ✅ 37 / 1 | ✅ 86 / 1 | ❌ 19 / 1 |
-| 1.21.10 | ❌ 1,591 / 5 | ❌ 20 / 1 | ❌ 48 / 2 | ❌ 10 / 1 |
-| 1.21.8 | ❌ 1,524 / 3 | ❌ 28 / 0 | ❌ 68 / 0 | ❌ 8 / 0 |
-| 1.21.5 | ❌ 1,365 / 4 | ❌ 29 / 0 | ❌ 63 / 0 | ❌ 9 / 0 |
-| 1.21.4 | ❌ 1,834 / 5 | ❌ 46 / 1 | ❌ 79 / 2 | ❌ 13 / 1 |
-| 1.21.1 | ✅ 3,152 / 70 | ✅ 57 / 2 | ✅ 2,364 / 54 | ❌ 26 / 26 * |
+| 26.4 | ✅ 141 / 4 | — | ✅ 10 / 2 † | ✅ 2 / 1 |
+| 26.3 | ✅ 1,182 / 22 | ✅ 11 / 1 | ✅ 35 / 1 | ✅ 8 / 0 |
+| 26.2 | ✅ 1,716 / 15 | ✅ 16 / 1 | ✅ 65 / 1 | ✅ 5 / 0 |
+| 26.1 | ✅ 484 / 4 | ✅ 6 / 0 | ✅ 17 / 1 | ✅ 2 / 0 |
+| 1.21.11 | ✅ 2,979 / 18 | ✅ 37 / 0 | ✅ 86 / 0 | ❌ 19 / 0 |
+| 1.21.10 | ❌ 1,591 / 3 | ❌ 20 / 0 | ❌ 48 / 0 | ❌ 10 / 0 |
+| 1.21.8 | ❌ 1,524 / 2 | ❌ 28 / 0 | ❌ 68 / 0 | ❌ 8 / 0 |
+| 1.21.5 | ❌ 1,365 / 5 | ❌ 29 / 0 | ❌ 63 / 0 | ❌ 9 / 0 |
+| 1.21.4 | ❌ 1,834 / 5 | ❌ 46 / 0 | ❌ 79 / 0 | ❌ 13 / 0 |
+| 1.21.1 | ✅ 3,152 / 66 | ✅ 57 / 0 | ✅ 2,364 / 68 | ❌ 26 / 0 |
 | 1.20.6 | ❌ 479 / 0 | ❌ 23 / 0 | ❌ 20 / 0 | ❌ 8 / 0 |
-| 1.20.4 | ❌ 1,196 / 5 | ❌ 77 / 0 | ❌ 42 / 0 | ❌ 13 / 1 |
-| 1.20.1 | ✅ 4,319 / 65 | ✅ 344 / 0 | ❌ 265 / 7 | ✅ 3,082 / 126 |
-| 1.19.2 | ❌ 628 / 8 | ❌ 161 / 2 | ❌ 1 / 0 | ❌ 365 / 13 |
-| 1.18.2 | ❌ 272 / 1 | ❌ 60 / 3 | — | ❌ 169 / 9 |
-| 1.16.5 | ❌ 183 / 0 | ❌ 8 / 0 | — | ❌ 139 / 5 |
-| 1.12.2 | ❌ 3 / 0 | — | — | ❌ 193 / 12 |
-| 1.7.10 | ❌ 1 / 0 | — | — | ❌ 65 / 6 |
-
-\* Most of the top 1.21.1 modpacks made for MinecraftForge are also made for NeoForge, which is supported.
+| 1.20.4 | ❌ 1,196 / 5 | ❌ 77 / 0 | ❌ 42 / 0 | ❌ 13 / 0 |
+| 1.20.1 | ✅ 4,319 / 71 | ✅ 344 / 1 | ❌ 265 / 8 | ✅ 3,082 / 139 |
+| 1.19.2 | ❌ 628 / 9 | ❌ 161 / 1 | ❌ 1 / 0 | ❌ 365 / 14 |
+| 1.18.2 | ❌ 272 / 1 | ❌ 60 / 3 | — | ❌ 169 / 10 |
+| 1.16.5 | ❌ 183 / 0 | ❌ 8 / 0 | — | ❌ 139 / 6 |
+| 1.12.2 | ❌ 3 / 0 | — | — | ❌ 193 / 15 |
+| 1.7.10 | ❌ 1 / 0 | — | — | ❌ 65 / 7 |
 
 † NeoForge for 26.4 is still in beta; the jar is built against NeoForge 26.4.0.33-beta.
 
-Together, the supported versions cover about 93% of the downloads of the top 500 modpacks. Quilt runs the Fabric jars; there is no stable Quilt for 26.4 yet. On 26.2 and 26.3, the mod's chat, `/link` and scoreboards have not been tested with a player yet, because the test bot can't join those versions.
+Together, the supported versions cover about 92% of the downloads of the top 500 modpacks. Quilt runs the Fabric jars. Quilt has no build for 26.4 yet, beyond its 26.4 pre-release, and no modpack on Modrinth uses Quilt on 26.4. On 26.2 and 26.3, the mod's chat, `/link` and scoreboards have not been tested with a player yet, because the test bot can't join those versions.
 
 ### On a Sponge server
 
