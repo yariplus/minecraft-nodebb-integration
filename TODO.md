@@ -15,7 +15,7 @@ Last updated 2026-12-15, at version 0.9.0-alpha.1.
   - `/nodebb syncgroups` and unlinking worked.
 
   Through Vault on Paper:
-  - GroupManager 3.2 worked both ways. Its changes reached the forum on join or `syncgroups`.
+  - GroupManager 3.2 worked both ways, with the player online or offline. Its changes reached the forum on join or `syncgroups`.
   - PowerRanks 1.10.10 only worked from the server to the forum: its Vault support refuses to change a player's ranks, and the forum's groups went back.
 
   SpongeVanilla 1.21.10 without a permissions plugin linked the operator levels (`op_0` to `op_4`) from the server to the forum, and refused the forum's changes, which went back.

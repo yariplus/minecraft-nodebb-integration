@@ -85,12 +85,23 @@ public final class VaultHook
     }
 
     // In every world: a null world is global to Vault.
-    public static boolean setPlayerGroup(OfflinePlayer player, String group, boolean member) {
+    /**
+     * Puts a player in a group or takes them out, in every world if the
+     * permissions plugin can, else in the given world. GroupManager can do
+     * every world only for players who are online, as it looks up the world
+     * they are in.
+     */
+    public static boolean setPlayerGroup(String world, OfflinePlayer player, String group, boolean member) {
         if (!hasGroupSupport()) return false;
+        if (change(null, player, group, member)) return true;
+        return world != null && change(world, player, group, member);
+    }
+
+    private static boolean change(String world, OfflinePlayer player, String group, boolean member) {
         try {
             return member
-                    ? VaultAccess.permission.playerAddGroup(null, player, group)
-                    : VaultAccess.permission.playerRemoveGroup(null, player, group);
+                    ? VaultAccess.permission.playerAddGroup(world, player, group)
+                    : VaultAccess.permission.playerRemoveGroup(world, player, group);
         } catch (Exception e) { return false; }
     }
 

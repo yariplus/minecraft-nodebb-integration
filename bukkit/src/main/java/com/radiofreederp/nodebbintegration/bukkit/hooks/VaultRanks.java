@@ -50,7 +50,7 @@ public final class VaultRanks implements RankProvider {
 
     @Override
     public boolean setPlayerGroup(UUID id, String name, String group, boolean member) {
-        return VaultHook.setPlayerGroup(Bukkit.getOfflinePlayer(id), group, member);
+        return VaultHook.setPlayerGroup(world(), Bukkit.getOfflinePlayer(id), group, member);
     }
 
     @Override
