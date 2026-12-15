@@ -27,13 +27,13 @@ Each cell reads `all / top 500`:
 - **all** is the number of Modrinth modpacks for that version and loader, as Modrinth's search counts them. A pack made for several versions counts under each one. A pack also counts under every loader it has ever used, even if its version for that row uses another, so this overcounts the less common loaders, Quilt most of all.
 - **top 500** is how many of the 500 most-downloaded modpacks that need a server are on that version, counting each pack only at its newest version, under the loaders that version uses. Rows include the patch releases their jars run on: 26.1 includes 26.1.1 and 26.1.2, and 1.21.1 includes 1.21.
 
-✅ supported · ❌ not supported · ❔ untested · — no modpacks
+✅ supported · ❌ not supported · ❔ untested · — no modpacks · 👤 not yet tested with a real player; the link goes to its issue
 
 | Minecraft | Fabric | Quilt | NeoForge | MinecraftForge |
 |---|---|---|---|---|
-| 26.4 | ✅ 141 / 4 | — | ✅ 10 / 2 † | ✅ 2 / 1 |
-| 26.3 | ✅ 1,182 / 22 | ✅ 11 / 1 | ✅ 35 / 1 | ✅ 8 / 0 |
-| 26.2 | ✅ 1,716 / 15 | ✅ 16 / 1 | ✅ 65 / 1 | ✅ 5 / 0 |
+| 26.4 | ✅ 141 / 4 [👤](https://github.com/yariplus/minecraft-nodebb-integration/issues/70) | — | ✅ 10 / 2 [👤](https://github.com/yariplus/minecraft-nodebb-integration/issues/70) † | ✅ 2 / 1 [👤](https://github.com/yariplus/minecraft-nodebb-integration/issues/70) |
+| 26.3 | ✅ 1,182 / 22 [👤](https://github.com/yariplus/minecraft-nodebb-integration/issues/71) | ✅ 11 / 1 [👤](https://github.com/yariplus/minecraft-nodebb-integration/issues/71) | ✅ 35 / 1 [👤](https://github.com/yariplus/minecraft-nodebb-integration/issues/71) | ✅ 8 / 0 [👤](https://github.com/yariplus/minecraft-nodebb-integration/issues/71) |
+| 26.2 | ✅ 1,716 / 15 [👤](https://github.com/yariplus/minecraft-nodebb-integration/issues/72) | ✅ 16 / 1 [👤](https://github.com/yariplus/minecraft-nodebb-integration/issues/72) | ✅ 65 / 1 [👤](https://github.com/yariplus/minecraft-nodebb-integration/issues/72) | ✅ 5 / 0 [👤](https://github.com/yariplus/minecraft-nodebb-integration/issues/72) |
 | 26.1 | ✅ 484 / 4 | ✅ 6 / 0 | ✅ 17 / 1 | ✅ 2 / 0 |
 | 1.21.11 | ✅ 2,979 / 18 | ✅ 37 / 0 | ✅ 86 / 0 | ❌ 19 / 0 |
 | 1.21.10 | ✅ 1,591 / 3 | ✅ 20 / 0 | ❌ 48 / 0 | ❌ 10 / 0 |
@@ -51,13 +51,13 @@ Each cell reads `all / top 500`:
 | 1.18.2 | ✅ 272 / 1 | ✅ 60 / 3 | — | ✅ 169 / 10 |
 | 1.16.5 | ❌ 183 / 0 | ❌ 8 / 0 | — | ✅ 139 / 6 |
 | 1.12.2 | ❌ 3 / 0 | — | — | ✅ 193 / 15 |
-| 1.7.10 | ❌ 1 / 0 | — | — | ✅ 65 / 7 |
+| 1.7.10 | ❌ 1 / 0 | — | — | ✅ 65 / 7 [👤](https://github.com/yariplus/minecraft-nodebb-integration/issues/74) |
 
 † NeoForge for 26.4 is still in beta; the jar is built against NeoForge 26.4.0.33-beta.
 
 ‡ NeoForge's only release for 1.20.1, 47.1, still loads MinecraftForge mods, so it runs the MinecraftForge 1.20.1 jar.
 
-Together, the supported versions cover all of the top 500 modpacks. Quilt runs the Fabric jars. Quilt has no build for 26.4 yet, beyond its 26.4 pre-release, and no modpack on Modrinth uses Quilt on 26.4. On 1.21.2, 26.2 and 26.3, the mod's chat, `/link` and scoreboards have not been tested with a player yet, because the test bot can't join those versions; nor on 1.7.10, which the bot is too new for. Versions inside a Fabric jar's range that have no row here, such as 1.21.3, were not run at all; the jar uses the same game methods there as on the versions that were.
+Together, the supported versions cover all of the top 500 modpacks. Quilt runs the Fabric jars. Quilt has no build for 26.4 yet, beyond its 26.4 pre-release, and no modpack on Modrinth uses Quilt on 26.4. On the versions marked 👤, and on 1.21.2 ([#73](https://github.com/yariplus/minecraft-nodebb-integration/issues/73)), the mod's chat, `/link` and scoreboards have not been tested with a player yet, because the test bot can't join those versions; they were tested from the server console. Versions inside a Fabric jar's range that have no row here, such as 1.21.3, were not run at all; the jar uses the same game methods there as on the versions that were.
 
 ### On a Sponge server
 
