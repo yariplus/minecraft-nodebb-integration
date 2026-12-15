@@ -19,7 +19,11 @@ import java.util.UUID;
  */
 public final class VaultRanks implements RankProvider {
 
-    @Override public String getName() { return "Vault"; }
+    @Override
+    public String getName() {
+        String plugin = VaultHook.getPermissionPluginName();
+        return plugin == null ? "Vault" : plugin + " (through Vault)";
+    }
 
     // Many permissions plugins behind Vault are not thread-safe.
     @Override public boolean needsMainThread() { return true; }

@@ -52,9 +52,11 @@ public final class GroupSync {
     public static synchronized RankProvider getProvider() {
         if (provider != null) return provider;
 
-        if (LuckPermsRanks.isAvailable()) {
+        if (luckPermsInstalled()) {
             try {
                 provider = LuckPermsRanks.create();
+            } catch (IllegalStateException notLoaded) {
+                // Installed, but not loaded yet, or it failed to load.
             } catch (Throwable e) {
                 Logger.error("Could not hook into LuckPerms: " + e);
             }
@@ -64,6 +66,17 @@ public final class GroupSync {
         if (provider != null) Logger.log("Using " + provider.getName() + " for permission groups.");
 
         return provider;
+    }
+
+    // Without naming LuckPermsRanks, which can't even be loaded without
+    // LuckPerms on some platforms, such as Sponge.
+    private static boolean luckPermsInstalled() {
+        try {
+            Class.forName("net.luckperms.api.LuckPermsProvider", false, GroupSync.class.getClassLoader());
+            return true;
+        } catch (Throwable e) {
+            return false;
+        }
     }
 
     private static MinecraftServerCommon server() {
@@ -151,12 +164,12 @@ public final class GroupSync {
         });
     }
 
-    // With LuckPerms, send a player's groups when they change.
+    // Where the permissions plugin can tell (LuckPerms), send a player's
+    // groups when they change.
     private static synchronized void listen(RankProvider ranks) {
-        if (listening || !(ranks instanceof LuckPermsRanks)) return;
-        listening = true;
+        if (listening) return;
 
-        ((LuckPermsRanks) ranks).listen((id, name) -> {
+        listening = ranks.listen((id, name) -> {
             if (name != null && !configured().isEmpty()) sendPlayerRanks(id, name);
         });
     }
@@ -218,21 +231,35 @@ public final class GroupSync {
             String group = find(linkedGroups(ranks), rank);
             if (group == null) {
                 Logger.notice("The forum asked to change " + name + "'s group \"" + rank + "\", which is not a linked group.");
+                // The forum's groups go back to what the player is in.
+                sendPlayerRanks(id, name);
                 return;
             }
 
             boolean inGroup = find(ranks.getPlayerGroups(id, name), group) != null;
             if (inGroup == member) return;
 
-            if (!ranks.setPlayerGroup(id, name, group, member)) {
-                Logger.error("Could not " + (member ? "add " + name + " to" : "remove " + name + " from") + " group " + group + ".");
+            boolean changed;
+            try {
+                changed = ranks.setPlayerGroup(id, name, group, member);
+            } catch (RuntimeException e) {
+                changed = false;
+                if (PluginConfig.getDebug()) e.printStackTrace();
+            }
+
+            if (!changed) {
+                // Such as with Sponge's own permissions, whose groups are the
+                // operator levels and can't be changed this way. The forum's
+                // groups go back to what the player is in.
+                Logger.error("Could not " + (member ? "add " + name + " to" : "remove " + name + " from") + " group " + group + ". " + ranks.getName() + " refused.");
+                sendPlayerRanks(id, name);
                 return;
             }
 
             Logger.notice((member ? "Added " + name + " to" : "Removed " + name + " from") + " group " + group + ", as on the forum.");
 
-            // LuckPerms says so itself.
-            if (!(ranks instanceof LuckPermsRanks)) sendPlayerRanks(id, name);
+            // A permissions plugin that tells of changes has sent them already.
+            if (!listening) sendPlayerRanks(id, name);
         });
     }
 

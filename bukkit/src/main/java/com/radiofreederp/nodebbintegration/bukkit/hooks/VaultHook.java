@@ -66,6 +66,11 @@ public final class VaultHook
         try { return VaultAccess.permission.hasGroupSupport(); } catch (Exception e) { return false; }
     }
 
+    /** The permissions plugin behind Vault, such as "GroupManager". */
+    public static String getPermissionPluginName() {
+        try { return VaultAccess.permission.getName(); } catch (Exception e) { return null; }
+    }
+
     public static String[] getGroups() {
         if (!hasGroupSupport()) return NONE;
         try {

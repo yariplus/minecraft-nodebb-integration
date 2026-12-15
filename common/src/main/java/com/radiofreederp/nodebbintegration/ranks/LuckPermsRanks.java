@@ -26,8 +26,8 @@ import java.util.function.BiConsumer;
  * mod loaders included. LuckPerms also says when a player's groups change, so
  * the forum hears of it at once instead of at the player's next join.
  *
- * Only load this class once {@link #isAvailable()} is true: without
- * LuckPerms, its classes can't be found.
+ * Load this class only once LuckPerms' classes are known to be there: even
+ * loading it needs them, on some platforms. {@link GroupSync} checks first.
  */
 public final class LuckPermsRanks implements RankProvider {
 
@@ -38,23 +38,11 @@ public final class LuckPermsRanks implements RankProvider {
         this.luckPerms = luckPerms;
     }
 
-    /** Whether LuckPerms is installed and loaded. Safe to call without it. */
-    public static boolean isAvailable() {
-        try {
-            Class.forName("net.luckperms.api.LuckPermsProvider", false, LuckPermsRanks.class.getClassLoader());
-        } catch (Throwable e) {
-            return false;
-        }
-        try {
-            LuckPermsProvider.get();
-            return true;
-        } catch (Throwable e) {
-            // Installed, but not loaded yet or failed to load.
-            return false;
-        }
-    }
-
-    /** Only after {@link #isAvailable()}. */
+    /**
+     * Only once LuckPerms' classes are known to be there.
+     *
+     * @throws IllegalStateException if LuckPerms has not loaded
+     */
     public static LuckPermsRanks create() {
         return new LuckPermsRanks(LuckPermsProvider.get());
     }
@@ -63,7 +51,8 @@ public final class LuckPermsRanks implements RankProvider {
      * Calls {@code onChange} with a player's id and name whenever the groups
      * they are in directly change.
      */
-    public void listen(BiConsumer<UUID, String> onChange) {
+    @Override
+    public boolean listen(BiConsumer<UUID, String> onChange) {
         close();
         subscription = luckPerms.getEventBus().subscribe(NodeMutateEvent.class, event -> {
             if (!event.isUser()) return;
@@ -72,6 +61,7 @@ public final class LuckPermsRanks implements RankProvider {
             User user = (User) event.getTarget();
             onChange.accept(user.getUniqueId(), user.getUsername());
         });
+        return true;
     }
 
     @Override

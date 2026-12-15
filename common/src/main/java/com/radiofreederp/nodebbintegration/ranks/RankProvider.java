@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 /**
  * The permission groups (ranks) of a server, from whichever permissions
@@ -54,5 +55,15 @@ public interface RankProvider {
     Map<String, List<Member>> getMembers(Collection<String> groups);
 
     /** Stops listening for changes. */
+    /**
+     * Calls {@code onChange} with a player's id and name whenever the groups
+     * they are in directly change, if the permissions plugin can tell.
+     *
+     * @return whether it will
+     */
+    default boolean listen(BiConsumer<UUID, String> onChange) {
+        return false;
+    }
+
     default void close() {}
 }

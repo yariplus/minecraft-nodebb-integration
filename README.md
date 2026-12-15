@@ -166,7 +166,13 @@ General:
 
 Only the server's own groups are used, not those a player inherits. Changes are made for every world and server, in LuckPerms' global context. Anyone who can change linked permission groups can change who is in the forum groups, and forum admins can change who is in the permission groups, so link only groups that both may hand out.
 
-Groups are read from LuckPerms when it is installed, on any platform, proxies and mod loaders included. Without it, Bukkit uses Vault and Sponge its permission service, and players' groups reach the forum when they join or with `/nodebb syncgroups`. This needs a forum with linked groups (nodebb-plugin-minecraft-integration#188). An older forum refuses them, and the server logs an `invalid-event` error each time it connects.
+Groups are read from LuckPerms when it is installed, on any platform, proxies and mod loaders included. Without it, Bukkit uses Vault and Sponge its permission service, and players' groups reach the forum when they join or with `/nodebb syncgroups`.
+
+- **Vault:** GroupManager works both ways. PowerRanks lets Vault read its ranks but not change them, so its ranks only go from the server to the forum.
+- **Sponge without a permissions plugin:** the only groups are the operator levels, `op_0` to `op_4`. They go from the server to the forum, but the forum can't change them.
+- **Mod loaders and proxies without LuckPerms** have no groups to link.
+
+When the server can't make a change the forum asks for, it logs why and sends the player's groups back, so the forum's groups go back to match. This needs a forum with linked groups (nodebb-plugin-minecraft-integration#188). An older forum refuses them, and the server logs an `invalid-event` error each time it connects.
 
 ## Placeholders
 
