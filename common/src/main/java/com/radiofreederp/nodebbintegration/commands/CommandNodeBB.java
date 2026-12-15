@@ -33,6 +33,9 @@ public class CommandNodeBB extends MinecraftCommand {
         "&e/nodebb debug &r- Toggle verbose logging."
     };
 
+    // Options that only show or do something, so a value after them is a mistake.
+    private static final String[] GET_ONLY = {"reload", "syncgroups", "debug", "settings", "transports", "reset"};
+
     private static final String[] MESSAGES_HELP = {
         "&e/nodebb messages [name] &r- View a message.",
         "&e/nodebb messages [name] [text] &r- Change it. Use \\n between lines.",
@@ -138,9 +141,11 @@ public class CommandNodeBB extends MinecraftCommand {
                         server.sendMessage(sender, "Set settings to defaults.");
                         server.sendConsoleMessage("Set settings to defaults.");
                         break;
-                    default:
                     case "help":
                         help(sender);
+                        break;
+                    default:
+                        unknown(sender, option, false);
                         break;
                 }
                 break;
@@ -196,10 +201,11 @@ public class CommandNodeBB extends MinecraftCommand {
                         Logger.log("Set new Socket Namespace: " + value);
                         config.save();
                         break;
-                    default:
                     case "help":
-                        // TODO: Errors for invalid keys.
                         help(sender);
+                        break;
+                    default:
+                        unknown(sender, option, true);
                         break;
                 }
                 break;
@@ -210,6 +216,17 @@ public class CommandNodeBB extends MinecraftCommand {
 
     private void help(Object sender) {
         server.sendMessage(sender, Arrays.asList(HELP));
+    }
+
+    // Says what was wrong before listing the commands.
+    private void unknown(Object sender, String option, boolean withValue) {
+        boolean readOnly = Arrays.asList(GET_ONLY).contains(option.toLowerCase(java.util.Locale.ROOT));
+        if (withValue && readOnly) {
+            server.sendMessage(sender, "&c/nodebb " + option + " doesn't take a value.");
+        } else {
+            server.sendMessage(sender, "&cThere is no /nodebb " + option + ".");
+        }
+        help(sender);
     }
 
     /** The in-game editor for messages.yml. */

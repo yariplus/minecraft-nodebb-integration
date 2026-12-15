@@ -2,11 +2,9 @@ package com.radiofreederp.nodebbintegration;
 
 import com.radiofreederp.nodebbintegration.configuration.PluginMessages;
 import com.radiofreederp.nodebbintegration.configuration.PluginMessages.Message;
-import com.radiofreederp.nodebbintegration.utils.Helpers;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -59,28 +57,12 @@ public abstract class MinecraftServerCommon implements IMinecraftServerCommon {
     @Override public JSONObject getGroupsWithMembers() { return new JSONObject(); }
     @Override public JSONObject getOfflinePlayers() { return new JSONObject(); }
 
-    // TODO: Replace parameters with a message interface.
-    // Send single message.
-    @Override
-    public final void sendMessage(Object receiver, String message, HashMap<String, String> vars) {
-        message = Helpers.replaceMap(message, vars);
-        sendMessage(receiver, message);
-    }
-    @Override
-    public final void sendConsoleMessage(String message, HashMap<String, String> vars) {
-        message = Helpers.replaceMap(message, vars);
-        sendConsoleMessage(message);
-    }
-    @Override
-    public final void sendMessageToOps(String message, HashMap<String, String> vars) {
-        message = Helpers.replaceMap(message, vars);
-        sendMessageToOps(message);
-    }
-
     // Send one of the messages in messages.yml, a line at a time.
+    @Override
     public final void sendMessage(final Object receiver, Message message) {
         sendMessage(receiver, PluginMessages.get(message));
     }
+    @Override
     public final void sendMessage(final Object receiver, Message message, Map<String, String> vars) {
         sendMessage(receiver, PluginMessages.get(message, vars));
     }
@@ -93,33 +75,15 @@ public abstract class MinecraftServerCommon implements IMinecraftServerCommon {
         }
     }
     @Override
-    public final void sendMessage(final Object receiver, List<String> messages, final HashMap<String, String> vars) {
-        for (String message : messages) {
-            sendMessage(receiver, message, vars);
-        }
-    }
-    @Override
     public final void sendConsoleMessage(List<String> messages) {
         for (String message : messages) {
             sendConsoleMessage(message);
         }
     }
     @Override
-    public final void sendConsoleMessage(List<String> messages, final HashMap<String, String> vars) {
-        for (String message : messages) {
-            sendConsoleMessage(message, vars);
-        }
-    }
-    @Override
     public final void sendMessageToOps(List<String> messages) {
         for (String message : messages) {
             sendMessageToOps(message);
-        }
-    }
-    @Override
-    public final void sendMessageToOps(List<String> messages, final HashMap<String, String> vars) {
-        for (String message : messages) {
-            sendMessageToOps(message, vars);
         }
     }
 }
