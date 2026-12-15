@@ -8,9 +8,31 @@ import com.radiofreederp.nodebbintegration.utils.Logger;
 import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class MinecraftServerEvents {
+
+    // The players reported as joined and not yet as quit, by id. A server
+    // shutting down disconnects its players after the plugin's connection
+    // closed, or not at all, so their quits are sent from here instead.
+    private static final Map<String, JSONObject> joined = new ConcurrentHashMap<>();
+
+    /**
+     * The players reported as joined and not yet as quit, forgotten as they
+     * are returned. Each is the quit event's data.
+     */
+    public static List<JSONObject> takeJoinedPlayers() {
+        List<JSONObject> players = new ArrayList<>();
+        for (String id : new ArrayList<>(joined.keySet())) {
+            JSONObject player = joined.remove(id);
+            if (player != null) players.add(player);
+        }
+        return players;
+    }
 
     private static void sendEvent(final String socketEvent, final JSONObject data, final Doable res) {
 
@@ -38,6 +60,9 @@ public class MinecraftServerEvents {
         // The forum adds the player to this instance's players until its next status.
         data.put("instance", PluginConfig.instance.getInstanceId());
 
+        String id = data.optString("id", "");
+        if (!id.isEmpty()) joined.put(id, new JSONObject(data.toString()));
+
         sendEvent(socketEvent, data, object -> {
             // The forum only describes the linked user in some versions, say nothing if it didn't.
             if (!(object instanceof JSONObject)) return;
@@ -57,6 +82,8 @@ public class MinecraftServerEvents {
 
     public static void onPlayerQuit(final Object player, final JSONObject data) {
         if (!PluginConfig.instance.getRole().sendsJoinQuit()) return;
+
+        joined.remove(data.optString("id", ""));
 
         final String socketEvent = ESocketEvent.PLAYER_QUIT;
 

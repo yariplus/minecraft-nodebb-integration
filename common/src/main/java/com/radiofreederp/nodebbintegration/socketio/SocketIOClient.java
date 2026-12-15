@@ -249,7 +249,7 @@ public final class SocketIOClient {
     // and those threads still load classes from it while closing.
     private void shutdown() {
         // Waiting on the socket thread from the socket thread would never finish.
-        if (!EventThread.isCurrent()) sendStop();
+        if (!EventThread.isCurrent()) sendShutdownEvents();
 
         CountDownLatch closed = new CountDownLatch(1);
         boolean open = false;
@@ -287,24 +287,42 @@ public final class SocketIOClient {
         }
     }
 
-    // Tells the forum that this instance is gone, so that its players stop
-    // counting at once instead of when its status is overdue. Only matters
-    // where proxies share an API key, but costs one message at shutdown.
-    // Waits briefly for the answer: the socket is closed right after.
-    private void sendStop() {
+    // Tells the forum that this instance's players quit and that it is gone,
+    // so that they stop counting at once instead of when its status is
+    // overdue. The quits matter where proxies share an API key and report
+    // each other's players, as with ValioBungee: the others' reports would
+    // list these players until their next status. Waits briefly for the
+    // answers: the socket is closed right after.
+    private void sendShutdownEvents() {
         Socket open = socket;
-        if (open == null || !open.connected() || !PluginConfig.instance.getRole().sendsStatus()) return;
+        if (open == null || !open.connected()) return;
 
-        CountDownLatch answered = new CountDownLatch(1);
+        String prefix = PluginConfig.instance.getSocketNamespace() + ".";
+        String key = PluginConfig.instance.getForumAPIKey();
+
+        List<JSONObject> quits = MinecraftServerEvents.takeJoinedPlayers();
+        if (!PluginConfig.instance.getRole().sendsJoinQuit()) quits.clear();
+        boolean stop = PluginConfig.instance.getRole().sendsStatus();
+        if (quits.isEmpty() && !stop) return;
+
+        CountDownLatch answered = new CountDownLatch(quits.size() + (stop ? 1 : 0));
 
         try {
-            JSONObject data = new JSONObject();
-            data.put("key", PluginConfig.instance.getForumAPIKey());
-            data.put("instance", PluginConfig.instance.getInstanceId());
+            for (JSONObject quit : quits) {
+                quit.put("key", key);
+                open.emit(prefix + ESocketEvent.PLAYER_QUIT, quit, (Ack) args -> answered.countDown());
+            }
 
-            // Sent directly: a forum without the event answers with an error,
-            // which isn't worth logging at every shutdown.
-            open.emit(PluginConfig.instance.getSocketNamespace() + "." + ESocketEvent.INSTANCE_STOP, data, (Ack) args -> answered.countDown());
+            if (stop) {
+                JSONObject data = new JSONObject();
+                data.put("key", key);
+                data.put("instance", PluginConfig.instance.getInstanceId());
+
+                // Sent directly: a forum without the event answers with an error,
+                // which isn't worth logging at every shutdown.
+                open.emit(prefix + ESocketEvent.INSTANCE_STOP, data, (Ack) args -> answered.countDown());
+            }
+
             answered.await(2, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
