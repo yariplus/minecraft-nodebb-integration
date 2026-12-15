@@ -1,0 +1,88 @@
+plugins {
+  // Minecraft 1.20.2 is obfuscated, so it needs the remapping Loom.
+  id 'net.fabricmc.fabric-loom-remap' version '1.20.2'
+  id 'com.gradleup.shadow'
+}
+
+description = 'Minecraft Mod NodeBB Integration for Fabric (Minecraft 1.20.2)'
+
+// The same mod as the fabric module, built for Minecraft 1.20.2 on Java 17.
+def minecraftVersion = '1.20.2'
+// The loader the mod is built with. Its fabric.mod.json asks only for 0.15,
+// as Quilt reports an older Fabric Loader version than Fabric's own.
+def loaderVersion = '0.20.1'
+def fabricApiVersion = '0.91.6+1.20.2'
+
+// The shared Fabric sources and resources in fabric/src, with the game's code for
+// Minecraft 1.20.2 from vanilla/mc1.20.2.
+sourceSets {
+  main {
+    java.srcDirs = ['../src/main/java', '../src/message/java', '../../vanilla/shared/java', '../../vanilla/mc1.20.2/java']
+    resources.srcDirs = ['../src/main/resources']
+  }
+}
+
+// The shared code and its libraries are shaded into the mod. Fabric and
+// Minecraft are on the classpath too, and must stay out of the jar.
+configurations {
+  shade
+  implementation.extendsFrom shade
+}
+
+dependencies {
+  minecraft "com.mojang:minecraft:${minecraftVersion}"
+  // Mojang's names, which the fabric module's sources are written in.
+  mappings loom.officialMojangMappings()
+  modImplementation "net.fabricmc:fabric-loader:${loaderVersion}"
+  modImplementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+
+  shade project(':nodebb-integration-common')
+}
+
+tasks.withType(JavaCompile).configureEach {
+  options.release = 17
+}
+
+processResources {
+  def props = [version: project.version.toString(), minecraft: '>=1.20.2 <1.20.3', java: '17']
+  inputs.properties(props)
+  filesMatching('fabric.mod.json') {
+    expand(props)
+  }
+}
+
+// The shared code and libraries go in first, then the whole jar is remapped
+// from Mojang's names to the ones Fabric runs with.
+shadowJar {
+  archiveClassifier = 'dev-shadow'
+  // Not a mod yet, so kept out of build/libs, next to Loom's own dev jars.
+  destinationDirectory = layout.buildDirectory.dir('devlibs')
+  configurations = [project.configurations.shade]
+
+  manifest {
+    attributes 'Implementation-Title': project.description, 'Implementation-Version': project.version
+  }
+
+  // Keep our copies of these libraries away from the server's and other mods' copies.
+  relocate 'io.socket', 'com.radiofreederp.nodebbintegration.lib.socket'
+  relocate 'org.json', 'com.radiofreederp.nodebbintegration.lib.json'
+  relocate 'okhttp3', 'com.radiofreederp.nodebbintegration.lib.okhttp3'
+  relocate 'okio', 'com.radiofreederp.nodebbintegration.lib.okio'
+  relocate 'org.yaml.snakeyaml', 'com.radiofreederp.nodebbintegration.lib.snakeyaml'
+}
+
+remapJar {
+  inputFile = shadowJar.archiveFile
+  dependsOn shadowJar
+  archiveClassifier = ''
+}
+
+// `gradlew :nodebb-integration-fabric-1.21.1:runServer` starts a server with
+// the mod, in the ignored run folder beside the other test servers.
+loom {
+  runs {
+    server {
+      runDir = '../../run/fabric-1.20.2'
+    }
+  }
+}

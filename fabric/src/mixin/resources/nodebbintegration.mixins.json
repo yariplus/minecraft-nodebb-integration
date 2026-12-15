@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "com.radiofreederp.nodebbintegration.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "server": ["ChatMixin", "CommandMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

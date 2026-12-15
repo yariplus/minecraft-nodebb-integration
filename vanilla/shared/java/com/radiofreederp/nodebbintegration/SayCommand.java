@@ -6,10 +6,11 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.Locale;
 
 /**
- * Sends /say to the forum's chat, for the NeoForge and Forge mods. Their
- * command events come before a command runs, and each loader and Minecraft
- * version reads the event in its own way (see NeoForgeCommands and
- * ForgeCommands); this is what they share.
+ * Sends /say to the forum's chat, for the NeoForge and Forge mods, and the
+ * Fabric mod for Minecraft 1.18.2. Their command events come before a
+ * command runs, and each loader and Minecraft version reads the event in its
+ * own way (see NeoForgeCommands, ForgeCommands and the 1.18.2 FabricChat);
+ * this is what they share.
  */
 final class SayCommand {
 
@@ -29,7 +30,7 @@ final class SayCommand {
         if (!label.equals("say") && !label.equals("minecraft:say")) return;
         if (parts.length < 2 || parts[1].trim().isEmpty()) return;
 
-        String name = source.getEntity() instanceof ServerPlayer player ? player.getName().getString() : "Server";
+        String name = source.getEntity() instanceof ServerPlayer ? source.getEntity().getName().getString() : "Server";
         MinecraftServerEvents.onBroadcast(name, parts[1].trim());
     }
 }

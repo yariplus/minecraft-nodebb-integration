@@ -1,5 +1,7 @@
 package com.radiofreederp.nodebbintegration;
 
+import com.mojang.brigadier.ParseResults;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraftforge.event.CommandEvent;
 
 /**
@@ -15,7 +17,7 @@ final class ForgeCommands {
     // /say is sent to the forum's chat. The event comes before the command
     // runs, so only a command that parsed and that the sender may run is passed on.
     static void onCommand(CommandEvent event) {
-        var parse = event.getParseResults();
+        ParseResults<CommandSourceStack> parse = event.getParseResults();
         if (!parse.getExceptions().isEmpty() || parse.getContext().getCommand() == null) return;
 
         SayCommand.ran(parse.getReader().getString(), parse.getContext().getSource());

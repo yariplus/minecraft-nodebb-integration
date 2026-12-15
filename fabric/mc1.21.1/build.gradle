@@ -4,9 +4,10 @@ plugins {
   id 'com.gradleup.shadow'
 }
 
-description = 'Minecraft Mod NodeBB Integration for Fabric (Minecraft 1.21.1)'
+description = 'Minecraft Mod NodeBB Integration for Fabric (Minecraft 1.20.5 to 1.21.1)'
 
 // The same mod as the fabric module, built for Minecraft 1.21.1 on Java 21.
+// It remaps to the same names against 1.20.5 to 1.21, so the jar runs on all of them.
 def minecraftVersion = '1.21.1'
 // The loader the mod is built with. Its fabric.mod.json asks only for 0.15,
 // as Quilt reports an older Fabric Loader version than Fabric's own.
@@ -17,7 +18,7 @@ def fabricApiVersion = '0.116.19+1.21.1'
 // Minecraft 1.21.1 from vanilla/mc1.21.1.
 sourceSets {
   main {
-    java.srcDirs = ['../src/main/java', '../../vanilla/shared/java', '../../vanilla/mc1.21.1/java']
+    java.srcDirs = ['../src/main/java', '../src/message/java', '../../vanilla/shared/java', '../../vanilla/mc1.21.1/java']
     resources.srcDirs = ['../src/main/resources']
   }
 }
@@ -44,7 +45,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 processResources {
-  def props = [version: project.version.toString(), minecraft: '>=1.21 <1.21.2', java: '21']
+  def props = [version: project.version.toString(), minecraft: '>=1.20.5 <1.21.2', java: '21']
   inputs.properties(props)
   filesMatching('fabric.mod.json') {
     expand(props)

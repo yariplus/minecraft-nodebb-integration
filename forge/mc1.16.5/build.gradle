@@ -1,0 +1,111 @@
+plugins {
+  // ModDevGradle does not build for Forge 36 (Minecraft 1.16.5), Unimined does.
+  id 'xyz.wagyourtail.unimined' version '1.4.1'
+  id 'com.gradleup.shadow'
+}
+
+description = 'Minecraft Mod NodeBB Integration for MinecraftForge (Minecraft 1.16.5)'
+
+// Unimined adds LiteLoader's repository, which answers with server errors
+// for everything it does not have. Only LiteLoader is fetched from it.
+repositories.withType(MavenArtifactRepository).configureEach { repo ->
+  if (repo.url.toString().contains('liteloader')) repo.content { it.includeGroup 'com.mumfrey' }
+}
+
+// A mod is built for one Minecraft version, so this jar is not part of the
+// universal jar. Forge 36 runs Minecraft 1.16.5 on Java 8. The game's code
+// that differs between Minecraft versions is in vanilla/, shared with the
+// Fabric and NeoForge modules.
+unimined.minecraft {
+  version '1.16.5'
+  mappings {
+    searge()
+    mojmap()
+  }
+  minecraftForge {
+    loader '36.2.42'
+  }
+}
+
+evaluationDependsOn(':nodebb-integration-common')
+def commonProject = project(':nodebb-integration-common')
+
+// The shared Forge sources and resources in forge/src, with Forge's events as
+// EventBus 4 has them, the chat event's text as getMessage, and the game's
+// code for Minecraft 1.16.5.
+sourceSets {
+  main {
+    java.srcDirs = ['../src/main/java', '../src/message/java', '../src/eventbus4/java', '../src/parseresults/java', '../../vanilla/shared/java', '../../vanilla/mc1.16.5/java']
+    resources.srcDirs = ['../src/main/resources']
+
+    // The shared code is built for Java 17, so it is compiled into the mod
+    // for Java 8 instead, without the hook only proxies use.
+    java.srcDir '../../common/src/main/java'
+    java.srcDir commonProject.tasks.named('generateVersion')
+    java.exclude '**/RedisBungeeHook.java'
+  }
+}
+
+// The shared code's libraries are shaded into the mod.
+configurations {
+  shade
+  implementation.extendsFrom shade
+}
+
+dependencies {
+  commonProject.configurations.api.dependencies.each { shade it.copy() }
+}
+
+java {
+  toolchain {
+    languageVersion = JavaLanguageVersion.of(8)
+  }
+}
+
+// Java 8's compiler has no --release, which the root build sets.
+tasks.withType(JavaCompile).configureEach {
+  options.release = null
+}
+
+processResources {
+  def props = [version: project.version.toString(), loader: '[36,)', forge: '[36,)', minecraft: '[1.16.5,1.16.6)']
+  inputs.properties(props)
+  filesMatching('META-INF/mods.toml') {
+    expand(props)
+  }
+}
+
+// The shared code and libraries go in first, then the whole jar is
+// renamed from Mojang's names to the ones Forge 1.16.5 runs with.
+shadowJar {
+  archiveClassifier = 'dev-shadow'
+  // Not a mod yet, so kept out of build/libs.
+  destinationDirectory = layout.buildDirectory.dir('devlibs')
+  configurations = [project.configurations.shade]
+
+  manifest {
+    attributes 'Implementation-Title': project.description, 'Implementation-Version': project.version
+  }
+
+  // Keep our copies of these libraries away from the server's and other mods' copies.
+  relocate 'io.socket', 'com.radiofreederp.nodebbintegration.lib.socket'
+  relocate 'org.json', 'com.radiofreederp.nodebbintegration.lib.json'
+  relocate 'okhttp3', 'com.radiofreederp.nodebbintegration.lib.okhttp3'
+  relocate 'okio', 'com.radiofreederp.nodebbintegration.lib.okio'
+  relocate 'org.yaml.snakeyaml', 'com.radiofreederp.nodebbintegration.lib.snakeyaml'
+
+  // SnakeYAML's classes for Java 9 and later, which Java 8 never loads and
+  // Forge 1.12.2's class reader fails on, taking the whole mod with them.
+  exclude 'META-INF/versions/**', 'module-info.class'
+}
+
+
+// The plain jar, without its libraries, is kept out of build/libs.
+jar {
+  destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+
+remapJar {
+  inputFile = shadowJar.archiveFile
+  archiveClassifier = ''
+}

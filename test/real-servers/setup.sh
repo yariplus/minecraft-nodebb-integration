@@ -1,11 +1,13 @@
 #!/bin/bash
-# Sets up a real Fabric or Quilt server with this repo's mod, in run/real/<loader>-<version>.
+# Sets up a real server with this repo's mod, in run/real/<loader>-<version>.
 #
-#   setup.sh <fabric|quilt> <minecraft version> [--qfapi] --eula
+#   setup.sh <fabric|quilt|forge|neoforge> <minecraft version> [--qfapi] --eula
 #
-# Downloads the loader's server launcher, Minecraft and the API mod (Fabric
-# API, or Quilted Fabric API with --qfapi), and installs the mod jar built
-# by its module. --eula accepts Minecraft's EULA (https://aka.ms/MinecraftEULA)
+# Downloads the loader's server launcher or installer and Minecraft, and for
+# Fabric and Quilt the API mod (Fabric API, or Quilted Fabric API with
+# --qfapi), and installs the mod jar built by its module. Forge and NeoForge
+# are their newest builds for the version, or FORGE_VERSION if set (such as
+# 47.4.29, or 21.1.200 for NeoForge). --eula accepts Minecraft's EULA (https://aka.ms/MinecraftEULA)
 # for the server, which will not start without it.
 #
 # FORUM_URL (default http://localhost:4567/) and FORUM_KEY, the server's API
@@ -13,7 +15,7 @@
 set -e
 . "$(dirname "$0")/lib.sh"
 
-loader=$1 mc=$2; shift 2 || die "usage: setup.sh <fabric|quilt> <minecraft version> [--qfapi] --eula"
+loader=$1 mc=$2; shift 2 || die "usage: setup.sh <fabric|quilt|forge|neoforge> <minecraft version> [--qfapi] --eula"
 api=fabric-api eula=
 for arg; do
   case $arg in
@@ -27,7 +29,12 @@ done
 
 name=$loader-$mc
 dir=$(server_dir "$name")
-jar=$(module_jar "$(fabric_module "$mc")")
+case $loader in
+  forge) module=$(forge_module "$mc") ;;
+  neoforge) module=$(neoforge_module "$mc") ;;
+  *) module=$(fabric_module "$mc") ;;
+esac
+jar=$(module_jar "$module")
 java=$(find_java "$(java_major "$mc")")
 mkdir -p "$dir/mods" "$CACHE"
 cd "$dir"
@@ -47,10 +54,32 @@ case $loader in
     echo "Quilt installer $qi"
     "$java" -jar "$installer" install server "$mc" --download-server --install-dir="$dir" | tail -1
     ;;
-  *) die "setup.sh sets up fabric or quilt servers; got $loader" ;;
+  forge|neoforge)
+    if [[ $loader == forge ]]; then
+      group=net/minecraftforge/forge repo=https://maven.minecraftforge.net prefix="$mc-"
+    elif [[ $mc == 1.20.1 ]]; then
+      # NeoForge's only release for 1.20.1 kept Forge's name.
+      group=net/neoforged/forge repo=https://maven.neoforged.net/releases prefix="$mc-"
+    else
+      # NeoForge numbers its builds after the version: 21.1.x is for 1.21.1, 26.1.x for 26.1.
+      group=net/neoforged/neoforge repo=https://maven.neoforged.net/releases
+      prefix=$(sed -E 's/^1\.//; s/^([0-9]+)$/\1.0/' <<< "$mc").
+    fi
+    v=${FORGE_VERSION:+$prefix$FORGE_VERSION}
+    [[ -n $v ]] || v=$(curl -sf "$repo/$group/maven-metadata.xml" | grep -oP '(?<=<version>)[^<]+' | grep -F "$prefix" | grep -v -- '-beta\|-alpha\|-pre\|-rc' | sort -V | tail -1)
+    [[ -n $v ]] || die "No $loader build for Minecraft $mc"
+    installer=$CACHE/${group##*/}-$v-installer.jar
+    [[ -f $installer ]] || curl -sfL -o "$installer" "$repo/$group/$v/${group##*/}-$v-installer.jar" || die "No installer for $loader $v"
+    echo "${loader^} $v"
+    [[ -d libraries ]] || "$java" -jar "$installer" --installServer "$dir" > "$CACHE/install-$name.log" 2>&1 || die "The installer failed, see $CACHE/install-$name.log"
+    ;;
+  *) die "setup.sh sets up fabric, quilt, forge or neoforge servers; got $loader" ;;
 esac
 
+rm -f mods/nodebb-integration-*.jar
+
 # The newest release of the API mod for this version and loader, from Modrinth.
+[[ $loader == forge || $loader == neoforge ]] || {
 rm -f mods/fabric-api-*.jar mods/qfapi-*.jar mods/qsl-*.jar mods/quilted-fabric-api-*.jar mods/nodebb-integration-*.jar
 url=$(curl -sfG "https://api.modrinth.com/v2/project/$api/version" -A nodebb-integration-tests \
   --data-urlencode "game_versions=[\"$mc\"]" --data-urlencode "loaders=[\"$([[ $api == qsl ]] && echo quilt || echo fabric)\"]" \
@@ -58,6 +87,7 @@ url=$(curl -sfG "https://api.modrinth.com/v2/project/$api/version" -A nodebb-int
   || die "Modrinth has no $api for Minecraft $mc"
 echo "API mod: $(basename "${url//%2B/+}")"
 curl -sfL -o "mods/$(basename "${url//%2B/+}")" "$url"
+}
 cp "$jar" mods/
 echo "Mod: ${jar##*/}"
 

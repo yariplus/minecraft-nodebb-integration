@@ -6,7 +6,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.stats.Stats;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.Scoreboard;
 import org.json.JSONArray;
@@ -30,6 +29,8 @@ import java.util.regex.Pattern;
  * its mods. Code that differs between Minecraft versions is in Vanilla.
  */
 public abstract class VanillaServer extends MinecraftServerCommon {
+
+    // Written for Java 8, which Forge for Minecraft 1.16.5 runs on.
 
     private static final Pattern FORMAT_CODES = Pattern.compile("(?i)§[0-9A-FK-ORX]");
 
@@ -56,14 +57,14 @@ public abstract class VanillaServer extends MinecraftServerCommon {
     // The client shows § format codes in plain text.
     private void send(Object receiver, Component text) {
         onServerThread(() -> {
-            if (receiver instanceof ServerPlayer player) player.sendSystemMessage(text);
-            else if (receiver instanceof CommandSourceStack source) source.sendSystemMessage(text);
+            if (receiver instanceof ServerPlayer) Vanilla.send((ServerPlayer) receiver, text);
+            else if (receiver instanceof CommandSourceStack) Vanilla.send((CommandSourceStack) receiver, text);
         });
     }
 
     @Override
     public void sendMessage(Object receiver, String message) {
-        send(receiver, Component.literal(translateColors("&f[&7n&9BB&7i&f] &r" + message)));
+        send(receiver, Vanilla.literal(translateColors("&f[&7n&9BB&7i&f] &r" + message)));
     }
 
     @Override
@@ -87,11 +88,11 @@ public abstract class VanillaServer extends MinecraftServerCommon {
     public void sendLink(Object receiver, String url) {
         Component link;
         try {
-            link = Component.literal(url).withStyle(style -> Vanilla.link(style
-                .withColor(ChatFormatting.AQUA)
-                .withUnderlined(true), url, "Click to open in your browser"));
+            // applyFormats, as Minecraft 1.16.5 servers have no withUnderlined.
+            link = Vanilla.literal(url).withStyle(style -> Vanilla.link(style
+                .applyFormats(ChatFormatting.AQUA, ChatFormatting.UNDERLINE), url, "Click to open in your browser"));
         } catch (IllegalArgumentException e) {
-            link = Component.literal(url);
+            link = Vanilla.literal(url);
         }
 
         send(receiver, link);
@@ -140,7 +141,7 @@ public abstract class VanillaServer extends MinecraftServerCommon {
             playerObj.put("id", player.getUUID().toString());
 
             // The forum counts playtime in milliseconds, the server in ticks.
-            int ticks = player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME));
+            int ticks = Vanilla.playTicks(player);
             playerObj.put("playtime", ticks * 50L);
         } catch (JSONException e) {
             e.printStackTrace();

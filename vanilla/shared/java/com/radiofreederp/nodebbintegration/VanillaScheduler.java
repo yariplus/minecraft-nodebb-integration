@@ -5,6 +5,7 @@ import net.minecraft.server.MinecraftServer;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
 
 /**
  * Runs the shared code's tasks for every mod loader, none of which has a
@@ -18,13 +19,14 @@ final class VanillaScheduler {
     // The shared code counts time in Minecraft ticks, 20 a second.
     private static final long MILLIS_PER_TICK = 50;
 
-    private final org.slf4j.Logger logger;
+    // Logs a task that failed, with what it threw.
+    private final BiConsumer<String, Throwable> onError;
 
     private volatile MinecraftServer server;
     private volatile ScheduledExecutorService async;
 
-    VanillaScheduler(org.slf4j.Logger logger) {
-        this.logger = logger;
+    VanillaScheduler(BiConsumer<String, Throwable> onError) {
+        this.onError = onError;
     }
 
     void start(MinecraftServer running) {
@@ -75,7 +77,7 @@ final class VanillaScheduler {
         try {
             task.run();
         } catch (RuntimeException e) {
-            logger.error("A NodeBB Integration task failed", e);
+            onError.accept("A NodeBB Integration task failed", e);
         }
     }
 }

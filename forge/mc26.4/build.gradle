@@ -33,7 +33,7 @@ repositories {
 // code for Minecraft 26.4.
 sourceSets {
   main {
-    java.srcDirs = ['../src/main/java', '../src/eventbus7/java', '../src/parsebox/java', '../../vanilla/shared/java', '../../vanilla/mc26.4/java']
+    java.srcDirs = ['../src/main/java', '../src/rawtext/java', '../src/eventbus7/java', '../src/parsebox/java', '../../vanilla/shared/java', '../../vanilla/mc26.4/java']
     resources.srcDirs = ['../src/main/resources', '../../common/src/main/resources']
 
     // Forge 26's test server loads every jar without a mods.toml as a
