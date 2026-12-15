@@ -1,6 +1,7 @@
 package com.radiofreederp.nodebbintegration;
 
 import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
+import com.radiofreederp.nodebbintegration.configuration.PluginMessages.Message;
 import com.radiofreederp.nodebbintegration.socketio.ESocketEvent;
 import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
 import com.radiofreederp.nodebbintegration.utils.Doable;
@@ -9,6 +10,7 @@ import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -72,9 +74,9 @@ public class MinecraftServerEvents {
 
             // Inform the player.
             if (resObj.optJSONObject("user") != null) {
-                NBBPlugin.instance.getMinecraftServer().sendMessage(player, "Thanks for registering at " + PluginConfig.instance.getForumName());
+                NBBPlugin.instance.getMinecraftServer().sendMessage(player, Message.JOIN_LINKED);
             } else {
-                NBBPlugin.instance.getMinecraftServer().sendMessage(player, "Use /link to connect your player to your account at " + PluginConfig.instance.getForumURL());
+                NBBPlugin.instance.getMinecraftServer().sendMessage(player, Message.JOIN_UNLINKED);
                 //TODO: This is where we could add forced registration, or pushy limitations until registered.
             }
         });
@@ -143,7 +145,7 @@ public class MinecraftServerEvents {
             Object player = server.getOnlinePlayer(id);
             if (player == null) return;
 
-            server.sendMessage(player, "&b" + message);
+            server.sendMessage(player, Message.NOTIFICATION, Collections.singletonMap("%message%", message));
             if (!url.isEmpty()) server.sendLink(player, url);
         });
     }

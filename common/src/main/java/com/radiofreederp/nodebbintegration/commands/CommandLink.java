@@ -1,7 +1,7 @@
 package com.radiofreederp.nodebbintegration.commands;
 
 import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
-import com.radiofreederp.nodebbintegration.tasks.Messages;
+import com.radiofreederp.nodebbintegration.configuration.PluginMessages.Message;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -17,11 +17,11 @@ public class CommandLink extends MinecraftCommand {
 
         // If we're not connected, don't do anything.
         if (SocketIOClient.disconnected()) {
-            server.sendMessage(sender, Messages.DISCONNECTED);
+            server.sendMessage(sender, Message.DISCONNECTED);
             return true;
         }
 
-        server.sendMessage(sender, "Linking...");
+        server.sendMessage(sender, Message.LINKING);
 
         // Construct request object.
         JSONObject obj = new JSONObject();
@@ -51,14 +51,14 @@ public class CommandLink extends MinecraftCommand {
 
             if (key.isEmpty()) {
                 Logger.error("The forum did not send a link key.");
-                server.sendMessage(sender, Messages.FAIL_RES);
+                server.sendMessage(sender, Message.FAIL_RESPONSE);
                 return;
             }
 
             String url = config.getForumURL();
             if (!url.endsWith("/")) url += "/";
 
-            server.sendMessage(sender, Messages.LINK);
+            server.sendMessage(sender, Message.LINK);
             server.sendLink(sender, url + "m/link/" + key);
         });
 

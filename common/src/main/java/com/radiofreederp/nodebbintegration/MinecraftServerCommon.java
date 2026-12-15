@@ -1,11 +1,14 @@
 package com.radiofreederp.nodebbintegration;
 
+import com.radiofreederp.nodebbintegration.configuration.PluginMessages;
+import com.radiofreederp.nodebbintegration.configuration.PluginMessages.Message;
 import com.radiofreederp.nodebbintegration.utils.Helpers;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -72,6 +75,14 @@ public abstract class MinecraftServerCommon implements IMinecraftServerCommon {
     public final void sendMessageToOps(String message, HashMap<String, String> vars) {
         message = Helpers.replaceMap(message, vars);
         sendMessageToOps(message);
+    }
+
+    // Send one of the messages in messages.yml, a line at a time.
+    public final void sendMessage(final Object receiver, Message message) {
+        sendMessage(receiver, PluginMessages.get(message));
+    }
+    public final void sendMessage(final Object receiver, Message message, Map<String, String> vars) {
+        sendMessage(receiver, PluginMessages.get(message, vars));
     }
 
     // Send message list.

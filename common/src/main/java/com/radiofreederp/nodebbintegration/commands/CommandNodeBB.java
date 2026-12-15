@@ -1,28 +1,57 @@
 package com.radiofreederp.nodebbintegration.commands;
 
 import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
+import com.radiofreederp.nodebbintegration.configuration.PluginMessages;
+import com.radiofreederp.nodebbintegration.configuration.PluginMessages.Message;
 import com.radiofreederp.nodebbintegration.configuration.Role;
 import com.radiofreederp.nodebbintegration.socketio.ESocketEvent;
 import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
-import com.radiofreederp.nodebbintegration.tasks.Messages;
 import com.radiofreederp.nodebbintegration.utils.ForumURL;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
 
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
+import java.util.List;
 
 public class CommandNodeBB extends MinecraftCommand {
+
+    private static final String[] HELP = {
+        "&f[&6NodeBB Integration&f]",
+        "&4=&c=&6=&e=&a=&3=&b=&9=&1=&d=&5=&4=&c=&6=&e=&a=&2=&3=&b=",
+        "&fCommands:",
+        "&e/nodebb reload &r- Reloads settings and messages from disk and reconnects to the forum.",
+        "&e/nodebb url [url] &r- Get or set the forum url.",
+        "&e/nodebb key [key] &r- Get or set the forum API key.",
+        "&e/nodebb name [name] &r- Get or set the forum name.",
+        "&e/nodebb socket [address] &r- Get or set the socket.io address.",
+        "&e/nodebb role [standalone|proxy|backend] &r- Get or set what this server reports.",
+        "&e/nodebb settings &r- View all settings values.",
+        "&e/nodebb reset &r- Return all settings values to defaults.",
+        "&e/nodebb messages &r- List, view and edit the messages players see.",
+        "&e/nodebb syncgroups &r- Send permission groups and their members to the forum.",
+        "&e/nodebb debug &r- Toggle verbose logging."
+    };
+
+    private static final String[] MESSAGES_HELP = {
+        "&e/nodebb messages [name] &r- View a message.",
+        "&e/nodebb messages [name] [text] &r- Change it. Use \\n between lines.",
+        "&e/nodebb messages [name] none &r- Send nothing in its place.",
+        "&e/nodebb messages [name] reset &r- Return it to its default.",
+        "&e/nodebb messages reset &r- Return every message to its default."
+    };
 
     public CommandNodeBB() {
         super();
     }
 
-	private HashMap<String, String> vars = new HashMap<>();
-
     @Override
     public boolean doCommand(Object sender, String action, String option, String value) {
-		vars.clear();
+        // The messages editor takes everything after its name.
+        if ("messages".equalsIgnoreCase(option)) {
+            messages(sender, value);
+            return true;
+        }
 
         switch (action) {
             default:
@@ -33,8 +62,8 @@ public class CommandNodeBB extends MinecraftCommand {
                 switch (option) {
                     case "reload":
                         config.reload();
-                        server.sendMessage(sender, "Reloaded PluginConfig.");
-                        server.sendConsoleMessage("Reloaded PluginConfig.");
+                        server.sendMessage(sender, "Reloaded settings and messages.");
+                        server.sendConsoleMessage("Reloaded settings and messages.");
 
                         // Reconnect socket client with new settings.
                         SocketIOClient.connect();
@@ -42,7 +71,7 @@ public class CommandNodeBB extends MinecraftCommand {
                     case "syncgroups":
                         // Sync Players
                         if (SocketIOClient.disconnected()) {
-                            server.sendMessage(sender, Messages.DISCONNECTED);
+                            server.sendMessage(sender, Message.DISCONNECTED);
                             break;
                         }
                         plugin.runTask(() -> SocketIOClient.emit(ESocketEvent.RANKS_WITH_MEMBERS, server.getGroupsWithMembers(), args -> {
@@ -145,10 +174,8 @@ public class CommandNodeBB extends MinecraftCommand {
                     case "socket":
                         value = ForumURL.format(value);
                         config.setSocketAddress(value);
-                        HashMap<String, String> vars = new HashMap<>();
-                        vars.put("%live%", config.getSocketAddress());
-                        server.sendMessage(sender, Messages.SOCKETIO_DOMAIN_SET, vars);
-                        server.sendConsoleMessage(Messages.SOCKETIO_DOMAIN_SET, vars);
+                        server.sendMessage(sender, "Set socket.io address to " + value);
+                        Logger.log("Set socket.io address to " + value);
                         config.save();
                         SocketIOClient.connect();
                         break;
@@ -182,6 +209,72 @@ public class CommandNodeBB extends MinecraftCommand {
     }
 
     private void help(Object sender) {
-        server.sendMessage(sender, Arrays.asList(Messages.HELP));
+        server.sendMessage(sender, Arrays.asList(HELP));
+    }
+
+    /** The in-game editor for messages.yml. */
+    private void messages(Object sender, String value) {
+        String[] words = value == null || value.trim().isEmpty() ? new String[0] : value.trim().split(" ", 2);
+
+        if (words.length == 0) {
+            server.sendMessage(sender, "&fMessages, &echanged&f ones in yellow:");
+            List<String> names = new ArrayList<>();
+            for (Message message : Message.values()) {
+                names.add((PluginMessages.isChanged(message) ? "&e" : "&7") + message.getKey());
+            }
+            server.sendMessage(sender, String.join("&f, ", names));
+            server.sendMessage(sender, Arrays.asList(MESSAGES_HELP));
+            return;
+        }
+
+        if (words.length == 1 && words[0].equalsIgnoreCase("reset")) {
+            PluginMessages.resetAll();
+            server.sendMessage(sender, "Set every message to its default.");
+            Logger.log("Set every message to its default.");
+            return;
+        }
+
+        Message message = Message.fromKey(words[0]);
+        if (message == null) {
+            server.sendMessage(sender, "There is no message named " + words[0] + ". Use /nodebb messages to list them.");
+            return;
+        }
+
+        if (words.length == 1) {
+            showMessage(sender, message);
+            return;
+        }
+
+        String text = words[1];
+        if (text.equalsIgnoreCase("reset")) {
+            PluginMessages.reset(message);
+            server.sendMessage(sender, "Set " + message.getKey() + " to its default.");
+        } else if (text.equalsIgnoreCase("none")) {
+            PluginMessages.set(message, new ArrayList<>());
+            server.sendMessage(sender, "Set " + message.getKey() + " to send nothing.");
+        } else {
+            PluginMessages.set(message, Arrays.asList(text.split("\\\\n", -1)));
+            server.sendMessage(sender, "Changed " + message.getKey() + ".");
+        }
+        Logger.log("Changed the message " + message.getKey() + ".");
+        showMessage(sender, message);
+    }
+
+    private void showMessage(Object sender, Message message) {
+        List<String> lines = PluginMessages.getRaw(message);
+
+        server.sendMessage(sender, "&f" + message.getKey() + (PluginMessages.isChanged(message) ? " &e(changed)" : " &7(default)") + "&f, as written:");
+        if (lines.isEmpty()) server.sendMessage(sender, "&7(sends nothing)");
+        for (String line : lines) server.sendMessage(sender, "&r" + showCodes(line));
+
+        server.sendMessage(sender, "&fAs sent:");
+        server.sendMessage(sender, PluginMessages.get(message));
+
+        server.sendMessage(sender, "&fPlaceholders: &7" + String.join(" ", message.getPlaceholders()));
+    }
+
+    // Shows & codes as written instead of as colors: "&r&&r" is sent as a plain "&".
+    private static String showCodes(String line) {
+        return line.replace("&", "&r&&r");
     }
 }

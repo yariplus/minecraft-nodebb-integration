@@ -84,6 +84,8 @@ public class YamlPluginConfig extends PluginConfig {
 		settings = complete;
 
 		save();
+
+		PluginMessages.load(settingsFile.getAbsoluteFile().getParentFile());
 	}
 
 	// Save configuration to disk.
