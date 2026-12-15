@@ -217,11 +217,13 @@ public final class SocketIOClient {
         // Sent by the forum when our session cookie is no longer valid.
         socket.on("event:invalid_session", args -> resetSession());
 
+        // The forum sends these to every instance using the API key. Behind a
+        // proxy that shares it, the proxy shows them to its players.
         socket.on("eventWebChat", args -> {
-            if (args.length > 0) plugin.eventWebChat(args[0]);
+            if (args.length > 0 && PluginConfig.instance.getRole().showsForumMessages()) plugin.eventWebChat(args[0]);
         });
         socket.on("eventNotification", args -> {
-            if (args.length > 0) MinecraftServerEvents.onNotification(args[0]);
+            if (args.length > 0 && PluginConfig.instance.getRole().showsForumMessages()) MinecraftServerEvents.onNotification(args[0]);
         });
         socket.on("eventGetPlayerVotes", args -> {
             if (args.length > 0) plugin.eventGetPlayerVotes(args[0]);
@@ -246,6 +248,9 @@ public final class SocketIOClient {
     // finish: the server closes the plugin's jar right after the plugin is disabled,
     // and those threads still load classes from it while closing.
     private void shutdown() {
+        // Waiting on the socket thread from the socket thread would never finish.
+        if (!EventThread.isCurrent()) sendShutdownEvents();
+
         CountDownLatch closed = new CountDownLatch(1);
         boolean open = false;
 
@@ -280,6 +285,48 @@ public final class SocketIOClient {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    // Tells the forum that this instance's players quit and that it is gone,
+    // so that they stop counting at once instead of when its status is
+    // overdue. The quits matter where proxies share an API key and report
+    // each other's players, as with ValioBungee: the others' reports would
+    // list these players until their next status. Waits briefly for the
+    // answers: the socket is closed right after.
+    private void sendShutdownEvents() {
+        Socket open = socket;
+        if (open == null || !open.connected()) return;
+
+        String prefix = PluginConfig.instance.getSocketNamespace() + ".";
+        String key = PluginConfig.instance.getForumAPIKey();
+
+        List<JSONObject> quits = MinecraftServerEvents.takeJoinedPlayers();
+        if (!PluginConfig.instance.getRole().sendsJoinQuit()) quits.clear();
+        boolean stop = PluginConfig.instance.getRole().sendsStatus();
+        if (quits.isEmpty() && !stop) return;
+
+        CountDownLatch answered = new CountDownLatch(quits.size() + (stop ? 1 : 0));
+
+        try {
+            for (JSONObject quit : quits) {
+                quit.put("key", key);
+                open.emit(prefix + ESocketEvent.PLAYER_QUIT, quit, (Ack) args -> answered.countDown());
+            }
+
+            if (stop) {
+                JSONObject data = new JSONObject();
+                data.put("key", key);
+                data.put("instance", PluginConfig.instance.getInstanceId());
+
+                // Sent directly: a forum without the event answers with an error,
+                // which isn't worth logging at every shutdown.
+                open.emit(prefix + ESocketEvent.INSTANCE_STOP, data, (Ack) args -> answered.countDown());
+            }
+
+            answered.await(2, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception ignored) {} // The plugin is shutting down.
     }
 
     // True if the forum address and API key have been changed from the defaults.

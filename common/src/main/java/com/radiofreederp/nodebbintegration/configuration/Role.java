@@ -31,6 +31,11 @@ public enum Role {
     public boolean sendsChat() { return sendsChat; }
     /** The status report and the ping that keeps the server shown as online. */
     public boolean sendsStatus() { return sendsStatus; }
+    /**
+     * Web chat and forum notifications. The forum sends them to every instance
+     * using the API key, so behind a proxy that shares it, only the proxy shows them.
+     */
+    public boolean showsForumMessages() { return this != BACKEND; }
 
     public String getName() { return name().toLowerCase(Locale.ROOT); }
 
