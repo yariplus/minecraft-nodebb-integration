@@ -3,6 +3,8 @@ package com.radiofreederp.nodebbintegration;
 import com.radiofreederp.nodebbintegration.bukkit.hooks.AfkHook;
 import com.radiofreederp.nodebbintegration.bukkit.hooks.PlaceholderHook;
 import com.radiofreederp.nodebbintegration.bukkit.hooks.VaultHook;
+import com.radiofreederp.nodebbintegration.bukkit.hooks.VaultRanks;
+import com.radiofreederp.nodebbintegration.ranks.RankProvider;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import net.md_5.bungee.api.chat.ClickEvent;
 import net.md_5.bungee.api.chat.HoverEvent;
@@ -283,63 +285,10 @@ public class BukkitServer extends MinecraftServerCommon {
         return groups;
     }
 
+    // Without LuckPerms: Vault, if a permissions plugin gives it groups.
     @Override
-    public JSONObject getGroups() {
-        JSONObject groups = new JSONObject();
-
-        for (String g : VaultHook.getGroups()) {
-            JSONObject group = new JSONObject();
-
-            try {
-                group.put("name", g);
-                group.put("members", new JSONArray());
-
-                groups.put(g, group);
-            } catch (JSONException e) {
-                e.printStackTrace();
-            }
-        }
-
-        return groups;
-    }
-
-    @Override
-    public JSONObject getGroupsWithMembers() {
-        JSONObject data = new JSONObject();
-
-        if (!VaultHook.hasGroupSupport()) return data;
-
-        JSONObject groupsObj = getGroups();
-        String world = Bukkit.getWorlds().get(0).getName();
-
-        for (OfflinePlayer p : Bukkit.getOfflinePlayers()) {
-            for (String g : VaultHook.getPlayerGroups(world, p)) {
-                JSONObject group = groupsObj.optJSONObject(g);
-                if (group == null) continue;
-
-                try {
-                    JSONObject player = new JSONObject();
-
-                    player.put("id", p.getUniqueId().toString());
-                    player.put("name", p.getName());
-                    player.put("lastplayed", p.getLastPlayed());
-
-                    group.getJSONArray("members").put(player);
-                } catch (JSONException e) {
-                    e.printStackTrace();
-                }
-            }
-        }
-
-        try {
-            JSONArray ranks = new JSONArray();
-            for (String name : groupsObj.keySet()) ranks.put(groupsObj.getJSONObject(name));
-            data.put("ranks", ranks);
-        } catch (JSONException e) {
-            e.printStackTrace();
-        }
-
-        return data;
+    public RankProvider getPlatformRanks() {
+        return VaultHook.hasGroupSupport() ? new VaultRanks() : null;
     }
 
     @Override

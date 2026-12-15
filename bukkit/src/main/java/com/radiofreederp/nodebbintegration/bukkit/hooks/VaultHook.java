@@ -74,6 +74,21 @@ public final class VaultHook
         } catch (Exception e) { return NONE; }
     }
 
+    public static String getGroupPrefix(String world, String group) {
+        if (!hasChat) return null;
+        try { return VaultAccess.chat.getGroupPrefix(world, group); } catch (Exception e) { return null; }
+    }
+
+    // In every world: a null world is global to Vault.
+    public static boolean setPlayerGroup(OfflinePlayer player, String group, boolean member) {
+        if (!hasGroupSupport()) return false;
+        try {
+            return member
+                    ? VaultAccess.permission.playerAddGroup(null, player, group)
+                    : VaultAccess.permission.playerRemoveGroup(null, player, group);
+        } catch (Exception e) { return false; }
+    }
+
     public static String[] getPlayerGroups(String world, OfflinePlayer player) {
         if (!hasGroupSupport()) return NONE;
         try {

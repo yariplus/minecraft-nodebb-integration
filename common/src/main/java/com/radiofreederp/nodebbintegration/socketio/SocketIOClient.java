@@ -3,6 +3,7 @@ package com.radiofreederp.nodebbintegration.socketio;
 import com.radiofreederp.nodebbintegration.MinecraftServerEvents;
 import com.radiofreederp.nodebbintegration.NodeBBIntegrationPlugin;
 import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
+import com.radiofreederp.nodebbintegration.ranks.GroupSync;
 import com.radiofreederp.nodebbintegration.tasks.TaskPing;
 import com.radiofreederp.nodebbintegration.tasks.TaskStatus;
 import com.radiofreederp.nodebbintegration.utils.ForumURL;
@@ -95,6 +96,7 @@ public final class SocketIOClient {
     public static boolean disconnected() { return !connected(); }
     // Called when the plugin is disabled. Waits for the socket to finish closing.
     public static void close() {
+        GroupSync.close();
         if (instance != null) instance.shutdown();
     }
 
@@ -193,6 +195,7 @@ public final class SocketIOClient {
                 if (TaskStatus.getTask() != null) plugin.runTask(TaskStatus.getTask());
                 if (TaskPing.getTask() != null) plugin.runTaskAsynchronously(TaskPing.getTask());
             } catch (Exception ignored) {} // The plugin is shutting down.
+            GroupSync.onConnect();
         });
 
         socket.on(Socket.EVENT_DISCONNECT, args -> {
@@ -224,6 +227,10 @@ public final class SocketIOClient {
         });
         socket.on("eventNotification", args -> {
             if (args.length > 0 && PluginConfig.instance.getRole().showsForumMessages()) MinecraftServerEvents.onNotification(args[0]);
+        });
+        // Every instance sharing the key applies it: they may each have their own permissions.
+        socket.on("eventSetRank", args -> {
+            if (args.length > 0) GroupSync.onSetRank(args[0]);
         });
         socket.on("eventGetPlayerVotes", args -> {
             if (args.length > 0) plugin.eventGetPlayerVotes(args[0]);

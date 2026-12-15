@@ -4,6 +4,7 @@ import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
 import com.radiofreederp.nodebbintegration.configuration.PluginMessages;
 import com.radiofreederp.nodebbintegration.configuration.PluginMessages.Message;
 import com.radiofreederp.nodebbintegration.configuration.Role;
+import com.radiofreederp.nodebbintegration.ranks.GroupSync;
 import com.radiofreederp.nodebbintegration.socketio.ESocketEvent;
 import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
 import com.radiofreederp.nodebbintegration.utils.ForumURL;
@@ -77,7 +78,11 @@ public class CommandNodeBB extends MinecraftCommand {
                             server.sendMessage(sender, Message.DISCONNECTED);
                             break;
                         }
-                        plugin.runTask(() -> SocketIOClient.emit(ESocketEvent.RANKS_WITH_MEMBERS, server.getGroupsWithMembers(), args -> {
+                        if (GroupSync.getProvider() == null) {
+                            server.sendMessage(sender, "There is no permissions plugin to get groups from.");
+                            break;
+                        }
+                        GroupSync.withGroupsWithMembers(groups -> SocketIOClient.emit(ESocketEvent.RANKS_WITH_MEMBERS, groups, args -> {
                             String error = SocketIOClient.getError(args);
                             if (error == null) {
                                 server.sendMessage(sender, "Sent groups to the forum.");

@@ -11,6 +11,10 @@ dependencies {
   compileOnly('com.github.ProxioDev.ValioBungee:RedisBungee-API:0.12.6') {
     transitive = false
   }
+
+  // Optional, on every platform: LuckPerms, for permission groups and to hear
+  // when they change. Provided by LuckPerms when it is installed.
+  compileOnly 'net.luckperms:api:5.4'
 }
 
 repositories {

@@ -33,6 +33,7 @@ public class YamlPluginConfig extends PluginConfig {
 	private static final String KEY_ROLE = "Role";
 	private static final String KEY_INSTANCE_ID = "Instance ID";
 	private static final String KEY_PLACEHOLDERS = "Placeholders";
+	private static final String KEY_LINKED_GROUPS = "Linked Groups";
 
 	// Set by init(), which the parent constructor calls. Don't give these initial values here.
 	private File settingsFile;
@@ -81,6 +82,7 @@ public class YamlPluginConfig extends PluginConfig {
 		complete.put(KEY_ROLE, getRole().getName());
 		complete.put(KEY_INSTANCE_ID, getString(KEY_INSTANCE_ID, ""));
 		complete.put(KEY_PLACEHOLDERS, getPlaceholders());
+		complete.put(KEY_LINKED_GROUPS, getLinkedGroups());
 		settings = complete;
 
 		save();
@@ -171,6 +173,19 @@ public class YamlPluginConfig extends PluginConfig {
 		Object value = settings.get(KEY_PLACEHOLDERS);
 		if (value instanceof List) {
 			for (Object name : (List<?>) value) if (name != null) names.add(String.valueOf(name));
+		}
+		return names;
+	}
+
+	@Override public List<String> getLinkedGroups() {
+		List<String> names = new ArrayList<>();
+		Object value = settings.get(KEY_LINKED_GROUPS);
+		if (value instanceof List) {
+			for (Object name : (List<?>) value) {
+				if (name == null) continue;
+				String group = String.valueOf(name).trim();
+				if (!group.isEmpty() && !names.contains(group)) names.add(group);
+			}
 		}
 		return names;
 	}

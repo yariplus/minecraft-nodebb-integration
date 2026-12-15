@@ -2,6 +2,7 @@ package com.radiofreederp.nodebbintegration;
 
 import com.radiofreederp.nodebbintegration.configuration.PluginMessages;
 import com.radiofreederp.nodebbintegration.configuration.PluginMessages.Message;
+import com.radiofreederp.nodebbintegration.ranks.RankProvider;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -53,8 +54,9 @@ public abstract class MinecraftServerCommon implements IMinecraftServerCommon {
 
     /** The online player with this id, as the object sendMessage takes, or null. */
     public Object getOnlinePlayer(UUID id) { return null; }
-    @Override public JSONObject getGroups() { return new JSONObject(); }
-    @Override public JSONObject getGroupsWithMembers() { return new JSONObject(); }
+    // The permission groups of the platform's own permissions API, used when
+    // LuckPerms is not installed. Null if there is none.
+    public RankProvider getPlatformRanks() { return null; }
     @Override public JSONObject getOfflinePlayers() { return new JSONObject(); }
 
     // Send one of the messages in messages.yml, a line at a time.

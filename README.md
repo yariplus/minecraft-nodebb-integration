@@ -14,6 +14,7 @@ This Bukkit plugin is a companion app for [Minecraft Integration](https://commun
   - A MinecraftForge server for Minecraft 26.1 to 26.4 (Forge 62 to 67), running Java 25; for 1.20.2, 1.20.1, 1.19.4, 1.19.2 or 1.18.2 (Forge 48, 47, 45, 43 or 40), running Java 17 or later; or for 1.16.5, 1.12.2 or 1.7.10 (Forge 36, 14 or 10), running Java 8.
 - A NodeBB forum v4.0.0 or later with [nodebb-plugin-minecraft-integration](https://github.com/yariplus/nodebb-plugin-minecraft-integration) 0.9.0 or later.
 - Optional: [Vault](https://github.com/MilkBowl/Vault) and a permissions plugin, to send player prefixes and groups to the forum. On Sponge, a permissions plugin such as LuckPerms is enough.
+- Optional, for **Linked Groups** (see below): [LuckPerms](https://luckperms.net/) on any platform, proxies and mods included, or Vault and a permissions plugin on Bukkit, or any permissions plugin on Sponge.
 - Optional, on a network of several BungeeCord, Velocity or PaperProxy proxies: [ValioBungee](https://github.com/ProxioDev/ValioBungee) (formerly RedisBungee). See **More than one proxy** below.
 - Optional, for more placeholders than the built-in ones (see **Placeholders** below): [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) on Bukkit servers, or [MiniPlaceholders](https://github.com/MiniPlaceholders/MiniPlaceholders) on Velocity. Sponge's own placeholders need nothing extra.
 
@@ -137,6 +138,7 @@ Option | Usage
 **Role** | `standalone`, `proxy` or `backend`. See "On a Velocity or BungeeCord proxy" above. Default is `standalone`
 **Instance ID** | Tells this server apart from others that share its API key, such as the other proxies of a network. Letters, digits and `_ . : -`, up to 64. Default is empty, for one made from the machine's name and the plugin's folder. See "More than one proxy" above
 **Placeholders** | A list of placeholders to send with the server's status, resolved for the server, not a player. Default is none. See "Placeholders" below.
+**Linked Groups** | A list of permission groups to keep in step with the forum's groups of the same names, both ways. Default is none. See "Linked groups" below.
 
 After editing the file by hand, use the command `/nodebb reload` to reconnect to the forum.
 
@@ -145,6 +147,26 @@ After editing the file by hand, use the command `/nodebb reload` to reconnect to
 The messages players see, such as the reply to `/link` and forum notifications, are in `messages.yml` in the same folder. Each can be one line of text or a list of lines, and an empty list (`[]`) sends nothing. Colors use `&`. `%forumname%` and `%forumurl%` work in all of them, and `%message%` in `notification`. Use `/nodebb reload` after editing the file, or change them in game with `/nodebb messages`.
 
 When an update changes a default message, a message you never changed takes the new one, and one you changed is kept, with a note in the console. `messages-defaults.yml` records the defaults the file was written from, to tell them apart: leave it alone. If `messages.yml` can't be read, the defaults are used and the file is left as it is until it is fixed.
+
+## Linked groups
+
+The permission groups listed under **Linked Groups** in settings.yml are kept in step with forum groups of the same names, both ways, for players linked to a forum account with `/link`:
+
+```yaml
+General:
+  Linked Groups:
+  - vip
+  - builder
+```
+
+- When the server connects, the forum makes a group for each, named as the permission group, with the group's prefix as its badge. If the forum already has a group of that name, that group is linked instead, and is closed to join requests. Groups that give forum powers by name, such as `administrators` and `Global Moderators`, are never linked.
+- When a linked player joins, the forum puts their forum account in the linked groups they are in on the server, and takes it out of the others. With LuckPerms, this also happens as soon as their groups change, such as with `/lp user <name> parent add vip`. `/nodebb syncgroups` does it for every player, online or not.
+- When a forum admin puts a linked user in a linked group, or takes them out, each of the user's players is put in the permission group, or taken out of it, on every server that links it. Only the groups in the list can be changed this way, whatever the forum asks.
+- A user who unlinks a player leaves the groups only that player gave them.
+
+Only the server's own groups are used, not those a player inherits. Changes are made for every world and server, in LuckPerms' global context. Anyone who can change linked permission groups can change who is in the forum groups, and forum admins can change who is in the permission groups, so link only groups that both may hand out.
+
+Groups are read from LuckPerms when it is installed, on any platform, proxies and mod loaders included. Without it, Bukkit uses Vault and Sponge its permission service, and players' groups reach the forum when they join or with `/nodebb syncgroups`. This needs a forum with nodebb-plugin-minecraft-integration 0.9.0 or later with linked groups; an older forum ignores them.
 
 ## Placeholders
 
@@ -199,6 +221,8 @@ Shows the connection status and all settings.
 
 **/nodebb messages**
 Lists the messages players see, changed ones in yellow. `/nodebb messages [name]` shows one as written and as sent, with the placeholders it can use. `/nodebb messages [name] [text]` changes it: put `\n` between lines. `/nodebb messages [name] none` sends nothing in its place, `/nodebb messages [name] reset` returns it to its default, and `/nodebb messages reset` returns them all.
+**/nodebb syncgroups**
+Sends every permission group and its members to the forum, for its Server Groups page and for **Linked Groups**.
 
 **/nodebb debug**
 Toggles verbose logging, useful for fixing errors.

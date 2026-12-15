@@ -2,6 +2,7 @@ package com.radiofreederp.nodebbintegration;
 
 import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
 import com.radiofreederp.nodebbintegration.configuration.PluginMessages.Message;
+import com.radiofreederp.nodebbintegration.ranks.GroupSync;
 import com.radiofreederp.nodebbintegration.socketio.ESocketEvent;
 import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
 import com.radiofreederp.nodebbintegration.utils.Doable;
@@ -55,6 +56,9 @@ public class MinecraftServerEvents {
     }
 
     public static void onPlayerJoin(final Object player, final JSONObject data) {
+        // Whatever the role: each instance may have its own permissions.
+        GroupSync.onPlayerJoin(data.optString("id", null), data.optString("name", null));
+
         if (!PluginConfig.instance.getRole().sendsJoinQuit()) return;
 
         final String socketEvent = ESocketEvent.PLAYER_JOIN;
