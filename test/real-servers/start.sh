@@ -17,12 +17,16 @@ cd "$dir"
 if [[ -f quilt-server-launch.jar ]]; then cmd=("$java" -Xmx2G -jar quilt-server-launch.jar nogui)
 elif [[ -f fabric-server-launch.jar ]]; then cmd=("$java" -Xmx2G -jar fabric-server-launch.jar nogui)
 elif args=$(find libraries -name unix_args.txt 2>/dev/null | head -1) && [[ -n $args ]]; then cmd=("$java" @user_jvm_args.txt "@$args" nogui)
+# Forge up to 1.16.5 installs a launcher jar instead.
+elif launcher=$(ls forge-*.jar 2>/dev/null | grep -v installer | head -1) && [[ -n $launcher ]]; then cmd=("$java" -Xmx2G -jar "$launcher" nogui)
 else die "Don't know how to start the server in $dir"; fi
 
 setsid "${cmd[@]}" < /dev/null > "$log" 2>&1 &
 echo $! > "$SERVERS/$name.pid"
 
-pattern='Connected to the forum|Exception|Failed to start|Incompatible mods|Crashed!|requires version|Error: '
+# A crash also ends the process, which is checked too. Forge logs some harmless
+# exceptions while it loads, so an exception alone is not a failure.
+pattern='Connected to the forum|Encountered an unexpected exception|Failed to start|Incompatible mods|Crashed!|requires version|Error: '
 timeout 900 bash -c "until grep -qE '$pattern' '$log' || ! kill -0 $! 2>/dev/null; do sleep 2; done"
 grep -E "$pattern" "$log" | head -3 | cut -c1-200
 grep -q "Connected to the forum" "$log"

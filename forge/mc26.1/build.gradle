@@ -34,7 +34,7 @@ repositories {
 // code for Minecraft 26.1 to 26.3, which is the same as 1.21.11's.
 sourceSets {
   main {
-    java.srcDirs = ['../src/main/java', '../src/eventbus7/java', '../src/parseresults/java', '../../vanilla/shared/java', '../../vanilla/mc1.21.11/java']
+    java.srcDirs = ['../src/main/java', '../src/rawtext/java', '../src/eventbus7/java', '../src/parseresults/java', '../../vanilla/shared/java', '../../vanilla/mc1.21.11/java']
     resources.srcDirs = ['../src/main/resources', '../../common/src/main/resources']
 
     // Forge 26's test server loads every jar without a mods.toml as a

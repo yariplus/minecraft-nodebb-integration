@@ -1,7 +1,6 @@
 package com.radiofreederp.nodebbintegration;
 
 import net.minecraftforge.forgespi.language.IModInfo;
-import net.minecraftforge.server.ServerLifecycleHooks;
 import net.minecraft.server.MinecraftServer;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -16,7 +15,7 @@ public class ForgeServer extends VanillaServer {
     }
 
     static MinecraftServer server() {
-        return ServerLifecycleHooks.getCurrentServer();
+        return ForgeLoader.server();
     }
 
     @Override

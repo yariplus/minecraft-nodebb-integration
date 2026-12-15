@@ -1,7 +1,6 @@
 package com.radiofreederp.nodebbintegration;
 
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.logging.LogUtils;
 import com.radiofreederp.nodebbintegration.commands.CommandLink;
 import com.radiofreederp.nodebbintegration.commands.CommandNodeBB;
 import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
@@ -20,11 +19,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.ServerChatEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.loading.FMLPaths;
+import org.apache.logging.log4j.LogManager;
 import org.json.JSONObject;
 
 import java.util.logging.Level;
@@ -33,16 +31,18 @@ import java.util.logging.Level;
  * NodeBB Integration as a MinecraftForge mod, for dedicated servers. Players
  * need nothing installed: the mod adds no blocks, items or other synced
  * content. The same mod as the NeoForge one, written for Forge's events.
- * What differs between Forge versions is in ForgeLoader and ForgeCommands.
+ * What differs between Forge versions is in ForgeLoader, ForgeCommands and
+ * ForgeChat.
  */
 @Mod(NBBPlugin.ID)
 public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
 
-    private static final org.slf4j.Logger LOGGER = LogUtils.getLogger();
+    // Log4j, which every Forge version has, from 1.16.5 to 26.x.
+    private static final org.apache.logging.log4j.Logger LOGGER = LogManager.getLogger("NodeBB Integration");
 
     private final ForgeServer minecraftServer = new ForgeServer(this);
 
-    private final VanillaScheduler scheduler = new VanillaScheduler(LOGGER);
+    private final VanillaScheduler scheduler = new VanillaScheduler(LOGGER::error);
 
     public NodeBBIntegrationForge() {
         // Forge loads a mod on clients too, where there is no server of ours to connect.
@@ -102,10 +102,10 @@ public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
             MinecraftServer server = ForgeServer.server();
             if (server == null) return;
 
-            Component text = Component.literal("[")
-                .append(Component.literal("WEB").withStyle(ChatFormatting.GOLD))
-                .append(Component.literal("] <" + name + "> " + message));
-            server.getPlayerList().broadcastSystemMessage(text, false);
+            Component text = Vanilla.literal("[")
+                .append(Vanilla.literal("WEB").withStyle(ChatFormatting.GOLD))
+                .append(Vanilla.literal("] <" + name + "> " + message));
+            Vanilla.broadcast(server, text);
         });
     }
 
@@ -114,11 +114,11 @@ public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
         // Votes are not tracked on Forge.
     }
 
-    void onServerStarted(ServerStartedEvent event) {
+    void onServerStarted(MinecraftServer server) {
         NBBPlugin.instance = this;
         Logger.init(this);
 
-        scheduler.start(event.getServer());
+        scheduler.start(server);
 
         // Loads config and updates if necessary.
         new YamlPluginConfig(FMLPaths.CONFIGDIR.get().resolve(NBBPlugin.ID).toFile());
@@ -130,7 +130,7 @@ public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
         PluginConfig.setDebug(false);
     }
 
-    void onServerStopping(ServerStoppingEvent event) {
+    void onServerStopping() {
         SocketIOClient.close();
 
         scheduler.stop();
@@ -164,19 +164,19 @@ public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
     }
 
     void onPlayerJoin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            MinecraftServerEvents.onPlayerJoin(player, minecraftServer.getPlayerJSON(player));
+        if (event.getEntity() instanceof ServerPlayer) {
+            MinecraftServerEvents.onPlayerJoin(event.getEntity(), minecraftServer.getPlayerJSON(event.getEntity()));
         }
     }
 
     void onPlayerLeave(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            MinecraftServerEvents.onPlayerQuit(player, minecraftServer.getPlayerJSON(player));
+        if (event.getEntity() instanceof ServerPlayer) {
+            MinecraftServerEvents.onPlayerQuit(event.getEntity(), minecraftServer.getPlayerJSON(event.getEntity()));
         }
     }
 
     void onChat(ServerChatEvent event) {
         ServerPlayer player = event.getPlayer();
-        MinecraftServerEvents.onPlayerChat(player.getUUID().toString(), player.getName().getString(), event.getRawText());
+        MinecraftServerEvents.onPlayerChat(player.getUUID().toString(), player.getName().getString(), ForgeChat.text(event));
     }
 }

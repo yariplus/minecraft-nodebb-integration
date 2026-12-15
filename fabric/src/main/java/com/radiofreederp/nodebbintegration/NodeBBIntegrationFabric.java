@@ -12,17 +12,13 @@ import com.radiofreederp.nodebbintegration.tasks.TaskStatus;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
 import net.fabricmc.api.DedicatedServerModInitializer;
-import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.json.JSONObject;
@@ -33,7 +29,8 @@ import java.util.logging.Level;
 /**
  * NodeBB Integration as a Fabric mod, for dedicated servers. Players need
  * nothing installed: the mod adds no blocks, items or other synced content.
- * Fabric API is required.
+ * Fabric API is required. What differs between Fabric API versions is in
+ * FabricEvents.
  */
 public class NodeBBIntegrationFabric implements DedicatedServerModInitializer, NodeBBIntegrationPlugin {
 
@@ -41,19 +38,16 @@ public class NodeBBIntegrationFabric implements DedicatedServerModInitializer, N
 
     private final FabricServer minecraftServer = new FabricServer(this);
 
-    private final VanillaScheduler scheduler = new VanillaScheduler(LOGGER);
+    private final VanillaScheduler scheduler = new VanillaScheduler(LOGGER::error);
 
     @Override
     public void onInitializeServer() {
         ServerLifecycleEvents.SERVER_STARTING.register(FabricServer::setServer);
         ServerLifecycleEvents.SERVER_STARTED.register(this::onServerStarted);
         ServerLifecycleEvents.SERVER_STOPPING.register(this::onServerStopping);
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> registerCommands(dispatcher));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onPlayerJoin(handler.getPlayer()));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> onPlayerLeave(handler.getPlayer()));
-        // These are not called for chat or commands that another mod blocked.
-        ServerMessageEvents.CHAT_MESSAGE.register(this::onChat);
-        ServerMessageEvents.COMMAND_MESSAGE.register(this::onCommandMessage);
+        FabricEvents.listen(this);
     }
 
     @Override
@@ -107,10 +101,10 @@ public class NodeBBIntegrationFabric implements DedicatedServerModInitializer, N
             MinecraftServer server = FabricServer.server();
             if (server == null) return;
 
-            Component text = Component.literal("[")
-                .append(Component.literal("WEB").withStyle(ChatFormatting.GOLD))
-                .append(Component.literal("] <" + name + "> " + message));
-            server.getPlayerList().broadcastSystemMessage(text, false);
+            Component text = Vanilla.literal("[")
+                .append(Vanilla.literal("WEB").withStyle(ChatFormatting.GOLD))
+                .append(Vanilla.literal("] <" + name + "> " + message));
+            Vanilla.broadcast(server, text);
         });
     }
 
@@ -143,7 +137,7 @@ public class NodeBBIntegrationFabric implements DedicatedServerModInitializer, N
         FabricServer.setServer(null);
     }
 
-    private void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
+    void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("nodebb")
             .requires(Vanilla.admin())
             .executes(context -> nodebb(context, ""))
@@ -176,24 +170,5 @@ public class NodeBBIntegrationFabric implements DedicatedServerModInitializer, N
 
     private void onPlayerLeave(ServerPlayer player) {
         MinecraftServerEvents.onPlayerQuit(player, minecraftServer.getPlayerJSON(player));
-    }
-
-    // A player's /say and /me come here too, after onCommandMessage. Only
-    // plain chat is sent from here, so that a /say reaches the forum once.
-    private void onChat(PlayerChatMessage message, ServerPlayer player, ChatType.Bound params) {
-        if (!Vanilla.isChatType(params, ChatType.CHAT, player.level().registryAccess())) return;
-
-        MinecraftServerEvents.onPlayerChat(player.getUUID().toString(), player.getName().getString(), message.signedContent());
-    }
-
-    // /say is sent to the forum's chat, from players and the console alike.
-    private void onCommandMessage(PlayerChatMessage message, CommandSourceStack source, ChatType.Bound params) {
-        if (!Vanilla.isChatType(params, ChatType.SAY_COMMAND, source.getLevel().registryAccess())) return;
-
-        String text = message.decoratedContent().getString().trim();
-        if (text.isEmpty()) return;
-
-        String name = source.getEntity() instanceof ServerPlayer player ? player.getName().getString() : "Server";
-        MinecraftServerEvents.onBroadcast(name, text);
     }
 }

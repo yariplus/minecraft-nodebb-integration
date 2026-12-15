@@ -1,0 +1,100 @@
+plugins {
+  // ModDevGradle does not build for Forge 10 (Minecraft 1.7.10), Unimined does.
+  id 'xyz.wagyourtail.unimined' version '1.4.1'
+  id 'com.gradleup.shadow'
+}
+
+description = 'Minecraft Mod NodeBB Integration for MinecraftForge (Minecraft 1.7.10)'
+
+// Unimined adds LiteLoader's repository, which answers with server errors
+// for everything it does not have. Only LiteLoader is fetched from it.
+repositories.withType(MavenArtifactRepository).configureEach { repo ->
+  if (repo.url.toString().contains('liteloader')) repo.content { it.includeGroup 'com.mumfrey' }
+}
+
+// A mod is built for one Minecraft version, so this jar is not part of the
+// universal jar. Forge 10 runs Minecraft 1.7.10 on Java 8. It has neither
+// Brigadier nor Mojang's names, so the mod's own classes are in this
+// module's src, in MCP's names.
+unimined.minecraft {
+  version '1.7.10'
+  mappings {
+    searge()
+    mcp('stable', '12-1.7.10')
+  }
+  minecraftForge {
+    loader '10.13.4.1614-1.7.10'
+  }
+}
+
+evaluationDependsOn(':nodebb-integration-common')
+def commonProject = project(':nodebb-integration-common')
+
+// This module's own sources, the scheduler shared with the other legacy
+// Forge module in forge/src/legacy, and the shared code.
+sourceSets {
+  main {
+    java.srcDirs = ['src/main/java', '../src/legacy/java']
+
+    // The shared code is built for Java 17, so it is compiled into the mod
+    // for Java 8 instead, without the hook only proxies use.
+    java.srcDir '../../common/src/main/java'
+    java.srcDir commonProject.tasks.named('generateVersion')
+    java.exclude '**/RedisBungeeHook.java'
+  }
+}
+
+// The shared code's libraries are shaded into the mod.
+configurations {
+  shade
+  implementation.extendsFrom shade
+}
+
+dependencies {
+  commonProject.configurations.api.dependencies.each { shade it.copy() }
+}
+
+java {
+  toolchain {
+    languageVersion = JavaLanguageVersion.of(8)
+  }
+}
+
+// Java 8's compiler has no --release, which the root build sets.
+tasks.withType(JavaCompile).configureEach {
+  options.release = null
+}
+
+// The shared code and libraries go in first, then the whole jar is
+// renamed from MCP's names to the ones Forge 1.7.10 runs with.
+shadowJar {
+  archiveClassifier = 'dev-shadow'
+  // Not a mod yet, so kept out of build/libs.
+  destinationDirectory = layout.buildDirectory.dir('devlibs')
+  configurations = [project.configurations.shade]
+
+  manifest {
+    attributes 'Implementation-Title': project.description, 'Implementation-Version': project.version
+  }
+
+  // Keep our copies of these libraries away from the server's and other mods' copies.
+  relocate 'io.socket', 'com.radiofreederp.nodebbintegration.lib.socket'
+  relocate 'org.json', 'com.radiofreederp.nodebbintegration.lib.json'
+  relocate 'okhttp3', 'com.radiofreederp.nodebbintegration.lib.okhttp3'
+  relocate 'okio', 'com.radiofreederp.nodebbintegration.lib.okio'
+  relocate 'org.yaml.snakeyaml', 'com.radiofreederp.nodebbintegration.lib.snakeyaml'
+
+  // SnakeYAML's classes for Java 9 and later, which Java 8 never loads and
+  // Forge 1.12.2's class reader fails on, taking the whole mod with them.
+  exclude 'META-INF/versions/**', 'module-info.class'
+}
+
+// The plain jar, without its libraries, is kept out of build/libs.
+jar {
+  destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+
+remapJar {
+  inputFile = shadowJar.archiveFile
+  archiveClassifier = ''
+}

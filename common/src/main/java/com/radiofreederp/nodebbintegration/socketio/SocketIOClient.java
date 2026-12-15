@@ -387,7 +387,7 @@ public final class SocketIOClient {
                     IO.Options options = new IO.Options();
                     options.forceNew = true;
                     options.path = path + "socket.io";
-                    options.query = "_csrf=" + URLEncoder.encode(csrf, StandardCharsets.UTF_8);
+                    options.query = "_csrf=" + URLEncoder.encode(csrf, "UTF-8");
                     options.extraHeaders = headers;
                     options.callFactory = http;
                     options.webSocketFactory = http;

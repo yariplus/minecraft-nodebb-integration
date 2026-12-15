@@ -9,14 +9,15 @@ This Bukkit plugin is a companion app for [Minecraft Integration](https://commun
   - A Velocity 4 proxy, running Java 25 or later.
   - A BungeeCord proxy, or a fork such as Waterfall, for Minecraft 1.21 or later, running Java 17 or later.
   - A NeoForge server for Minecraft 26.1 to 26.4 (NeoForge 26.1 to 26.4), running Java 25 or later, or for 1.21.11 (NeoForge 21.11) or 1.21.1 (NeoForge 21.1), running Java 21 or later.
-  - A Fabric or Quilt server with Fabric Loader 0.15 or later (or Quilt Loader) and Fabric API (or Quilted Fabric API), for Minecraft 26.1 to 26.4 (running Java 25 or later), 1.21.11 or 1.21.1 (running Java 21 or later), or 1.20.1 (running Java 17 or later).
-  - A MinecraftForge server for Minecraft 26.1 to 26.4 (Forge 62 to 67), running Java 25, or for 1.20.1 (Forge 47), running Java 17 or later.
+  - A NeoForge server for Minecraft 1.20.1 (NeoForge 47.1), running Java 17 or later, with the MinecraftForge 1.20.1 jar.
+  - A Fabric or Quilt server with Fabric Loader 0.15 or later (or Quilt Loader) and Fabric API (or Quilted Fabric API), for Minecraft 26.1 to 26.4 (running Java 25 or later), 1.20.5 to 1.21.11 (running Java 21 or later), or 1.18.2 to 1.20.4 (running Java 17 or later).
+  - A MinecraftForge server for Minecraft 26.1 to 26.4 (Forge 62 to 67), running Java 25; for 1.20.2, 1.20.1, 1.19.4, 1.19.2 or 1.18.2 (Forge 48, 47, 45, 43 or 40), running Java 17 or later; or for 1.16.5, 1.12.2 or 1.7.10 (Forge 36, 14 or 10), running Java 8.
 - A NodeBB forum v4.0.0 or later with [nodebb-plugin-minecraft-integration](https://github.com/yariplus/nodebb-plugin-minecraft-integration) 0.9.0 or later.
 - Optional: [Vault](https://github.com/MilkBowl/Vault) and a permissions plugin, to send player prefixes and groups to the forum. On Sponge, a permissions plugin such as LuckPerms is enough.
 - Optional, on a network of several BungeeCord, Velocity or PaperProxy proxies: [ValioBungee](https://github.com/ProxioDev/ValioBungee) (formerly RedisBungee). See **More than one proxy** below.
 - Optional, for more placeholders than the built-in ones (see **Placeholders** below): [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) on Bukkit servers, or [MiniPlaceholders](https://github.com/MiniPlaceholders/MiniPlaceholders) on Velocity. Sponge's own placeholders need nothing extra.
 
-MinecraftForge is supported for Minecraft 1.20.1, the version most Forge modpacks use, and for 26.1 to 26.4. For 1.21.x, use the NeoForge mod.
+MinecraftForge is supported for the versions Forge modpacks use, from 1.7.10 to 1.20.2, and for 26.1 to 26.4. For 1.21.x, use the NeoForge mod.
 
 ### Supported modpack versions
 
@@ -35,23 +36,28 @@ Each cell reads `all / top 500`:
 | 26.2 | ✅ 1,716 / 15 | ✅ 16 / 1 | ✅ 65 / 1 | ✅ 5 / 0 |
 | 26.1 | ✅ 484 / 4 | ✅ 6 / 0 | ✅ 17 / 1 | ✅ 2 / 0 |
 | 1.21.11 | ✅ 2,979 / 18 | ✅ 37 / 0 | ✅ 86 / 0 | ❌ 19 / 0 |
-| 1.21.10 | ❌ 1,591 / 3 | ❌ 20 / 0 | ❌ 48 / 0 | ❌ 10 / 0 |
-| 1.21.8 | ❌ 1,524 / 2 | ❌ 28 / 0 | ❌ 68 / 0 | ❌ 8 / 0 |
-| 1.21.5 | ❌ 1,365 / 5 | ❌ 29 / 0 | ❌ 63 / 0 | ❌ 9 / 0 |
-| 1.21.4 | ❌ 1,834 / 5 | ❌ 46 / 0 | ❌ 79 / 0 | ❌ 13 / 0 |
+| 1.21.10 | ✅ 1,591 / 3 | ✅ 20 / 0 | ❌ 48 / 0 | ❌ 10 / 0 |
+| 1.21.8 | ✅ 1,524 / 2 | ✅ 28 / 0 | ❌ 68 / 0 | ❌ 8 / 0 |
+| 1.21.5 | ✅ 1,365 / 5 | ✅ 29 / 0 | ❌ 63 / 0 | ❌ 9 / 0 |
+| 1.21.4 | ✅ 1,834 / 5 | ✅ 46 / 0 | ❌ 79 / 0 | ❌ 13 / 0 |
 | 1.21.1 | ✅ 3,152 / 66 | ✅ 57 / 0 | ✅ 2,364 / 68 | ❌ 26 / 0 |
-| 1.20.6 | ❌ 479 / 0 | ❌ 23 / 0 | ❌ 20 / 0 | ❌ 8 / 0 |
-| 1.20.4 | ❌ 1,196 / 5 | ❌ 77 / 0 | ❌ 42 / 0 | ❌ 13 / 0 |
-| 1.20.1 | ✅ 4,319 / 71 | ✅ 344 / 1 | ❌ 265 / 8 | ✅ 3,082 / 139 |
-| 1.19.2 | ❌ 628 / 9 | ❌ 161 / 1 | ❌ 1 / 0 | ❌ 365 / 14 |
-| 1.18.2 | ❌ 272 / 1 | ❌ 60 / 3 | — | ❌ 169 / 10 |
-| 1.16.5 | ❌ 183 / 0 | ❌ 8 / 0 | — | ❌ 139 / 6 |
-| 1.12.2 | ❌ 3 / 0 | — | — | ❌ 193 / 15 |
-| 1.7.10 | ❌ 1 / 0 | — | — | ❌ 65 / 7 |
+| 1.20.6 | ✅ 479 / 0 | ✅ 23 / 0 | ❌ 20 / 0 | ❌ 8 / 0 |
+| 1.20.4 | ✅ 1,196 / 5 | ✅ 77 / 0 | ❌ 42 / 0 | ❌ 13 / 0 |
+| 1.20.2 | ✅ 547 / 1 | ✅ 47 / 0 | ❌ 11 / 0 | ✅ 29 / 1 |
+| 1.20.1 | ✅ 4,319 / 71 | ✅ 344 / 1 | ✅ 265 / 8 ‡ | ✅ 3,082 / 139 |
+| 1.19.4 | ✅ 429 / 3 | ✅ 95 / 0 | — | ✅ 60 / 1 |
+| 1.19.3 | ✅ 199 / 1 | ✅ 71 / 0 | — | ❌ 15 / 0 |
+| 1.19.2 | ✅ 628 / 9 | ✅ 161 / 1 | ❌ 1 / 0 | ✅ 365 / 14 |
+| 1.18.2 | ✅ 272 / 1 | ✅ 60 / 3 | — | ✅ 169 / 10 |
+| 1.16.5 | ❌ 183 / 0 | ❌ 8 / 0 | — | ✅ 139 / 6 |
+| 1.12.2 | ❌ 3 / 0 | — | — | ✅ 193 / 15 |
+| 1.7.10 | ❌ 1 / 0 | — | — | ✅ 65 / 7 |
 
 † NeoForge for 26.4 is still in beta; the jar is built against NeoForge 26.4.0.33-beta.
 
-Together, the supported versions cover about 92% of the downloads of the top 500 modpacks. Quilt runs the Fabric jars. Quilt has no build for 26.4 yet, beyond its 26.4 pre-release, and no modpack on Modrinth uses Quilt on 26.4. On 26.2 and 26.3, the mod's chat, `/link` and scoreboards have not been tested with a player yet, because the test bot can't join those versions.
+‡ NeoForge's only release for 1.20.1, 47.1, still loads MinecraftForge mods, so it runs the MinecraftForge 1.20.1 jar.
+
+Together, the supported versions cover all of the top 500 modpacks. Quilt runs the Fabric jars. Quilt has no build for 26.4 yet, beyond its 26.4 pre-release, and no modpack on Modrinth uses Quilt on 26.4. On 1.21.2, 26.2 and 26.3, the mod's chat, `/link` and scoreboards have not been tested with a player yet, because the test bot can't join those versions; nor on 1.7.10, which the bot is too new for. Versions inside a Fabric jar's range that have no row here, such as 1.21.3, were not run at all; the jar uses the same game methods there as on the versions that were.
 
 ### On a Sponge server
 
@@ -247,15 +253,15 @@ The **SocketIO Namespace** must be changed to the appropriate value in the setti
 
 ### On a NeoForge server
 
-Place the NeoForge jar for the server's Minecraft version in its `mods` folder; players need nothing installed. There is one for Minecraft 26.4, one for 26.1 to 26.3, and one each for 1.21.11 and 1.21.1. Each is built for its Minecraft versions, so they are not in the universal jar. Settings are in `config/nodebbintegration/settings.yml`. `/nodebb` needs operator level 2. The server sends its mods to the forum as a mod list, and reports joins, quits, chat, `/say` broadcasts, scoreboards, TPS and the built-in placeholders. Prefixes and groups are not sent, since NeoForge has no permissions plugin API.
+Place the NeoForge jar for the server's Minecraft version in its `mods` folder; players need nothing installed. There is one for Minecraft 26.4, one for 26.1 to 26.3, and one each for 1.21.11 and 1.21.1. On 1.20.1, use the MinecraftForge jar: NeoForge 47.1 still loads MinecraftForge mods. Each is built for its Minecraft versions, so they are not in the universal jar. Settings are in `config/nodebbintegration/settings.yml`. `/nodebb` needs operator level 2. The server sends its mods to the forum as a mod list, and reports joins, quits, chat, `/say` broadcasts, scoreboards, TPS and the built-in placeholders. Prefixes and groups are not sent, since NeoForge has no permissions plugin API.
 
 ### On a Fabric server
 
-Place the Fabric jar for the server's Minecraft version in its `mods` folder, with [Fabric API](https://modrinth.com/mod/fabric-api); players need nothing installed. There is one for Minecraft 26.4, one for 26.1 to 26.3, and one each for 1.21.11, 1.21.1 and 1.20.1. The same jars run on Quilt, with Fabric API or Quilted Fabric API. As with NeoForge, each is built for one Minecraft version and is not in the universal jar, settings are in `config/nodebbintegration/settings.yml`, and `/nodebb` needs operator level 2. The server reports the same things as a NeoForge server. Fabric API's modules are listed as Fabric API in the mod list.
+Place the Fabric jar for the server's Minecraft version in its `mods` folder, with [Fabric API](https://modrinth.com/mod/fabric-api); players need nothing installed. There is one for each range of Minecraft versions in the table below, from 1.18.2 to 26.4. The same jars run on Quilt, with Fabric API or Quilted Fabric API. As with NeoForge, each is built for its Minecraft versions and is not in the universal jar, settings are in `config/nodebbintegration/settings.yml`, and `/nodebb` needs operator level 2. The server reports the same things as a NeoForge server. Fabric API for 1.18.2 has no chat events, so the 1.18.2 jar reads chat and `/say` through two small mixins. Fabric API's modules are listed as Fabric API in the mod list.
 
 ### On a MinecraftForge server
 
-Place the Forge jar for the server's Minecraft version in its `mods` folder; players need nothing installed, and can join with or without the mod. There is one for Minecraft 26.4 (Forge 67), one for 26.1 to 26.3 (Forge 62 to 66), and one for 1.20.1 (Forge 47). As with NeoForge, settings are in `config/nodebbintegration/settings.yml`, `/nodebb` needs operator level 2, and the server reports the same things as a NeoForge server.
+Place the Forge jar for the server's Minecraft version in its `mods` folder; players need nothing installed, and can join with or without the mod. There is one for Minecraft 26.4 (Forge 67), one for 26.1 to 26.3 (Forge 62 to 66), and one each for 1.20.2 (Forge 48), 1.20.1 (Forge 47), 1.19.4 (Forge 45), 1.19.2 (Forge 43), 1.18.2 (Forge 40), 1.16.5 (Forge 36), 1.12.2 (Forge 14) and 1.7.10 (Forge 10). As with NeoForge, settings are in `config/nodebbintegration/settings.yml`, `/nodebb` needs operator level 2, and the server reports the same things as a NeoForge server.
 
 ### Building for more than one Minecraft version
 
@@ -266,30 +272,49 @@ The Fabric jars are all built from the sources in `fabric/src/main`, the NeoForg
 | `fabric/mc26.4` | `nodebb-integration-fabric-26.4` | 26.4 | `vanilla/mc26.4` | `run/fabric-26.4` |
 | `fabric/mc26.1` | `nodebb-integration-fabric-26.1` | 26.1 to 26.3 | `vanilla/mc1.21.11` | `run/fabric-26.1` |
 | `fabric/mc1.21.11` | `nodebb-integration-fabric` | 1.21.11 | `vanilla/mc1.21.11` | `run/fabric` |
-| `fabric/mc1.21.1` | `nodebb-integration-fabric-1.21.1` | 1.21.1 | `vanilla/mc1.21.1` | `run/fabric-1.21.1` |
-| `fabric/mc1.20.1` | `nodebb-integration-fabric-1.20.1` | 1.20.1 | `vanilla/mc1.20.1` | `run/fabric-1.20.1` |
+| `fabric/mc1.21.5` | `nodebb-integration-fabric-1.21.5` | 1.21.5 to 1.21.10 | `vanilla/mc1.21.5` | `run/fabric-1.21.5` |
+| `fabric/mc1.21.4` | `nodebb-integration-fabric-1.21.4` | 1.21.2 to 1.21.4 | `vanilla/mc1.21.1` | `run/fabric-1.21.4` |
+| `fabric/mc1.21.1` | `nodebb-integration-fabric-1.21.1` | 1.20.5 to 1.21.1 | `vanilla/mc1.21.1` | `run/fabric-1.21.1` |
+| `fabric/mc1.20.3` | `nodebb-integration-fabric-1.20.3` | 1.20.3 to 1.20.4 | `vanilla/mc1.20.3` | `run/fabric-1.20.3` |
+| `fabric/mc1.20.2` | `nodebb-integration-fabric-1.20.2` | 1.20.2 | `vanilla/mc1.20.2` | `run/fabric-1.20.2` |
+| `fabric/mc1.20.1` | `nodebb-integration-fabric-1.20.1` | 1.19.3 to 1.20.1 | `vanilla/mc1.20.1` | `run/fabric-1.20.1` |
+| `fabric/mc1.19.2` | `nodebb-integration-fabric-1.19.2` | 1.19.2 | `vanilla/mc1.19.2` | `run/fabric-1.19.2` |
+| `fabric/mc1.18.2` | `nodebb-integration-fabric-1.18.2` | 1.18.2 | `vanilla/mc1.18.2` | `run/fabric-1.18.2` |
 | `neoforge/mc26.4` | `nodebb-integration-neoforge-26.4` | 26.4 | `vanilla/mc26.4` | `run/neoforge-26.4` |
 | `neoforge/mc26.1` | `nodebb-integration-neoforge-26.1` | 26.1 to 26.3 | `vanilla/mc1.21.11` | `run/neoforge-26.1` |
 | `neoforge/mc1.21.11` | `nodebb-integration-neoforge` | 1.21.11 | `vanilla/mc1.21.11` | `run/neoforge` |
 | `neoforge/mc1.21.1` | `nodebb-integration-neoforge-1.21.1` | 1.21.1 | `vanilla/mc1.21.1` | `run/neoforge-1.21.1` |
 | `forge/mc26.4` | `nodebb-integration-forge-26.4` | 26.4 | `vanilla/mc26.4` | `run/forge-26.4` |
 | `forge/mc26.1` | `nodebb-integration-forge-26.1` | 26.1 to 26.3 | `vanilla/mc1.21.11` | `run/forge-26.1` |
-| `forge/mc1.20.1` | `nodebb-integration-forge` | 1.20.1 | `vanilla/mc1.20.1` | `run/forge` |
+| `forge/mc1.20.2` | `nodebb-integration-forge-1.20.2` | 1.20.2 | `vanilla/mc1.20.2` | — |
+| `forge/mc1.20.1` | `nodebb-integration-forge` | 1.20.1, and NeoForge 1.20.1 | `vanilla/mc1.20.1` | `run/forge` |
+| `forge/mc1.19.4` | `nodebb-integration-forge-1.19.4` | 1.19.4 | `vanilla/mc1.20.1` | `run/forge-1.19.4` |
+| `forge/mc1.19.2` | `nodebb-integration-forge-1.19.2` | 1.19.2 | `vanilla/mc1.19.2` | `run/forge-1.19.2` |
+| `forge/mc1.18.2` | `nodebb-integration-forge-1.18.2` | 1.18.2 | `vanilla/mc1.18.2` | `run/forge-1.18.2` |
+| `forge/mc1.16.5` | `nodebb-integration-forge-1.16.5` | 1.16.5 | `vanilla/mc1.16.5` | — |
+| `forge/mc1.12.2` | `nodebb-integration-forge-1.12.2` | 1.12.2 | — (its own sources) | — |
+| `forge/mc1.7.10` | `nodebb-integration-forge-1.7.10` | 1.7.10 | — (its own sources) | — |
 
-`./gradlew :<Gradle project>:runServer` starts a test server with the mod, in its folder under `run`. Add `--args=nogui` for Fabric.
+`./gradlew :<Gradle project>:runServer` starts a test server with the mod, in its folder under `run`. Add `--args=nogui` for Fabric. The modules built with Unimined have no test server here; test them on a real server (see `test/real-servers`).
 
 Minecraft 26.1 to 26.3 use the same game code as 1.21.11 where the mod uses it, so the `mc26.1` modules share `vanilla/mc1.21.11`. Each is built against one of them, and the one jar runs on all three: the mod compiles to the same classes against each version of the loader, Forge 62 to 66 and NeoForge 26.1 to 26.3 alike.
+
+A Fabric jar for an obfuscated Minecraft version, up to 1.21.11, runs on each version where it is remapped to the same names: the jar for 1.20.1 calls the same methods by the same intermediary names on 1.19.3 to 1.20.1, for example. That is checked by building the module against each version in its range and comparing the game methods and fields the remapped jars use. Comparing the classes before remapping is not enough: 1.21.2 compiles to the same classes as 1.21.1, but some of the methods it calls have other intermediary names there.
 
 Some loader code differs between versions too, and has a copy for each in its own folder beside `src/main`:
 
 - **Commands.** NeoForge and Forge tell the mod about a command before it runs, and the mod sends a `/say` on to the forum (in `SayCommand`, in `vanilla/shared`). Up to Minecraft 26.3, the command event carries Brigadier's parse results; from 26.4 it carries Minecraft's own `ParseBox`. `NeoForgeCommands` and `ForgeCommands` read the event, with one copy in `<loader>/src/parseresults` and one in `<loader>/src/parsebox`.
-- **Forge's events and mod list.** Forge 47 (1.20.1) uses EventBus 6, and Forge for 26.x uses EventBus 7, which also changed how the mod list is read. `ForgeLoader` has a copy for each, in `forge/src/eventbus6` and `forge/src/eventbus7`.
+- **Forge's events and mod list.** Forge 36 (1.16.5) uses EventBus 4 and FML's server events, Forge 40 to 48 (1.18.2 to 1.20.2) use EventBus 6, and Forge for 26.x uses EventBus 7, which also changed how the mod list is read. `ForgeLoader` has a copy for each, in `forge/src/eventbus4`, `forge/src/eventbus6` and `forge/src/eventbus7`.
+- **Forge's chat event.** From 1.19 it gives the player's text as `getRawText`, and in 1.18.2 and 1.16.5 as `getMessage`. `ForgeChat` reads it, in `forge/src/rawtext` and `forge/src/message`.
+- **Fabric's events.** From 1.19, Fabric API has chat events and version 2 of its command event; 1.18.2 has neither, so its `FabricEvents` registers commands with version 1 and reads chat and `/say` through mixins. One copy is in `fabric/src/message`, the other in `fabric/src/mixin`.
 
-The Forge 26.x modules are built with ForgeGradle 7, and compile the shared code in `common` into the mod rather than depend on its project: Forge 26's test server would load it as a module of its own, splitting the mod's package in two.
+Forge 1.12.2 and 1.7.10 have neither Brigadier nor Mojang's names, so their mod and server classes are their own, in each module's `src`, in MCP's names. They share `TickScheduler`, in `forge/src/legacy`, which runs tasks on the server's tick, as these versions have nothing to hand tasks to.
+
+The Forge 26.x modules are built with ForgeGradle 7, and compile the shared code in `common` into the mod rather than depend on its project: Forge 26's test server would load it as a module of its own, splitting the mod's package in two. Forge 1.18.2 to 1.20.1 are built with ModDevGradle. Forge 1.20.2, 1.16.5, 1.12.2 and 1.7.10, which ModDevGradle does not build for, are built with [Unimined](https://github.com/unimined/unimined). The Forge 1.16.5, 1.12.2 and 1.7.10 modules compile `common` into the mod too, for Java 8.
 
 `test/real-servers` has scripts that set up servers the way a server owner would, and test the mod on them with a bot player; see its README.
 
-The Forge 1.20.1 module builds and runs on Java 17, and the Forge 26.x modules on Java 25, as Forge 26 does not run on later Javas yet. If the machine has no such Java, Gradle downloads one into its own folder the first time.
+The Forge modules for 1.18.2 to 1.20.2 build and run on Java 17, those for 1.16.5, 1.12.2 and 1.7.10 on Java 8, and the Forge 26.x modules on Java 25, as Forge 26 does not run on later Javas yet. If the machine has no such Java, Gradle downloads one into its own folder the first time.
 
 ## Building
 
@@ -299,7 +324,7 @@ Requires a JDK 25 or later.
 
 The plugin jars are written to `bukkit/build/libs`, `sponge/build/libs`, `bungeecord/build/libs` and `velocity/build/libs`. The universal jar, which contains all four, is written to `universal/build/libs`. Each mod is written to its module folder's `build/libs`, as in the table above; the first build downloads Minecraft, NeoForge, Forge and Fabric.
 
-Each module is compiled for the oldest Java its server runs on: the shared code and the BungeeCord module for Java 17, the Sponge module for Java 21, and the Bukkit and Velocity modules for Java 25. Each server loads only its own module's classes, so one jar can mix them.
+Each module is compiled for the oldest Java its server runs on: the Forge mods for 1.16.5 and older for Java 8, the shared code and the BungeeCord module for Java 17, the Sponge module for Java 21, and the Bukkit and Velocity modules for Java 25. Each server loads only its own module's classes, so one jar can mix them.
 
 ## Project Information
 

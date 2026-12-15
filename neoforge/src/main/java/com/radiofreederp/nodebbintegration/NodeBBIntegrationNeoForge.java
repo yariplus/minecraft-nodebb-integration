@@ -43,7 +43,7 @@ public class NodeBBIntegrationNeoForge implements NodeBBIntegrationPlugin {
 
     private final NeoForgeServer minecraftServer = new NeoForgeServer(this);
 
-    private final VanillaScheduler scheduler = new VanillaScheduler(LOGGER);
+    private final VanillaScheduler scheduler = new VanillaScheduler(LOGGER::error);
 
     public NodeBBIntegrationNeoForge() {
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
@@ -107,10 +107,10 @@ public class NodeBBIntegrationNeoForge implements NodeBBIntegrationPlugin {
             MinecraftServer server = NeoForgeServer.server();
             if (server == null) return;
 
-            Component text = Component.literal("[")
-                .append(Component.literal("WEB").withStyle(ChatFormatting.GOLD))
-                .append(Component.literal("] <" + name + "> " + message));
-            server.getPlayerList().broadcastSystemMessage(text, false);
+            Component text = Vanilla.literal("[")
+                .append(Vanilla.literal("WEB").withStyle(ChatFormatting.GOLD))
+                .append(Vanilla.literal("] <" + name + "> " + message));
+            Vanilla.broadcast(server, text);
         });
     }
 

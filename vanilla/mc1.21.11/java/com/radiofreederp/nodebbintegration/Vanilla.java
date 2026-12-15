@@ -4,15 +4,18 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.scores.DisplaySlot;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.PlayerScoreEntry;
@@ -83,7 +86,39 @@ final class Vanilla {
     }
 
     // Whether a chat message is of the given type, such as plain chat or /say.
-    static boolean isChatType(ChatType.Bound params, ResourceKey<ChatType> type, RegistryAccess registries) {
+    static boolean isChatType(ChatType.Bound params, ResourceKey<ChatType> type, MinecraftServer server) {
         return params.chatType().is(type);
+    }
+
+    // The text a player typed, from a chat message.
+    static String chatText(PlayerChatMessage message) {
+        return message.signedContent();
+    }
+
+    // The text of a /say, as the game shows it.
+    static String sayText(PlayerChatMessage message) {
+        return message.decoratedContent().getString();
+    }
+
+    static MutableComponent literal(String text) {
+        return Component.literal(text);
+    }
+
+    static void send(ServerPlayer player, Component text) {
+        player.sendSystemMessage(text);
+    }
+
+    static void send(CommandSourceStack source, Component text) {
+        source.sendSystemMessage(text);
+    }
+
+    // To every player and the console.
+    static void broadcast(MinecraftServer server, Component text) {
+        server.getPlayerList().broadcastSystemMessage(text, false);
+    }
+
+    // How long the player has played, in ticks.
+    static int playTicks(ServerPlayer player) {
+        return player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME));
     }
 }

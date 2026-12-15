@@ -1,5 +1,6 @@
 package com.radiofreederp.nodebbintegration;
 
+import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.event.CommandEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.ServerChatEvent;
@@ -9,6 +10,7 @@ import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.listener.Priority;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.forgespi.language.IModInfo;
+import net.minecraftforge.server.ServerLifecycleHooks;
 
 import java.util.List;
 import java.util.Optional;
@@ -24,8 +26,8 @@ final class ForgeLoader {
     }
 
     static void listen(NodeBBIntegrationForge mod) {
-        ServerStartedEvent.BUS.addListener(mod::onServerStarted);
-        ServerStoppingEvent.BUS.addListener(mod::onServerStopping);
+        ServerStartedEvent.BUS.addListener(event -> mod.onServerStarted(event.getServer()));
+        ServerStoppingEvent.BUS.addListener(event -> mod.onServerStopping());
         RegisterCommandsEvent.BUS.addListener(mod::onRegisterCommands);
         PlayerEvent.PlayerLoggedInEvent.BUS.addListener(mod::onPlayerJoin);
         PlayerEvent.PlayerLoggedOutEvent.BUS.addListener(mod::onPlayerLeave);
@@ -41,5 +43,9 @@ final class ForgeLoader {
 
     static Optional<String> modVersion(String id) {
         return ModList.getModContainerById(id).map(mod -> mod.getModInfo().getVersion().toString());
+    }
+
+    static MinecraftServer server() {
+        return ServerLifecycleHooks.getCurrentServer();
     }
 }
