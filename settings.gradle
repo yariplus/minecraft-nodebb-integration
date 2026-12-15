@@ -2,6 +2,8 @@ pluginManagement {
   repositories {
     // Fabric Loom is only published to Fabric's own repository.
     maven { url = 'https://maven.fabricmc.net/' }
+    // ForgeGradle, which builds the MinecraftForge 26.x modules, likewise.
+    maven { url = 'https://maven.minecraftforge.net/' }
     gradlePluginPortal()
   }
 }
@@ -27,7 +29,11 @@ include ':nodebb-integration-fabric-26.1'
 include ':nodebb-integration-fabric-1.21.1'
 include ':nodebb-integration-fabric-1.20.1'
 include ':nodebb-integration-neoforge-1.21.1'
+include ':nodebb-integration-neoforge-26.1'
+include ':nodebb-integration-neoforge-26.4'
 include ':nodebb-integration-forge'
+include ':nodebb-integration-forge-26.1'
+include ':nodebb-integration-forge-26.4'
 
 project(':nodebb-integration-common').projectDir = file('common')
 project(':nodebb-integration-bukkit').projectDir = file('bukkit')
@@ -42,4 +48,8 @@ project(':nodebb-integration-fabric-26.1').projectDir = file('fabric/mc26.1')
 project(':nodebb-integration-fabric-1.21.1').projectDir = file('fabric/mc1.21.1')
 project(':nodebb-integration-fabric-1.20.1').projectDir = file('fabric/mc1.20.1')
 project(':nodebb-integration-neoforge-1.21.1').projectDir = file('neoforge/mc1.21.1')
+project(':nodebb-integration-neoforge-26.1').projectDir = file('neoforge/mc26.1')
+project(':nodebb-integration-neoforge-26.4').projectDir = file('neoforge/mc26.4')
 project(':nodebb-integration-forge').projectDir = file('forge/mc1.20.1')
+project(':nodebb-integration-forge-26.1').projectDir = file('forge/mc26.1')
+project(':nodebb-integration-forge-26.4').projectDir = file('forge/mc26.4')

@@ -1,0 +1,100 @@
+plugins {
+  // ForgeGradle 7, which builds mods for MinecraftForge on Minecraft 1.21.6 and later.
+  id 'net.minecraftforge.gradle' version '7.0.17'
+  id 'com.gradleup.shadow'
+}
+
+description = 'Minecraft Mod NodeBB Integration for MinecraftForge (Minecraft 26.1 to 26.3)'
+
+evaluationDependsOn(':nodebb-integration-common')
+def commonProject = project(':nodebb-integration-common')
+
+// The same mod as the forge module, built for Forge 64, which runs Minecraft
+// 26.1.2 on Java 25. Forge 62 to 66 run the same jar, from Minecraft 26.1 to
+// 26.3: the mod compiles to the same classes against each of them.
+def forgeVersion = '26.1.2-64.1.7'
+
+minecraft {
+  runs {
+    register('server') {
+      workingDir = file('../../run/forge-26.1')
+      args '--nogui'
+    }
+  }
+}
+
+repositories {
+  minecraft.mavenizer(it)
+  maven fg.forgeMaven
+  maven fg.minecraftLibsMaven
+}
+
+// The shared Forge sources and resources in forge/src, with Forge's events as
+// EventBus 7 has them, Minecraft's command parsing up to 26.3, and the game's
+// code for Minecraft 26.1 to 26.3, which is the same as 1.21.11's.
+sourceSets {
+  main {
+    java.srcDirs = ['../src/main/java', '../src/eventbus7/java', '../src/parseresults/java', '../../vanilla/shared/java', '../../vanilla/mc1.21.11/java']
+    resources.srcDirs = ['../src/main/resources', '../../common/src/main/resources']
+
+    // Forge 26's test server loads every jar without a mods.toml as a
+    // module of its own, and the shared code's package would then be split
+    // across two. So the shared code is compiled into the mod instead of
+    // depending on its project, without the hook only proxies use.
+    java.srcDir '../../common/src/main/java'
+    java.srcDir commonProject.tasks.named('generateVersion')
+    java.exclude '**/RedisBungeeHook.java'
+  }
+}
+
+// The shared code's libraries are shaded into the mod. Forge and Minecraft
+// are on the classpath too, and must stay out of the jar.
+configurations {
+  shade
+  implementation.extendsFrom shade
+}
+
+dependencies {
+  implementation minecraft.dependency("net.minecraftforge:forge:${forgeVersion}")
+  commonProject.configurations.api.dependencies.each { shade it.copy() }
+}
+
+// Forge 26 and its test servers run on Java 25, and not yet on later Javas.
+java {
+  toolchain {
+    languageVersion = JavaLanguageVersion.of(25)
+  }
+}
+
+processResources {
+  def props = [version: project.version.toString(), loader: '[62,)', forge: '[62,67)', minecraft: '[26.1,26.4)']
+  inputs.properties(props)
+  filesMatching('META-INF/mods.toml') {
+    expand(props)
+  }
+}
+
+shadowJar {
+  archiveClassifier = ''
+  configurations = [project.configurations.shade]
+
+  manifest {
+    attributes 'Implementation-Title': project.description, 'Implementation-Version': project.version
+  }
+
+  // Keep our copies of these libraries away from the server's and other mods' copies.
+  relocate 'io.socket', 'com.radiofreederp.nodebbintegration.lib.socket'
+  relocate 'org.json', 'com.radiofreederp.nodebbintegration.lib.json'
+  relocate 'okhttp3', 'com.radiofreederp.nodebbintegration.lib.okhttp3'
+  relocate 'okio', 'com.radiofreederp.nodebbintegration.lib.okio'
+  relocate 'org.yaml.snakeyaml', 'com.radiofreederp.nodebbintegration.lib.snakeyaml'
+}
+
+// The shaded jar is the mod; the plain jar would be missing its libraries.
+jar {
+  enabled = false
+}
+
+assemble {
+  dependsOn shadowJar
+}

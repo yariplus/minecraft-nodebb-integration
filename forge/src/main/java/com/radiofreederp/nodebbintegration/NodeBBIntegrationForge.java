@@ -17,26 +17,23 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.CommandEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.ServerChatEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.loading.FMLPaths;
 import org.json.JSONObject;
 
-import java.util.Locale;
 import java.util.logging.Level;
 
 /**
  * NodeBB Integration as a MinecraftForge mod, for dedicated servers. Players
  * need nothing installed: the mod adds no blocks, items or other synced
  * content. The same mod as the NeoForge one, written for Forge's events.
+ * What differs between Forge versions is in ForgeLoader and ForgeCommands.
  */
 @Mod(NBBPlugin.ID)
 public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
@@ -51,14 +48,7 @@ public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
         // Forge loads a mod on clients too, where there is no server of ours to connect.
         if (!FMLEnvironment.dist.isDedicatedServer()) return;
 
-        MinecraftForge.EVENT_BUS.addListener(this::onServerStarted);
-        MinecraftForge.EVENT_BUS.addListener(this::onServerStopping);
-        MinecraftForge.EVENT_BUS.addListener(this::onRegisterCommands);
-        MinecraftForge.EVENT_BUS.addListener(this::onPlayerJoin);
-        MinecraftForge.EVENT_BUS.addListener(this::onPlayerLeave);
-        // Last, and not if cancelled, so that only chat and commands that go ahead are sent.
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, ServerChatEvent.class, this::onChat);
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, CommandEvent.class, this::onCommand);
+        ForgeLoader.listen(this);
     }
 
     @Override
@@ -124,7 +114,7 @@ public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
         // Votes are not tracked on Forge.
     }
 
-    private void onServerStarted(ServerStartedEvent event) {
+    void onServerStarted(ServerStartedEvent event) {
         NBBPlugin.instance = this;
         Logger.init(this);
 
@@ -140,13 +130,13 @@ public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
         PluginConfig.setDebug(false);
     }
 
-    private void onServerStopping(ServerStoppingEvent event) {
+    void onServerStopping(ServerStoppingEvent event) {
         SocketIOClient.close();
 
         scheduler.stop();
     }
 
-    private void onRegisterCommands(RegisterCommandsEvent event) {
+    void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("nodebb")
             .requires(Vanilla.admin())
             .executes(context -> nodebb(context, ""))
@@ -173,40 +163,20 @@ public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
         return 1;
     }
 
-    private void onPlayerJoin(PlayerEvent.PlayerLoggedInEvent event) {
+    void onPlayerJoin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             MinecraftServerEvents.onPlayerJoin(player, minecraftServer.getPlayerJSON(player));
         }
     }
 
-    private void onPlayerLeave(PlayerEvent.PlayerLoggedOutEvent event) {
+    void onPlayerLeave(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             MinecraftServerEvents.onPlayerQuit(player, minecraftServer.getPlayerJSON(player));
         }
     }
 
-    private void onChat(ServerChatEvent event) {
+    void onChat(ServerChatEvent event) {
         ServerPlayer player = event.getPlayer();
         MinecraftServerEvents.onPlayerChat(player.getUUID().toString(), player.getName().getString(), event.getRawText());
-    }
-
-    // /say is sent to the forum's chat. The event comes before the command
-    // runs, so only a /say that parsed and that the sender may run is sent.
-    private void onCommand(CommandEvent event) {
-        var parse = event.getParseResults();
-        if (!parse.getExceptions().isEmpty() || parse.getContext().getCommand() == null) return;
-
-        String input = parse.getReader().getString().trim();
-        if (input.startsWith("/")) input = input.substring(1);
-
-        String[] parts = input.split(" ", 2);
-        String label = parts[0].toLowerCase(Locale.ROOT);
-        if (!label.equals("say") && !label.equals("minecraft:say")) return;
-        if (parts.length < 2 || parts[1].trim().isEmpty()) return;
-
-        CommandSourceStack source = parse.getContext().getSource();
-        String name = source.getEntity() instanceof ServerPlayer player ? player.getName().getString() : "Server";
-
-        MinecraftServerEvents.onBroadcast(name, parts[1].trim());
     }
 }
