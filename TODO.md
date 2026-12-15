@@ -43,4 +43,3 @@ Beyond three or four Minecraft versions, a multi-version build tool such as Ston
 These are fixed in nodebb-plugin-minecraft-integration, not here:
 
 - Accepting a partial status, for the `backend` role above.
-- Adding up the player limits of proxies that share an API key, sending web chat and notifications to every proxy, and dropping a proxy that stops: nodebb-plugin-minecraft-integration#184 and #185, not yet merged.
