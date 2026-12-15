@@ -1,8 +1,8 @@
 package com.radiofreederp.nodebbintegration;
 
+import com.radiofreederp.nodebbintegration.bukkit.hooks.AfkHook;
 import com.radiofreederp.nodebbintegration.bukkit.hooks.PlaceholderHook;
 import com.radiofreederp.nodebbintegration.bukkit.hooks.VaultHook;
-import com.radiofreederp.nodebbintegration.utils.Afk;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import net.md_5.bungee.api.chat.ClickEvent;
 import net.md_5.bungee.api.chat.HoverEvent;
@@ -90,46 +90,6 @@ public class BukkitServer extends MinecraftServerCommon {
         return false;
     }
 
-    /**
-     * Essentials keeps its own AFK flag, set by /afk and by its auto-afk setting. Without it,
-     * Paper's idle time is used. Spigot has neither, so its players are never shown as away.
-     */
-    private static boolean afkLookedUp = false;
-    private static Method paperIdleDuration;
-    private static Plugin essentials;
-    private static Method essentialsGetUser;
-    private static Method essentialsIsAfk;
-    private static void lookupAfk() {
-        afkLookedUp = true;
-
-        try {
-            paperIdleDuration = Player.class.getMethod("getIdleDuration");
-        } catch (ReflectiveOperationException | RuntimeException ignored) {}
-
-        try {
-            Plugin plugin = Bukkit.getPluginManager().getPlugin("Essentials");
-            if (plugin == null) return;
-            essentialsGetUser = plugin.getClass().getMethod("getUser", Player.class);
-            essentialsIsAfk = essentialsGetUser.getReturnType().getMethod("isAfk");
-            essentials = plugin;
-        } catch (ReflectiveOperationException | RuntimeException ignored) {}
-    }
-    public static boolean isAfk(Player player) {
-        if (!afkLookedUp) lookupAfk();
-
-        try {
-            if (essentials != null && essentials.isEnabled()) {
-                Object user = essentialsGetUser.invoke(essentials, player);
-                if (user != null) return (Boolean) essentialsIsAfk.invoke(user);
-            }
-            if (paperIdleDuration != null) {
-                return Afk.isIdleTooLong(((java.time.Duration) paperIdleDuration.invoke(player)).toMillis());
-            }
-        } catch (ReflectiveOperationException | RuntimeException ignored) {}
-
-        return false;
-    }
-
     // Get TPS
     // Paper has Server#getTPS(). Spigot only keeps it in the internal server object.
     private static boolean tpsLookedUp = false;
@@ -195,7 +155,7 @@ public class BukkitServer extends MinecraftServerCommon {
             playerObj.put("name", player.getName());
             playerObj.put("displayName", player.getDisplayName());
             playerObj.put("id", player.getUniqueId().toString());
-            playerObj.put("afk", isAfk(player));
+            playerObj.put("afk", AfkHook.isAfk(player));
 
             if (VaultHook.hasChat()) {
                 playerObj.put("primaryGroup", VaultHook.getPrimaryGroup(player));
