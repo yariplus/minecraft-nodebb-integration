@@ -221,6 +221,7 @@ Shows the connection status and all settings.
 
 **/nodebb messages**
 Lists the messages players see, changed ones in yellow. `/nodebb messages [name]` shows one as written and as sent, with the placeholders it can use. `/nodebb messages [name] [text]` changes it: put `\n` between lines. `/nodebb messages [name] none` sends nothing in its place, `/nodebb messages [name] reset` returns it to its default, and `/nodebb messages reset` returns them all.
+
 **/nodebb syncgroups**
 Sends every permission group and its members to the forum, for its Server Groups page and for **Linked Groups**.
 
