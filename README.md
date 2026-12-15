@@ -170,7 +170,7 @@ Groups are read from LuckPerms when it is installed, on any platform, proxies an
 
 - **Vault:** PermissionsEx and GroupManager work both ways. PowerRanks lets Vault read its ranks but not change them, so its ranks only go from the server to the forum.
 - **Sponge without a permissions plugin:** the only groups are the operator levels, `op_0` to `op_4`. They go from the server to the forum, but the forum can't change them.
-- **Mod loaders and proxies without LuckPerms** have no groups to link. LuckPerms has no build for Forge 1.7.10 or 1.12.2, so those mods have no groups to link.
+- **Mod loaders and proxies without LuckPerms** have no groups to link. LuckPerms has no build for Forge 1.7.10, 1.12.2 or 1.16.5, so those mods have no groups to link.
 
 When the server can't make a change the forum asks for, it logs why and sends the player's groups back, so the forum's groups go back to match. This needs a forum with linked groups (nodebb-plugin-minecraft-integration#188). An older forum refuses them, and the server logs an `invalid-event` error each time it connects.
 
