@@ -34,7 +34,7 @@ legacyForge {
 
 sourceSets {
   main {
-    java.srcDirs = ['../src/main/java', '../../vanilla/shared/java', '../../vanilla/mc1.20.1/java']
+    java.srcDirs = ['../src/main/java', '../src/eventbus6/java', '../src/parseresults/java', '../../vanilla/shared/java', '../../vanilla/mc1.20.1/java']
     resources.srcDirs = ['../src/main/resources']
   }
 }
@@ -67,7 +67,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 processResources {
-  def props = [version: project.version.toString(), forge: '[47,)', minecraft: '[1.20.1,1.20.2)']
+  def props = [version: project.version.toString(), loader: '[47,)', forge: '[47,)', minecraft: '[1.20.1,1.20.2)']
   inputs.properties(props)
   filesMatching('META-INF/mods.toml') {
     expand(props)

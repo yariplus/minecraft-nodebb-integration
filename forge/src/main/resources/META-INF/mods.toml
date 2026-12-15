@@ -1,5 +1,5 @@
 modLoader = "javafml"
-loaderVersion = "[47,)"
+loaderVersion = "${loader}"
 license = "CC0-1.0"
 issueTrackerURL = "https://github.com/yariplus/minecraft-nodebb-integration/issues"
 

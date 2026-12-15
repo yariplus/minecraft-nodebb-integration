@@ -1,6 +1,5 @@
 package com.radiofreederp.nodebbintegration;
 
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.forgespi.language.IModInfo;
 import net.minecraftforge.server.ServerLifecycleHooks;
 import net.minecraft.server.MinecraftServer;
@@ -29,7 +28,7 @@ public class ForgeServer extends VanillaServer {
     public List<JSONObject> getModList() {
         List<JSONObject> mods = new ArrayList<>();
 
-        for (IModInfo mod : ModList.get().getMods()) {
+        for (IModInfo mod : ForgeLoader.mods()) {
             JSONObject modObj = new JSONObject();
 
             try {
@@ -45,7 +44,7 @@ public class ForgeServer extends VanillaServer {
     }
 
     private static String modVersion(String id) {
-        return ModList.get().getModContainerById(id).map(mod -> mod.getModInfo().getVersion().toString()).orElse("");
+        return ForgeLoader.modVersion(id).orElse("");
     }
 
     @Override

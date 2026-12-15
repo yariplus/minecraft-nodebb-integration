@@ -33,7 +33,7 @@ neoForge {
 // Minecraft 1.21.1 from vanilla/mc1.21.1.
 sourceSets {
   main {
-    java.srcDirs = ['../src/main/java', '../../vanilla/shared/java', '../../vanilla/mc1.21.1/java']
+    java.srcDirs = ['../src/main/java', '../src/parseresults/java', '../../vanilla/shared/java', '../../vanilla/mc1.21.1/java']
     resources.srcDirs = ['../src/main/resources']
   }
 }

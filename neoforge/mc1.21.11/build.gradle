@@ -34,7 +34,7 @@ neoForge {
 // neoforge/mc1.21.1 module builds the same sources in neoforge/src for 1.21.1.
 sourceSets {
   main {
-    java.srcDirs = ['../src/main/java', '../../vanilla/shared/java', '../../vanilla/mc1.21.11/java']
+    java.srcDirs = ['../src/main/java', '../src/parseresults/java', '../../vanilla/shared/java', '../../vanilla/mc1.21.11/java']
     resources.srcDirs = ['../src/main/resources']
   }
 }

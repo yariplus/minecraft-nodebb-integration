@@ -10,3 +10,6 @@ s.on('data', d => {
   console.log(d.slice(12, d.length - 2).toString('utf8')); s.end()
 })
 s.on('error', e => { console.log('rcon error', e.message); process.exit(1) })
+// Forge 26 sends no reply at all to a command with no output, such as say,
+// where Minecraft sends an empty one. So no reply in time is an empty one.
+setTimeout(() => { if (authed) process.exit(0); console.log('rcon timed out'); process.exit(1) }, 5000).unref()

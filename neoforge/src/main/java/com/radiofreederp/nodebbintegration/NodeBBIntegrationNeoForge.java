@@ -30,7 +30,6 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import org.json.JSONObject;
 
-import java.util.Locale;
 import java.util.logging.Level;
 
 /**
@@ -189,20 +188,6 @@ public class NodeBBIntegrationNeoForge implements NodeBBIntegrationPlugin {
     // /say is sent to the forum's chat. The event comes before the command
     // runs, so only a /say that parsed and that the sender may run is sent.
     private void onCommand(CommandEvent event) {
-        var parse = event.getParseResults();
-        if (!parse.getExceptions().isEmpty() || parse.getContext().getCommand() == null) return;
-
-        String input = parse.getReader().getString().trim();
-        if (input.startsWith("/")) input = input.substring(1);
-
-        String[] parts = input.split(" ", 2);
-        String label = parts[0].toLowerCase(Locale.ROOT);
-        if (!label.equals("say") && !label.equals("minecraft:say")) return;
-        if (parts.length < 2 || parts[1].trim().isEmpty()) return;
-
-        CommandSourceStack source = parse.getContext().getSource();
-        String name = source.getEntity() instanceof ServerPlayer player ? player.getName().getString() : "Server";
-
-        MinecraftServerEvents.onBroadcast(name, parts[1].trim());
+        NeoForgeCommands.onCommand(event);
     }
 }

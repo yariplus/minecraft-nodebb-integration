@@ -1,0 +1,88 @@
+plugins {
+  id 'net.neoforged.moddev' version '2.0.150'
+  id 'com.gradleup.shadow'
+}
+
+description = 'Minecraft Mod NodeBB Integration for NeoForge (Minecraft 26.1 to 26.3)'
+
+evaluationDependsOn(':nodebb-integration-common')
+def commonProject = project(':nodebb-integration-common')
+
+// The same mod as the neoforge module, built for NeoForge 26.1, which runs
+// Minecraft 26.1 on Java 25. NeoForge 26.2 and 26.3 run the same jar: the
+// mod compiles to the same classes against each of them.
+neoForge {
+  version = '26.1.2.130'
+
+  mods {
+    nodebbintegration {
+      sourceSet sourceSets.main
+      // In a test server the shared code is not shaded in, so it is loaded as part of the mod.
+      sourceSet commonProject.sourceSets.main
+    }
+  }
+
+  runs {
+    server {
+      server()
+      gameDirectory = file('../../run/neoforge-26.1')
+    }
+  }
+}
+
+// The shared NeoForge sources and resources in neoforge/src, with the game's code for
+// Minecraft 26.1 to 26.3, which is the same as 1.21.11's, from vanilla/mc1.21.11.
+sourceSets {
+  main {
+    java.srcDirs = ['../src/main/java', '../src/parseresults/java', '../../vanilla/shared/java', '../../vanilla/mc1.21.11/java']
+    resources.srcDirs = ['../src/main/resources']
+  }
+}
+
+// The shared code and its libraries are shaded into the mod. NeoForge and
+// Minecraft are on the classpath too, and must stay out of the jar.
+configurations {
+  shade
+  implementation.extendsFrom shade
+}
+
+dependencies {
+  shade project(':nodebb-integration-common')
+}
+
+tasks.withType(JavaCompile).configureEach {
+  options.release = 25
+}
+
+processResources {
+  def props = [version: project.version.toString(), neoforge: '[26.1,26.4)', minecraft: '[26.1,26.4)']
+  inputs.properties(props)
+  filesMatching('META-INF/neoforge.mods.toml') {
+    expand(props)
+  }
+}
+
+shadowJar {
+  archiveClassifier = ''
+  configurations = [project.configurations.shade]
+
+  manifest {
+    attributes 'Implementation-Title': project.description, 'Implementation-Version': project.version
+  }
+
+  // Keep our copies of these libraries away from the server's and other mods' copies.
+  relocate 'io.socket', 'com.radiofreederp.nodebbintegration.lib.socket'
+  relocate 'org.json', 'com.radiofreederp.nodebbintegration.lib.json'
+  relocate 'okhttp3', 'com.radiofreederp.nodebbintegration.lib.okhttp3'
+  relocate 'okio', 'com.radiofreederp.nodebbintegration.lib.okio'
+  relocate 'org.yaml.snakeyaml', 'com.radiofreederp.nodebbintegration.lib.snakeyaml'
+}
+
+// The shaded jar is the mod; the plain jar would be missing its libraries.
+jar {
+  enabled = false
+}
+
+assemble {
+  dependsOn shadowJar
+}
