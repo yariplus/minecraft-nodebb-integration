@@ -34,6 +34,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -60,6 +62,14 @@ public final class SocketIOClient {
 
     // The ping is sent every second, so only report a rejected API key once per connection.
     private volatile boolean warnedKey = false;
+
+    // Events this forum doesn't know, as an older forum plugin answers.
+    // Not sent again until the next connect, in case the forum was updated.
+    private final Set<String> refused = ConcurrentHashMap.newKeySet();
+    // Said once while the server runs, not at every connect.
+    private final Set<String> reportedRefusals = ConcurrentHashMap.newKeySet();
+    // Events this forum answered without an error since the last connect.
+    private final Set<String> accepted = ConcurrentHashMap.newKeySet();
 
     // Last time the forum rejected our session, to avoid reconnecting in a loop.
     private volatile long lastSessionReset = 0;
@@ -113,6 +123,23 @@ public final class SocketIOClient {
     /**
      * Gets the result of a NodeBB socket callback, or null if there was none.
      */
+    public static boolean refused(String event) {
+        return instance != null && instance.refused.contains(event);
+    }
+
+    // NodeBB's answer to an event no plugin registered.
+    private static boolean isUnknownEvent(String error) {
+        return error.startsWith("[[error:invalid-event");
+    }
+
+    private static String refusalMessage(String event) {
+        if (ESocketEvent.BACKEND_STATUS.equals(event)) {
+            return "This forum does not accept a backend server's status, so only chat is sent from this server."
+                + " Update the forum's Minecraft Integration plugin to show its TPS, world and scoreboards.";
+        }
+        return "This forum does not know the request " + event + ". Updating the forum's Minecraft Integration plugin may fix this.";
+    }
+
     public static Object getResult(Object... args) {
         if (args == null || args.length < 2 || JSONObject.NULL.equals(args[1])) return null;
         return args[1];
@@ -135,7 +162,11 @@ public final class SocketIOClient {
             String error = getError(args);
 
             if (error == null) {
+                instance.accepted.add(event);
                 Logger.log(name + " callback received without error.");
+            } else if (isUnknownEvent(error)) {
+                instance.refused.add(event);
+                if (instance.reportedRefusals.add(event)) Logger.notice(refusalMessage(event));
             } else if (error.equals("Invalid API key.") || error.equals("No API key.")) {
                 if (!instance.warnedKey) {
                     instance.warnedKey = true;
@@ -187,6 +218,8 @@ public final class SocketIOClient {
     private void setupSocket(final Socket socket) {
         socket.on(Socket.EVENT_CONNECT, args -> {
             warnedKey = false;
+            refused.clear();
+            accepted.clear();
             retryAt = 0;
             retryDelay = FIRST_RETRY_DELAY;
             Logger.notice("Connected to the forum.");
@@ -309,7 +342,10 @@ public final class SocketIOClient {
 
         List<JSONObject> quits = MinecraftServerEvents.takeJoinedPlayers();
         if (!PluginConfig.instance.getRole().sendsJoinQuit()) quits.clear();
-        boolean stop = PluginConfig.instance.getRole().sendsStatus();
+        // A backend only once the forum took its status: an older forum would
+        // take its stop for a proxy's, and recount the players without it.
+        boolean stop = PluginConfig.instance.getRole().sendsStatus()
+            || (PluginConfig.instance.getRole().sendsBackendStatus() && accepted.contains(ESocketEvent.BACKEND_STATUS));
         if (quits.isEmpty() && !stop) return;
 
         CountDownLatch answered = new CountDownLatch(quits.size() + (stop ? 1 : 0));

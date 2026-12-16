@@ -40,7 +40,7 @@ Last updated 2026-12-15, at version 0.9.0-alpha.1.
 
 - **Events sent while disconnected are dropped.** Joins, quits and chat are not queued for when the forum comes back. The plugin retries after 5, 10, 20 and 40 seconds, then every minute.
 - **Proxies report no prefixes.** Velocity and BungeeCord send no prefix with a player's join. Linked groups work there through LuckPerms.
-- **`backend` role sends chat only.** A server that shares an API key with a proxy cannot report its TPS, world or scoreboards. Fixing this needs the forum plugin to accept a partial status. Until then, give each instance its own API key.
+- **A backend's status needs a newer forum.** A server in `backend` role sends its TPS, world, scoreboards, placeholders and plugins in a `backendStatus` event, which only a forum with nodebb-plugin-minecraft-integration#186 accepts. With an older forum it sends chat only, as before.
 - **Folia is not supported.** The Bukkit plugin uses the Bukkit scheduler.
 
 ## Other platforms
@@ -57,4 +57,4 @@ New plugin platforms should be added to the universal jar's `platforms` list. Mo
 
 These are fixed in nodebb-plugin-minecraft-integration, not here:
 
-- Accepting a partial status, for the `backend` role above.
+- Accepting a backend's partial status, the `backendStatus` event (nodebb-plugin-minecraft-integration#186), and showing it beside the proxy's server list.
