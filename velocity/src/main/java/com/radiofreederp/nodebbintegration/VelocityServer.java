@@ -1,5 +1,6 @@
 package com.radiofreederp.nodebbintegration;
 
+import com.radiofreederp.nodebbintegration.ranks.PlayerRanks;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.plugin.PluginContainer;
@@ -23,8 +24,9 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * A proxy has no worlds, tick rate, scoreboards or permission groups of its
- * own, so those parts of the status are left out.
+ * A proxy has no worlds, tick rate or scoreboards of its own, so those parts
+ * of the status are left out. Prefixes and groups come from LuckPerms, if
+ * it is installed.
  */
 public class VelocityServer extends MinecraftServerCommon {
     public static final String ADMIN_PERMISSION = "nodebb.admin";
@@ -104,7 +106,15 @@ public class VelocityServer extends MinecraftServerCommon {
         // Which server behind the proxy the player is on, once they are on one.
         player.getCurrentServer().ifPresent(server -> playerObj.put("server", server.getServerInfo().getName()));
 
+        // With LuckPerms, as Bukkit sends them through Vault.
+        PlayerRanks.addTo(playerObj, player.getUniqueId());
+
         return playerObj;
+    }
+
+    @Override
+    public String getPlayerPrefix(Object player) {
+        return PlayerRanks.getPrefix(((Player) player).getUniqueId());
     }
 
     @Override

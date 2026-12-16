@@ -13,7 +13,7 @@ This Bukkit plugin is a companion app for [Minecraft Integration](https://commun
   - A Fabric or Quilt server with Fabric Loader 0.15 or later (or Quilt Loader) and Fabric API (or Quilted Fabric API), for Minecraft 26.1 to 26.4 (running Java 25 or later), 1.20.5 to 1.21.11 (running Java 21 or later), or 1.18.2 to 1.20.4 (running Java 17 or later).
   - A MinecraftForge server for Minecraft 26.1 to 26.4 (Forge 62 to 67), running Java 25; for 1.20.2, 1.20.1, 1.19.4, 1.19.2 or 1.18.2 (Forge 48, 47, 45, 43 or 40), running Java 17 or later; or for 1.16.5, 1.12.2 or 1.7.10 (Forge 36, 14 or 10), running Java 8.
 - A NodeBB forum v4.0.0 or later with [nodebb-plugin-minecraft-integration](https://github.com/yariplus/nodebb-plugin-minecraft-integration) 0.9.0 or later.
-- Optional: [Vault](https://github.com/MilkBowl/Vault) and a permissions plugin, to send player prefixes and groups to the forum. On Sponge, a permissions plugin such as LuckPerms is enough.
+- Optional: [Vault](https://github.com/MilkBowl/Vault) and a permissions plugin, to send player prefixes and groups to the forum. On Sponge, a permissions plugin such as LuckPerms is enough. On Velocity and BungeeCord, [LuckPerms](https://luckperms.net/).
 - Optional, for **Linked Groups** (see below): [LuckPerms](https://luckperms.net/) on any platform, proxies and mods included, or Vault and a permissions plugin on Bukkit, or any permissions plugin on Sponge.
 - Optional, on a network of several BungeeCord, Velocity or PaperProxy proxies: [ValioBungee](https://github.com/ProxioDev/ValioBungee) (formerly RedisBungee). See **More than one proxy** below.
 - Optional, for more placeholders than the built-in ones (see **Placeholders** below): [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) on Bukkit servers, or [MiniPlaceholders](https://github.com/MiniPlaceholders/MiniPlaceholders) on Velocity. Sponge's own placeholders need nothing extra.
@@ -66,7 +66,9 @@ Place the Sponge jar, or the universal jar, in the server's `mods` folder. Spong
 
 ### On a Velocity or BungeeCord proxy
 
-Place the Velocity or BungeeCord jar, or the universal jar, in the proxy's plugins folder. On [PaperProxy](https://codeberg.org/LucasTHCR/PaperProxy), a Velocity fork, use the Velocity jar. A proxy reports the players on the whole network, the MOTD, the icon and its plugins. It has no worlds, tick rate, scoreboards, playtime, prefixes or AFK players to report.
+Place the Velocity or BungeeCord jar, or the universal jar, in the proxy's plugins folder. On [PaperProxy](https://codeberg.org/LucasTHCR/PaperProxy), a Velocity fork, use the Velocity jar. A proxy reports the players on the whole network, the MOTD, the icon and its plugins. It has no worlds, tick rate, scoreboards, playtime or AFK players to report.
+
+With [LuckPerms](https://luckperms.net/) installed on the proxy, each player's prefix, suffix, primary group and groups are sent to the forum, as Bukkit sends them through Vault: on the player list, on joins, and the prefix with `/link`. Without LuckPerms, none are sent. They come from the proxy's own LuckPerms, in the player's contexts there: `server` is the proxy's name in LuckPerms' config (`server:` in its `config.yml`), and `world` is the backend server the player is on. A prefix set only for a backend's own `server` context won't show. Set prefixes on the proxy, globally or for `world=<backend>`, or have the proxy share LuckPerms' database with the backends and set them globally there.
 
 The proxy takes over the `/link` command for every server behind it.
 
