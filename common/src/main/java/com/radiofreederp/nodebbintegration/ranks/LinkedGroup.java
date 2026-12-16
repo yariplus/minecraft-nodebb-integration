@@ -10,7 +10,7 @@ import java.util.Map;
  * step with the forum group of the same name, and how.
  *
  * An entry is either a plain name, for a group that counts only when the
- * player is in it directly and goes both ways:
+ * player is in it directly and goes from the server to the forum only:
  *
  * <pre>
  * Linked Groups:
@@ -23,19 +23,24 @@ import java.util.Map;
  * Linked Groups:
  * - name: vip
  *   inherited: true
- *   direction: to-forum
+ *   direction: both
  * - staff: {direction: to-server}
  * </pre>
  */
 public final class LinkedGroup {
 
-    /** Which way changes to a linked group go. */
+    /**
+     * Which way changes to a linked group go. Both {@link #BOTH} and
+     * {@link #TO_SERVER} turn on back sync: players the forum has in the
+     * group are put in it on the server, including those who were in the
+     * forum group before they linked or before the group was linked.
+     */
     public enum Direction {
-        /** Server changes reach the forum, and forum changes are made on the server. */
+        /** Server changes reach the forum, and forum changes are made on the server (back sync). */
         BOTH("both"),
-        /** Only server changes reach the forum. The forum can't change the group on the server. */
+        /** The default: only server changes reach the forum, which mirrors the server. Forum changes are refused. */
         TO_FORUM("to-forum"),
-        /** Only forum changes are made on the server. The forum's group stays as the forum has it. */
+        /** Only forum changes are made on the server (back sync). The forum's group stays as the forum has it. */
         TO_SERVER("to-server");
 
         private final String key;
@@ -78,7 +83,7 @@ public final class LinkedGroup {
     public boolean toServer() { return direction != Direction.TO_FORUM; }
 
     /** Whether this has any option set, so it can't be written as a plain name. */
-    public boolean hasOptions() { return inherited || direction != Direction.BOTH; }
+    public boolean hasOptions() { return inherited || direction != Direction.TO_FORUM; }
 
     @Override
     public String toString() {
@@ -124,7 +129,7 @@ public final class LinkedGroup {
                 return null;
             }
             String name = String.valueOf(entry).trim();
-            return name.isEmpty() ? null : new LinkedGroup(name, false, Direction.BOTH);
+            return name.isEmpty() ? null : new LinkedGroup(name, false, Direction.TO_FORUM);
         }
 
         Map<?, ?> map = (Map<?, ?>) entry;
@@ -159,7 +164,7 @@ public final class LinkedGroup {
             }
         }
 
-        Direction direction = Direction.BOTH;
+        Direction direction = Direction.TO_FORUM;
         Object directionValue = options.get("direction");
         if (directionValue != null) {
             Direction found = Direction.fromKey(String.valueOf(directionValue));

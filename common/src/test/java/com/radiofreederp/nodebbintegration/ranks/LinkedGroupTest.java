@@ -33,14 +33,16 @@ class LinkedGroupTest {
     }
 
     @Test
-    void plainNamesWorkAsBefore() {
+    void plainNamesOnlyGoToTheForum() {
         List<LinkedGroup> groups = parse("- vip\n- builder\n");
 
         assertEquals(2, groups.size());
-        assertGroup(groups.get(0), "vip", false, LinkedGroup.Direction.BOTH);
-        assertGroup(groups.get(1), "builder", false, LinkedGroup.Direction.BOTH);
+        assertGroup(groups.get(0), "vip", false, LinkedGroup.Direction.TO_FORUM);
+        assertGroup(groups.get(1), "builder", false, LinkedGroup.Direction.TO_FORUM);
         assertTrue(groups.get(0).toForum());
-        assertTrue(groups.get(0).toServer());
+        // No back sync unless asked for.
+        assertFalse(groups.get(0).toServer());
+        assertFalse(groups.get(0).hasOptions());
         assertTrue(problems.isEmpty(), problems.toString());
     }
 
@@ -57,16 +59,25 @@ class LinkedGroupTest {
         assertGroup(groups.get(1), "staff", false, LinkedGroup.Direction.TO_SERVER);
         assertFalse(groups.get(1).toForum());
         assertTrue(groups.get(1).toServer());
-        assertGroup(groups.get(2), "builder", false, LinkedGroup.Direction.BOTH);
+        assertGroup(groups.get(2), "builder", false, LinkedGroup.Direction.TO_FORUM);
         assertTrue(problems.isEmpty(), problems.toString());
+    }
+
+    @Test
+    void bothTurnsOnBackSync() {
+        LinkedGroup group = parse("- {name: vip, direction: both}\n").get(0);
+
+        assertTrue(group.toForum());
+        assertTrue(group.toServer());
+        assertTrue(group.hasOptions());
     }
 
     @Test
     void theNameAsTheKey() {
         List<LinkedGroup> groups = parse("- vip: {inherited: true}\n- builder:\n- admin:\n    direction: both\n");
 
-        assertGroup(groups.get(0), "vip", true, LinkedGroup.Direction.BOTH);
-        assertGroup(groups.get(1), "builder", false, LinkedGroup.Direction.BOTH);
+        assertGroup(groups.get(0), "vip", true, LinkedGroup.Direction.TO_FORUM);
+        assertGroup(groups.get(1), "builder", false, LinkedGroup.Direction.TO_FORUM);
         assertGroup(groups.get(2), "admin", false, LinkedGroup.Direction.BOTH);
         assertTrue(problems.isEmpty(), problems.toString());
     }
@@ -115,7 +126,7 @@ class LinkedGroupTest {
     void unknownOptionsAreReported() {
         List<LinkedGroup> groups = parse("- {name: vip, inherit: true}\n");
 
-        assertGroup(groups.get(0), "vip", false, LinkedGroup.Direction.BOTH);
+        assertGroup(groups.get(0), "vip", false, LinkedGroup.Direction.TO_FORUM);
         assertEquals(1, problems.size());
         assertTrue(problems.get(0).contains("inherit"));
     }
@@ -154,7 +165,7 @@ class LinkedGroupTest {
         List<LinkedGroup> groups = config.getLinkedGroups();
 
         assertEquals(2, groups.size());
-        assertGroup(groups.get(0), "builder", false, LinkedGroup.Direction.BOTH);
+        assertGroup(groups.get(0), "builder", false, LinkedGroup.Direction.TO_FORUM);
         assertGroup(groups.get(1), "vip", true, LinkedGroup.Direction.TO_FORUM);
         assertEquals(dir.toFile().getAbsoluteFile(), config.getDataFolder());
 

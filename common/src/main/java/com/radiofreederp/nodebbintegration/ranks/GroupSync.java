@@ -35,9 +35,16 @@ import java.util.concurrent.ConcurrentHashMap;
  *       takes them out, when a forum admin changes a linked user's groups.</li>
  * </ul>
  *
- * Each linked group may also count the groups a player inherits, and may go
- * one way only (see {@link LinkedGroup}). A change the server won't make
- * sends the player's groups back, so the forum's go back to match.
+ * Each linked group may also count the groups a player inherits, and says
+ * which way changes go (see {@link LinkedGroup}). By default the forum only
+ * mirrors the server. A change the server won't make sends the player's
+ * groups back, so the forum's go back to match.
+ *
+ * For groups that take changes from the forum ("back sync"), the server
+ * also asks the forum who is in its group ({@code forumRankMembers}) when it
+ * connects, when a player joins, and on "/nodebb syncgroups", and puts those
+ * players in the group here. The forum offers a newly linked player the
+ * groups their user is already in with {@code eventSetRank}.
  *
  * Nothing happens while the list is empty, as it is at first.
  */
@@ -231,8 +238,109 @@ public final class GroupSync {
 
             JSONObject data = new JSONObject();
             data.put("ranks", list);
-            SocketIOClient.emit(ESocketEvent.LINKED_RANKS, data, null);
+            // Once the forum knows the ranks, catch up on its members.
+            SocketIOClient.emit(ESocketEvent.LINKED_RANKS, data, args -> backSync(ranks, null, added -> {
+                if (!listening) for (Map.Entry<UUID, String> player : added.entrySet()) sendPlayerRanks(player.getKey(), player.getValue());
+            }));
         });
+    }
+
+    /**
+     * Back sync: asks the forum which linked players are in the forum groups
+     * of linked groups that take changes from the forum, and puts them in
+     * those groups here. Only {@code only}, or every linked player if null.
+     * Then calls {@code after} with the players it added to a group, off the
+     * socket's thread. Nothing is asked when no group takes forum changes.
+     */
+    private static void backSync(RankProvider ranks, UUID only, java.util.function.Consumer<Map<UUID, String>> after) {
+        boolean any = false;
+        for (LinkedGroup group : configured()) any |= group.toServer();
+
+        if (!any || SocketIOClient.disconnected()) {
+            run(ranks, () -> after.accept(new HashMap<>()));
+            return;
+        }
+
+        JSONObject data = new JSONObject();
+        if (only != null) data.put("id", only.toString());
+
+        SocketIOClient.emit(ESocketEvent.FORUM_RANK_MEMBERS, data, args -> {
+            String error = SocketIOClient.getError(args);
+            Object result = SocketIOClient.getResult(args);
+
+            run(ranks, () -> {
+                Map<UUID, String> added = new LinkedHashMap<>();
+                try {
+                    if (error != null || !(result instanceof JSONObject)) {
+                        if (warned.add("back-sync")) Logger.notice("The forum can't say who is in its linked groups, so players it already has in them are not added here. It needs nodebb-plugin-minecraft-integration#190.");
+                    } else {
+                        added = applyBackSync(ranks, (JSONObject) result, only);
+                    }
+                } finally {
+                    after.accept(added);
+                }
+            });
+        });
+    }
+
+    // {ranks: [{name, members: [{id, name}]}]}, from forumRankMembers.
+    private static Map<UUID, String> applyBackSync(RankProvider ranks, JSONObject result, UUID only) {
+        List<LinkedGroup> linked = linkedGroups(ranks);
+        Map<UUID, Membership> looked = new HashMap<>();
+        Map<UUID, String> added = new LinkedHashMap<>();
+        JSONArray list = result.optJSONArray("ranks");
+        if (list == null) return added;
+
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject rank = list.optJSONObject(i);
+            LinkedGroup group = rank == null ? null : findLinked(linked, rank.optString("name", ""));
+            if (group == null || !group.toServer()) continue;
+
+            java.util.Set<UUID> onForum = new java.util.HashSet<>();
+            JSONArray members = rank.optJSONArray("members");
+            for (int j = 0; members != null && j < members.length(); j++) {
+                JSONObject member = members.optJSONObject(j);
+                UUID id = member == null ? null : parseUUID(member.optString("id", ""));
+                String name = member == null ? "" : member.optString("name", "");
+                if (id == null || name.isEmpty() || (only != null && !only.equals(id))) continue;
+                onForum.add(id);
+
+                if (!group.toForum()) forumGroups().set(id, name, group.name, true);
+
+                Membership membership = looked.get(id);
+                if (membership == null) {
+                    membership = membership(ranks, linked, id, name);
+                    looked.put(id, membership);
+                }
+                if (membership.in(group)) continue;
+
+                boolean changed;
+                try {
+                    changed = ranks.setPlayerGroup(id, name, group.name, true);
+                } catch (RuntimeException e) {
+                    changed = false;
+                    if (PluginConfig.getDebug()) e.printStackTrace();
+                }
+
+                if (changed) {
+                    Logger.notice("Added " + name + " to group " + group.name + ", as they are in it on the forum.");
+                    looked.remove(id);
+                } else {
+                    Logger.error("Could not add " + name + " to group " + group.name + ", as on the forum. " + ranks.getName() + " refused.");
+                    // The forum's group goes back to what the player is in.
+                    if (!group.toForum()) forumGroups().set(id, name, group.name, false);
+                }
+                added.put(id, name);
+            }
+
+            // Asked about one player: the forum's answer is all it has for them.
+            if (only != null && !group.toForum() && !onForum.contains(only)) {
+                Boolean kept = forumGroups().get(only, group.name);
+                if (kept == null || kept) forumGroups().set(only, null, group.name, false);
+            }
+        }
+
+        return added;
     }
 
     // Where the permissions plugin can tell (LuckPerms), send a player's
@@ -258,7 +366,13 @@ public final class GroupSync {
         if (configured().isEmpty()) return;
 
         UUID uuid = parseUUID(id);
-        if (uuid != null && name != null) sendPlayerRanks(uuid, name);
+        if (uuid == null || name == null) return;
+
+        RankProvider ranks = getProvider();
+        if (ranks == null || SocketIOClient.disconnected()) return;
+
+        // The forum's groups first, where they count here, then the player's.
+        backSync(ranks, uuid, added -> sendPlayerRanks(uuid, name));
     }
 
     private static void sendPlayerRanks(UUID id, String name) {
@@ -468,7 +582,8 @@ public final class GroupSync {
             task.accept(new JSONObject());
             return;
         }
-        run(ranks, () -> task.accept(getGroupsWithMembers(ranks)));
+        // The forum's members first, where they count here.
+        backSync(ranks, null, added -> task.accept(getGroupsWithMembers(ranks)));
     }
 
     // The forum may send ids with or without dashes.
