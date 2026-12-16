@@ -325,12 +325,20 @@ public final class GroupSync {
                 if (changed) {
                     Logger.notice("Added " + name + " to group " + group.name + ", as they are in it on the forum.");
                     looked.remove(id);
+                    added.put(id, name);
+                } else if (only == null) {
+                    // Catching up every player, such as when the server
+                    // connects. Some permissions plugins can't change players
+                    // they haven't seen yet (GroupManager): sending their
+                    // groups back would take the user out of the forum's
+                    // group, the very thing to copy. Tried again when they join.
+                    Logger.log("Could not add " + name + " to group " + group.name + ", as on the forum, yet. " + ranks.getName() + " refused. Trying again when they join.");
                 } else {
                     Logger.error("Could not add " + name + " to group " + group.name + ", as on the forum. " + ranks.getName() + " refused.");
                     // The forum's group goes back to what the player is in.
                     if (!group.toForum()) forumGroups().set(id, name, group.name, false);
+                    added.put(id, name);
                 }
-                added.put(id, name);
             }
 
             // Asked about one player: the forum's answer is all it has for them.
