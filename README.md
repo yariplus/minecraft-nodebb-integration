@@ -33,8 +33,8 @@ Each cell reads `all / top 500`:
 | Minecraft | Fabric | Quilt | NeoForge | MinecraftForge |
 |---|---|---|---|---|
 | 26.4 | ✅ 141 / 4 | — | ✅ 10 / 2 † | ✅ 2 / 1 |
-| 26.3 | ✅ 1,182 / 22 | ✅ 11 / 1 | ✅ 35 / 1 | ✅ 8 / 0 [👤](https://github.com/yariplus/minecraft-nodebb-integration/issues/71) |
-| 26.2 | ✅ 1,716 / 15 | ✅ 16 / 1 [👤](https://github.com/yariplus/minecraft-nodebb-integration/issues/72) | ✅ 65 / 1 [👤](https://github.com/yariplus/minecraft-nodebb-integration/issues/72) | ✅ 5 / 0 [👤](https://github.com/yariplus/minecraft-nodebb-integration/issues/72) |
+| 26.3 | ✅ 1,182 / 22 | ✅ 11 / 1 | ✅ 35 / 1 | ✅ 8 / 0 |
+| 26.2 | ✅ 1,716 / 15 | ✅ 16 / 1 | ✅ 65 / 1 | ✅ 5 / 0 |
 | 26.1 | ✅ 484 / 4 | ✅ 6 / 0 | ✅ 17 / 1 | ✅ 2 / 0 |
 | 1.21.11 | ✅ 2,979 / 18 | ✅ 37 / 0 | ✅ 86 / 0 | ❌ 19 / 0 |
 | 1.21.10 | ✅ 1,591 / 3 | ✅ 20 / 0 | ❌ 48 / 0 | ❌ 10 / 0 |
