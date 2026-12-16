@@ -371,7 +371,7 @@ Each module is compiled for the oldest Java its server runs on: the Forge mods f
 
 ## Releasing
 
-GitHub Actions (`.github/workflows/build.yml`) builds every module on each push and pull request. Pushing a version tag, `v` and the version in the root `build.gradle` (such as `v0.9.0-alpha.2`), also publishes the jars:
+GitHub Actions (`.github/workflows/build.yml`) builds every module on each push to `master` and on each pull request. Other branches are built through their pull request, or by running the workflow by hand from the Actions tab. Pushing a version tag, `v` and the version in the root `build.gradle` (such as `v0.9.0-alpha.2`), also publishes the jars:
 
 - **GitHub:** a release for the tag, with every jar but the `-dev` and `-sources` ones. A version with `alpha`, `beta`, `rc` or `pre` in it is marked as a pre-release.
 - **Modrinth:** every mod jar and the Bukkit, Sponge, Velocity and BungeeCord plugin jars, each a version of one project, with [mc-publish](https://github.com/Kir-Antipov/mc-publish). The universal jar is on GitHub only.
