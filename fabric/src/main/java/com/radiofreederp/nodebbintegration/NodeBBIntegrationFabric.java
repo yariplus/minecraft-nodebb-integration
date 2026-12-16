@@ -48,6 +48,7 @@ public class NodeBBIntegrationFabric implements DedicatedServerModInitializer, N
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onPlayerJoin(handler.getPlayer()));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> onPlayerLeave(handler.getPlayer()));
         FabricEvents.listen(this);
+        FabricLinkRequirement.listen();
     }
 
     @Override
@@ -124,6 +125,7 @@ public class NodeBBIntegrationFabric implements DedicatedServerModInitializer, N
 
         SocketIOClient.create(this);
         initTaskTick();
+        minecraftServer.startLinkGuard();
 
         // Turn off debug messages after setup.
         PluginConfig.setDebug(false);
@@ -166,9 +168,11 @@ public class NodeBBIntegrationFabric implements DedicatedServerModInitializer, N
 
     private void onPlayerJoin(ServerPlayer player) {
         MinecraftServerEvents.onPlayerJoin(player, minecraftServer.getPlayerJSON(player));
+        minecraftServer.onLinkJoin(player);
     }
 
     private void onPlayerLeave(ServerPlayer player) {
         MinecraftServerEvents.onPlayerQuit(player, minecraftServer.getPlayerJSON(player));
+        minecraftServer.onLinkQuit(player);
     }
 }
