@@ -25,8 +25,9 @@ setsid "${cmd[@]}" < /dev/null > "$log" 2>&1 &
 echo $! > "$SERVERS/$name.pid"
 
 # A crash also ends the process, which is checked too. Forge logs some harmless
-# exceptions while it loads, so an exception alone is not a failure.
-pattern='Connected to the forum|Encountered an unexpected exception|Failed to start|Incompatible mods|Crashed!|requires version|Error: '
+# exceptions while it loads, so an exception alone is not a failure. Java's own
+# errors, such as a missing main class, start their line with "Error: ".
+pattern='Connected to the forum|Encountered an unexpected exception|Failed to start|Incompatible mods|Crashed!|requires version|^Error: '
 timeout 900 bash -c "until grep -qE '$pattern' '$log' || ! kill -0 $! 2>/dev/null; do sleep 2; done"
 grep -E "$pattern" "$log" | head -3 | cut -c1-200
 grep -q "Connected to the forum" "$log"
