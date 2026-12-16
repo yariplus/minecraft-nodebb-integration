@@ -16,3 +16,6 @@ permissions:
   nodebb.admin:
     description: Allows configuring the forum connection.
     default: op
+  nodebb.link.exempt:
+    description: May play without linking a forum account when Require Linking is on.
+    default: op

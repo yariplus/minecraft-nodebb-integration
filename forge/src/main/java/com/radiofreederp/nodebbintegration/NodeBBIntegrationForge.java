@@ -125,6 +125,7 @@ public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
 
         SocketIOClient.create(this);
         initTaskTick();
+        minecraftServer.startLinkGuard();
 
         // Turn off debug messages after setup.
         PluginConfig.setDebug(false);
@@ -166,12 +167,14 @@ public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
     void onPlayerJoin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer) {
             MinecraftServerEvents.onPlayerJoin(event.getEntity(), minecraftServer.getPlayerJSON(event.getEntity()));
+            minecraftServer.onLinkJoin((ServerPlayer) event.getEntity());
         }
     }
 
     void onPlayerLeave(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer) {
             MinecraftServerEvents.onPlayerQuit(event.getEntity(), minecraftServer.getPlayerJSON(event.getEntity()));
+            minecraftServer.onLinkQuit((ServerPlayer) event.getEntity());
         }
     }
 
