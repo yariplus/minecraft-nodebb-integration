@@ -8,8 +8,10 @@ import org.spongepowered.api.service.permission.Subject;
 import org.spongepowered.api.service.permission.SubjectData;
 import org.spongepowered.api.service.permission.SubjectReference;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +57,22 @@ final class SpongeRanks implements RankProvider {
     @Override
     public List<String> getPlayerGroups(UUID id, String name) {
         return groupsOf(user(id));
+    }
+
+    // The player's groups, their groups' parent groups, and so on.
+    @Override
+    public List<String> getInheritedPlayerGroups(UUID id, String name) {
+        List<String> found = new ArrayList<>();
+        Deque<String> next = new ArrayDeque<>(groupsOf(user(id)));
+
+        while (!next.isEmpty()) {
+            String group = next.poll();
+            if (found.contains(group)) continue;
+            found.add(group);
+            next.addAll(groupsOf(service().groupSubjects().loadSubject(group).join()));
+        }
+
+        return found;
     }
 
     @Override

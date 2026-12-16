@@ -20,7 +20,10 @@ Last updated 2026-12-15, at version 0.9.0-alpha.1.
 
   SpongeVanilla 1.21.10 without a permissions plugin linked the operator levels (`op_0` to `op_4`) from the server to the forum, and refused the forum's changes, which went back.
 
+  Options for each group (`inherited`, `direction`) were tested on 2026-12-15 on Paper 1.21.11 with LuckPerms 5.5.96 and the bot: inherited groups reached the forum, as did a change to a group's parents, online and offline; a forum removal from a group only inherited was ignored and sent back; `to-forum` refused the forum's changes, which went back; `to-server` made the forum's changes and kept the server's off the forum, across a restart; `syncgroups` followed all of them.
+
   Untested:
+  - The options with Vault (`playerInGroup`) and with Sponge's permission service (its parent groups, followed one by one).
   - Vault with UltraPermissions (paid).
   - LuckPerms on Forge 1.18.2. Its first Forge builds, from May 2022, were for 1.18.2, but none could be found to download: those on Modrinth start at 1.19. The Forge 1.7.10, 1.12.2 and 1.16.5 mods have no groups to link, as LuckPerms has no build for them.
 - **Broadcasts on Sponge,** and plugins' broadcasts on Bukkit (`BroadcastMessageEvent`). Console `/say` on Paper was tested, with and without a player online.

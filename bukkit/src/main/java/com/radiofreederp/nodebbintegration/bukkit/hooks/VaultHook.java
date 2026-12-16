@@ -105,6 +105,16 @@ public final class VaultHook
         } catch (Exception e) { return false; }
     }
 
+    /**
+     * Whether the player is in the group, as the permissions plugin counts
+     * it: LuckPerms, PermissionsEx and GroupManager count groups the player
+     * inherits.
+     */
+    public static boolean playerInGroup(String world, OfflinePlayer player, String group) {
+        if (!hasGroupSupport()) return false;
+        try { return VaultAccess.permission.playerInGroup(world, player, group); } catch (Exception e) { return false; }
+    }
+
     public static String[] getPlayerGroups(String world, OfflinePlayer player) {
         if (!hasGroupSupport()) return NONE;
         try {

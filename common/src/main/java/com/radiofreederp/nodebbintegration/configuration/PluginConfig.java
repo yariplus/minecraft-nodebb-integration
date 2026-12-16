@@ -85,9 +85,12 @@ public abstract class PluginConfig implements IPluginConfig {
 	public List<String> getPlaceholders() { return new ArrayList<>(); }
 
 	// Permission groups kept in step with the forum's groups of the same
-	// names, both ways. None at first: a forum admin can give a player any of
-	// these, so the server owner chooses them.
-	public List<String> getLinkedGroups() { return new ArrayList<>(); }
+	// names, each with how. None at first: a forum admin can give a player
+	// any of these, so the server owner chooses them.
+	public List<com.radiofreederp.nodebbintegration.ranks.LinkedGroup> getLinkedGroups() { return new ArrayList<>(); }
+
+	// The plugin's own folder, for files it keeps besides the settings, or null.
+	public java.io.File getDataFolder() { return null; }
 
 	public static JSONObject setPlayerVotes(JSONObject req) {
 		return new JSONObject();

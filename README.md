@@ -138,7 +138,7 @@ Option | Usage
 **Role** | `standalone`, `proxy` or `backend`. See "On a Velocity or BungeeCord proxy" above. Default is `standalone`
 **Instance ID** | Tells this server apart from others that share its API key, such as the other proxies of a network. Letters, digits and `_ . : -`, up to 64. Default is empty, for one made from the machine's name and the plugin's folder. See "More than one proxy" above
 **Placeholders** | A list of placeholders to send with the server's status, resolved for the server, not a player. Default is none. See "Placeholders" below.
-**Linked Groups** | A list of permission groups to keep in step with the forum's groups of the same names, both ways. Default is none. See "Linked groups" below.
+**Linked Groups** | A list of permission groups to keep in step with the forum's groups of the same names. Each is a name, or a name with options for inherited groups and which way changes go. Default is none. See "Linked groups" below.
 
 After editing the file by hand, use the command `/nodebb reload` to reconnect to the forum.
 
@@ -150,7 +150,7 @@ When an update changes a default message, a message you never changed takes the 
 
 ## Linked groups
 
-The permission groups listed under **Linked Groups** in settings.yml are kept in step with forum groups of the same names, both ways, for players linked to a forum account with `/link`:
+The permission groups listed under **Linked Groups** in settings.yml are kept in step with forum groups of the same names, both ways unless a group's options say otherwise, for players linked to a forum account with `/link`:
 
 ```yaml
 General:
@@ -164,7 +164,38 @@ General:
 - When a forum admin puts a linked user in a linked group, or takes them out, each of the user's players is put in the permission group, or taken out of it, on every server that links it. Only the groups in the list can be changed this way, whatever the forum asks.
 - A user who unlinks a player leaves the groups only that player gave them.
 
-Only the server's own groups are used, not those a player inherits. Changes are made for every world and server, in LuckPerms' global context. Anyone who can change linked permission groups can change who is in the forum groups, and forum admins can change who is in the permission groups, so link only groups that both may hand out.
+### Options for each group
+
+A group written as a plain name, like `builder` above, counts only when a player is in it directly, and goes both ways. To change that, write it with options instead:
+
+```yaml
+General:
+  Linked Groups:
+  - builder
+  - name: vip
+    inherited: true
+  - name: donor
+    direction: to-forum
+  - staff: {direction: to-server}
+```
+
+Option | Values
+---|---
+`inherited` | `true` to count players who are in the group through another group, such as everyone in `admin` when `admin` inherits `vip`. Default is `false`
+`direction` | `both`, `to-forum` or `to-server`. Default is `both`
+
+- **`inherited: true`:** a player in the group through another group is in the forum's group too. When the forum takes a player out of a group they only inherit, the server leaves it alone, logs why and sends their groups back, so the forum puts them back in. With LuckPerms, a change to a group's own parents, such as `/lp group admin parent add vip`, updates every member on the forum at once, online or not.
+- **`direction: to-forum`:** changes on the server reach the forum, but the forum can't change the group on the server. When a forum admin tries, the server logs it and sends the player's groups back, so the forum's group goes back to match.
+- **`direction: to-server`:** a forum admin's changes are made on the server, but changes on the server don't reach the forum: the forum's group stays as the forum has it. The server keeps what the forum has in `linked-groups.json`, next to settings.yml. A player it has nothing on yet starts from their group on the server. Changing a group away from `to-server` forgets what was kept for it.
+- A group with an unknown `direction` is left out until it is fixed, and the console says why. Unknown options are reported and ignored.
+
+How inherited groups are read:
+
+- **LuckPerms:** every group the player inherits, in any context, as for their own groups.
+- **Vault:** the groups the permissions plugin says the player is in, which counts inherited groups for LuckPerms, PermissionsEx and GroupManager. Vault can't tell when a group's parents change: members catch up when they join or with `/nodebb syncgroups`.
+- **Sponge's permission service:** the player's groups, those groups' parents, and so on, in the global context. As with Vault, members catch up when they join or with `/nodebb syncgroups`.
+
+Without options, only the server's own groups are used, not those a player inherits. Changes are made for every world and server, in LuckPerms' global context. Anyone who can change linked permission groups can change who is in the forum groups, and forum admins can change who is in the permission groups, so link only groups that both may hand out.
 
 Groups are read from LuckPerms when it is installed, on any platform, proxies and mod loaders included. Without it, Bukkit uses Vault and Sponge its permission service, and players' groups reach the forum when they join or with `/nodebb syncgroups`.
 
