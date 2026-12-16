@@ -141,7 +141,7 @@ Option | Usage
 **Role** | `standalone`, `proxy` or `backend`. See "On a Velocity or BungeeCord proxy" above. Default is `standalone`
 **Instance ID** | Tells this server apart from others that share its API key, such as the other proxies of a network. Letters, digits and `_ . : -`, up to 64. Default is empty, for one made from the machine's name and the plugin's folder. See "More than one proxy" above
 **Placeholders** | A list of placeholders to send with the server's status, resolved for the server, not a player. Default is none. See "Placeholders" below.
-**Linked Groups** | A list of permission groups to keep in step with the forum's groups of the same names, both ways. Default is none. See "Linked groups" below.
+**Linked Groups** | A list of permission groups whose members the forum's groups of the same names follow. Each is a name, or a name with options for inherited groups and for taking changes from the forum (back sync). Default is none. See "Linked groups" below.
 **Require Linking** | `off`, `nice` or `strict`: whether players must link their player to a forum account to play. Default is `off`. See "Requiring a linked forum account" below.
 **Linking Grace Days** | In `nice` mode, how many days a player may play unlinked, from their first join. May be a fraction, such as `0.5`. Default is `7`.
 **Commands While Unlinked** | The commands a player held back by **Require Linking** may still run. Default is `link` and `register`.
@@ -156,7 +156,7 @@ When an update changes a default message, a message you never changed takes the 
 
 ## Linked groups
 
-The permission groups listed under **Linked Groups** in settings.yml are kept in step with forum groups of the same names, both ways, for players linked to a forum account with `/link`:
+Forum groups follow the permission groups listed under **Linked Groups** in settings.yml, for players linked to a forum account with `/link`. By default the forum only mirrors the server. A group's options can also let the forum's changes reach the server (back sync):
 
 ```yaml
 General:
@@ -167,14 +167,52 @@ General:
 
 - When the server connects, the forum makes a group for each, named as the permission group, with the group's prefix as its badge. If the forum already has a group of that name, that group is linked instead, and is closed to join requests. Groups that give forum powers by name, such as `administrators` and `Global Moderators`, are never linked.
 - When a linked player joins, the forum puts their forum account in the linked groups they are in on the server, and takes it out of the others. With LuckPerms, this also happens as soon as their groups change, such as with `/lp user <name> parent add vip`. `/nodebb syncgroups` does it for every player, online or not.
-- When a forum admin puts a linked user in a linked group, or takes them out, each of the user's players is put in the permission group, or taken out of it, on every server that links it. Only the groups in the list can be changed this way, whatever the forum asks.
+- When a forum admin puts a linked user in a linked group, or takes them out, the server refuses the change and sends the player's groups back, so the forum's group goes back to match. Groups with back sync (`direction: both` or `to-server`, below) take the change instead. Only the groups in the list can be changed this way, whatever the forum asks.
 - A user who unlinks a player leaves the groups only that player gave them.
 
-Only the server's own groups are used, not those a player inherits. Changes are made for every world and server, in LuckPerms' global context. Anyone who can change linked permission groups can change who is in the forum groups, and forum admins can change who is in the permission groups, so link only groups that both may hand out.
+### Options for each group
+
+A group written as a plain name, like `builder` above, counts only when a player is in it directly, and goes from the server to the forum only. To change that, write it with options instead:
+
+```yaml
+General:
+  Linked Groups:
+  - builder
+  - name: vip
+    inherited: true
+    direction: both
+  - staff: {direction: to-server}
+```
+
+Option | Values
+---|---
+`inherited` | `true` to count players who are in the group through another group, such as everyone in `admin` when `admin` inherits `vip`. Default is `false`
+`direction` | `to-forum`, `both` or `to-server`. Default is `to-forum`
+
+- **`inherited: true`:** a player in the group through another group is in the forum's group too. When the forum takes a player out of a group they only inherit, the server leaves it alone, logs why and sends their groups back, so the forum puts them back in. With LuckPerms, a change to a group's own parents, such as `/lp group admin parent add vip`, updates every member on the forum at once, online or not.
+- **`direction: to-forum`** (the default): changes on the server reach the forum, but the forum can't change the group on the server. When a forum admin tries, the server logs it and sends the player's groups back, so the forum's group goes back to match.
+- **`direction: both`:** back sync. Changes on the server reach the forum, and a forum admin's changes are made on the server.
+- **`direction: to-server`:** back sync only. A forum admin's changes are made on the server, but changes on the server don't reach the forum: the forum's group stays as the forum has it. The server keeps what the forum has in `linked-groups.json`, next to settings.yml. Changing a group away from `to-server` forgets what was kept for it.
+- **Back sync also catches up players the forum already has in its group**, such as those who were in it before they linked, or before the group was linked:
+  - When a player is linked, the forum offers the server the linked groups the user is already in.
+  - When the server connects, when a player joins, and on `/nodebb syncgroups`, the server asks the forum who is in its groups and adds them. A server that was offline when a player linked catches up this way. Players the permissions plugin can't change yet, such as those who never joined a server using Vault, are caught up when they join.
+  - Back sync only adds players to groups. Taking a player out takes a forum admin's change, made while the server is connected.
+  - The catching up needs nodebb-plugin-minecraft-integration#190. Without it, the server logs once and only takes live changes.
+- A group with an unknown `direction` is left out until it is fixed, and the console says why. Unknown options are reported and ignored.
+
+How inherited groups are read:
+
+- **LuckPerms:** every group the player inherits, in any context, as for their own groups.
+- **Vault:** the groups the permissions plugin says the player is in, which counts inherited groups for LuckPerms, PermissionsEx and GroupManager. Vault can't tell when a group's parents change: members catch up when they join or with `/nodebb syncgroups`. GroupManager counts inherited groups among a player's own groups even without `inherited: true`, and a forum removal from a group the player only inherits is refused and sent back.
+- **Sponge's permission service:** the player's groups, those groups' parents, and so on, in the global context. As with Vault, members catch up when they join or with `/nodebb syncgroups`.
+
+Without options, only the server's own groups are used, not those a player inherits. Changes are made for every world and server, in LuckPerms' global context. Anyone who can change linked permission groups can change who is in the forum groups. With back sync, forum admins can also change who is in the permission groups, so give it only to groups that both may hand out.
+
+Before back sync was an option, plain entries went both ways: forum admins could change them on the server. They now go from the server to the forum only. To keep the old behaviour for a group, write it as `{name: vip, direction: both}`.
 
 Groups are read from LuckPerms when it is installed, on any platform, proxies and mod loaders included. Without it, Bukkit uses Vault and Sponge its permission service, and players' groups reach the forum when they join or with `/nodebb syncgroups`.
 
-- **Vault:** PermissionsEx and GroupManager work both ways. PowerRanks lets Vault read its ranks but not change them, so its ranks only go from the server to the forum.
+- **Vault:** PermissionsEx and GroupManager work both ways, with back sync. PowerRanks lets Vault read its ranks but not change them, so its ranks only go from the server to the forum.
 - **Sponge without a permissions plugin:** the only groups are the operator levels, `op_0` to `op_4`. They go from the server to the forum, but the forum can't change them.
 - **Mod loaders and proxies without LuckPerms** have no groups to link. LuckPerms has no build for Forge 1.7.10, 1.12.2 or 1.16.5, so those mods have no groups to link.
 

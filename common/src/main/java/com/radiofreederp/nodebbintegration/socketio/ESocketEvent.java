@@ -9,6 +9,7 @@ public interface ESocketEvent {
 	String RANKS_WITH_MEMBERS = "ranksWithMembers";
 	String LINKED_RANKS = "linkedRanks";
 	String PLAYER_RANKS = "playerRanks";
+	String FORUM_RANK_MEMBERS = "forumRankMembers";
 	String PLAYER_JOIN = "join";
 	String PLAYER_QUIT = "quit";
 	String PLAYER_CHAT = "playerChat";

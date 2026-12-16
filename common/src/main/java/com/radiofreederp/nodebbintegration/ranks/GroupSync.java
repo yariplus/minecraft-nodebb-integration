@@ -10,6 +10,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -33,6 +35,17 @@ import java.util.concurrent.ConcurrentHashMap;
  *       takes them out, when a forum admin changes a linked user's groups.</li>
  * </ul>
  *
+ * Each linked group may also count the groups a player inherits, and says
+ * which way changes go (see {@link LinkedGroup}). By default the forum only
+ * mirrors the server. A change the server won't make sends the player's
+ * groups back, so the forum's go back to match.
+ *
+ * For groups that take changes from the forum ("back sync"), the server
+ * also asks the forum who is in its group ({@code forumRankMembers}) when it
+ * connects, when a player joins, and on "/nodebb syncgroups", and puts those
+ * players in the group here. The forum offers a newly linked player the
+ * groups their user is already in with {@code eventSetRank}.
+ *
  * Nothing happens while the list is empty, as it is at first.
  */
 public final class GroupSync {
@@ -40,6 +53,7 @@ public final class GroupSync {
 
     private static RankProvider provider;
     private static boolean listening = false;
+    private static ForumGroups forumGroups;
 
     // The missing groups already logged since the plugin last connected, so
     // that each is logged once, not on every join and group change.
@@ -84,24 +98,35 @@ public final class GroupSync {
     }
 
     /** The groups to link, as the server owner wrote them. */
-    private static List<String> configured() {
+    private static List<LinkedGroup> configured() {
         return PluginConfig.instance.getLinkedGroups();
+    }
+
+    /** Whether any linked group counts inherited groups, for providers that tell of parent changes. */
+    static boolean countsInherited() {
+        for (LinkedGroup group : configured()) if (group.inherited) return true;
+        return false;
+    }
+
+    private static synchronized ForumGroups forumGroups() {
+        if (forumGroups == null) forumGroups = new ForumGroups(PluginConfig.instance.getDataFolder());
+        return forumGroups;
     }
 
     /**
      * The linked groups that exist, spelled as the permissions plugin spells
      * them. Groups in the settings that don't exist are logged, once each.
      */
-    private static List<String> linkedGroups(RankProvider ranks) {
+    private static List<LinkedGroup> linkedGroups(RankProvider ranks) {
         List<String> existing = ranks.getGroups();
-        List<String> linked = new ArrayList<>();
+        List<LinkedGroup> linked = new ArrayList<>();
 
-        for (String name : configured()) {
-            String found = find(existing, name);
+        for (LinkedGroup group : configured()) {
+            String found = find(existing, group.name);
             if (found == null) {
-                if (warned.add(name.toLowerCase())) Logger.notice("Linked group \"" + name + "\" is not a " + ranks.getName() + " group.");
-            } else if (!linked.contains(found)) {
-                linked.add(found);
+                if (warned.add(group.name.toLowerCase())) Logger.notice("Linked group \"" + group.name + "\" is not a " + ranks.getName() + " group.");
+            } else if (findLinked(linked, found) == null) {
+                linked.add(group.named(found));
             }
         }
 
@@ -109,8 +134,55 @@ public final class GroupSync {
     }
 
     private static String find(List<String> groups, String name) {
+        if (groups == null) return null;
         for (String group : groups) if (group.equalsIgnoreCase(name)) return group;
         return null;
+    }
+
+    private static LinkedGroup findLinked(List<LinkedGroup> groups, String name) {
+        for (LinkedGroup group : groups) if (group.name.equalsIgnoreCase(name)) return group;
+        return null;
+    }
+
+    /** The groups a player is in on the server: their own, and all of them where inherited ones count. */
+    private static final class Membership {
+        final List<String> own;
+        final List<String> all;
+
+        private Membership(List<String> own, List<String> all) {
+            this.own = own;
+            this.all = all;
+        }
+
+        /** Whether the player is in the group, as it counts for the group. */
+        boolean in(LinkedGroup group) {
+            return find(group.inherited ? all : own, group.name) != null;
+        }
+
+        boolean inOwn(LinkedGroup group) {
+            return find(own, group.name) != null;
+        }
+    }
+
+    private static Membership membership(RankProvider ranks, List<LinkedGroup> linked, UUID id, String name) {
+        List<String> own = ranks.getPlayerGroups(id, name);
+        List<String> all = own;
+
+        boolean inherited = false;
+        for (LinkedGroup group : linked) inherited |= group.inherited;
+
+        if (inherited) {
+            List<String> found = ranks.getInheritedPlayerGroups(id, name);
+            if (found != null) {
+                // Own groups count wherever inherited ones do.
+                all = new ArrayList<>(found);
+                for (String group : own) if (find(all, group) == null) all.add(group);
+            } else if (warned.add("inherited:" + ranks.getName())) {
+                Logger.notice(ranks.getName() + " can't tell which groups a player inherits, so linked groups count only a player's own groups.");
+            }
+        }
+
+        return new Membership(own, all);
     }
 
     // Calls to the permissions plugin can block: they are made off the main
@@ -147,21 +219,136 @@ public final class GroupSync {
 
         listen(ranks);
 
+        // What the forum has is kept only for groups whose server changes
+        // don't reach it.
+        List<String> toServer = new ArrayList<>();
+        for (LinkedGroup group : configured()) if (!group.toForum()) toServer.add(group.name);
+        forumGroups().retain(toServer);
+
         run(ranks, () -> {
             JSONArray list = new JSONArray();
-            for (String group : linkedGroups(ranks)) {
+            for (LinkedGroup group : linkedGroups(ranks)) {
                 JSONObject rank = new JSONObject();
-                rank.put("name", group);
-                String prefix = ranks.getGroupPrefix(group);
+                rank.put("name", group.name);
+                String prefix = ranks.getGroupPrefix(group.name);
                 if (prefix != null && !prefix.isEmpty()) rank.put("prefix", prefix);
-                rank.put("rank", ranks.getGroupWeight(group));
+                rank.put("rank", ranks.getGroupWeight(group.name));
                 list.put(rank);
             }
 
             JSONObject data = new JSONObject();
             data.put("ranks", list);
-            SocketIOClient.emit(ESocketEvent.LINKED_RANKS, data, null);
+            // Once the forum knows the ranks, catch up on its members.
+            SocketIOClient.emit(ESocketEvent.LINKED_RANKS, data, args -> backSync(ranks, null, added -> {
+                if (!listening) for (Map.Entry<UUID, String> player : added.entrySet()) sendPlayerRanks(player.getKey(), player.getValue());
+            }));
         });
+    }
+
+    /**
+     * Back sync: asks the forum which linked players are in the forum groups
+     * of linked groups that take changes from the forum, and puts them in
+     * those groups here. Only {@code only}, or every linked player if null.
+     * Then calls {@code after} with the players it added to a group, off the
+     * socket's thread. Nothing is asked when no group takes forum changes.
+     */
+    private static void backSync(RankProvider ranks, UUID only, java.util.function.Consumer<Map<UUID, String>> after) {
+        boolean any = false;
+        for (LinkedGroup group : configured()) any |= group.toServer();
+
+        if (!any || SocketIOClient.disconnected()) {
+            run(ranks, () -> after.accept(new HashMap<>()));
+            return;
+        }
+
+        JSONObject data = new JSONObject();
+        if (only != null) data.put("id", only.toString());
+
+        SocketIOClient.emit(ESocketEvent.FORUM_RANK_MEMBERS, data, args -> {
+            String error = SocketIOClient.getError(args);
+            Object result = SocketIOClient.getResult(args);
+
+            run(ranks, () -> {
+                Map<UUID, String> added = new LinkedHashMap<>();
+                try {
+                    if (error != null || !(result instanceof JSONObject)) {
+                        if (warned.add("back-sync")) Logger.notice("The forum can't say who is in its linked groups, so players it already has in them are not added here. It needs nodebb-plugin-minecraft-integration#190.");
+                    } else {
+                        added = applyBackSync(ranks, (JSONObject) result, only);
+                    }
+                } finally {
+                    after.accept(added);
+                }
+            });
+        });
+    }
+
+    // {ranks: [{name, members: [{id, name}]}]}, from forumRankMembers.
+    private static Map<UUID, String> applyBackSync(RankProvider ranks, JSONObject result, UUID only) {
+        List<LinkedGroup> linked = linkedGroups(ranks);
+        Map<UUID, Membership> looked = new HashMap<>();
+        Map<UUID, String> added = new LinkedHashMap<>();
+        JSONArray list = result.optJSONArray("ranks");
+        if (list == null) return added;
+
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject rank = list.optJSONObject(i);
+            LinkedGroup group = rank == null ? null : findLinked(linked, rank.optString("name", ""));
+            if (group == null || !group.toServer()) continue;
+
+            java.util.Set<UUID> onForum = new java.util.HashSet<>();
+            JSONArray members = rank.optJSONArray("members");
+            for (int j = 0; members != null && j < members.length(); j++) {
+                JSONObject member = members.optJSONObject(j);
+                UUID id = member == null ? null : parseUUID(member.optString("id", ""));
+                String name = member == null ? "" : member.optString("name", "");
+                if (id == null || name.isEmpty() || (only != null && !only.equals(id))) continue;
+                onForum.add(id);
+
+                if (!group.toForum()) forumGroups().set(id, name, group.name, true);
+
+                Membership membership = looked.get(id);
+                if (membership == null) {
+                    membership = membership(ranks, linked, id, name);
+                    looked.put(id, membership);
+                }
+                if (membership.in(group)) continue;
+
+                boolean changed;
+                try {
+                    changed = ranks.setPlayerGroup(id, name, group.name, true);
+                } catch (RuntimeException e) {
+                    changed = false;
+                    if (PluginConfig.getDebug()) e.printStackTrace();
+                }
+
+                if (changed) {
+                    Logger.notice("Added " + name + " to group " + group.name + ", as they are in it on the forum.");
+                    looked.remove(id);
+                    added.put(id, name);
+                } else if (only == null) {
+                    // Catching up every player, such as when the server
+                    // connects. Some permissions plugins can't change players
+                    // they haven't seen yet (GroupManager): sending their
+                    // groups back would take the user out of the forum's
+                    // group, the very thing to copy. Tried again when they join.
+                    Logger.log("Could not add " + name + " to group " + group.name + ", as on the forum, yet. " + ranks.getName() + " refused. Trying again when they join.");
+                } else {
+                    Logger.error("Could not add " + name + " to group " + group.name + ", as on the forum. " + ranks.getName() + " refused.");
+                    // The forum's group goes back to what the player is in.
+                    if (!group.toForum()) forumGroups().set(id, name, group.name, false);
+                    added.put(id, name);
+                }
+            }
+
+            // Asked about one player: the forum's answer is all it has for them.
+            if (only != null && !group.toForum() && !onForum.contains(only)) {
+                Boolean kept = forumGroups().get(only, group.name);
+                if (kept == null || kept) forumGroups().set(only, null, group.name, false);
+            }
+        }
+
+        return added;
     }
 
     // Where the permissions plugin can tell (LuckPerms), send a player's
@@ -179,6 +366,7 @@ public final class GroupSync {
         if (provider != null) provider.close();
         provider = null;
         listening = false;
+        forumGroups = null;
     }
 
     /** After a player joined: tell the forum which linked groups they are in. */
@@ -186,7 +374,13 @@ public final class GroupSync {
         if (configured().isEmpty()) return;
 
         UUID uuid = parseUUID(id);
-        if (uuid != null && name != null) sendPlayerRanks(uuid, name);
+        if (uuid == null || name == null) return;
+
+        RankProvider ranks = getProvider();
+        if (ranks == null || SocketIOClient.disconnected()) return;
+
+        // The forum's groups first, where they count here, then the player's.
+        backSync(ranks, uuid, added -> sendPlayerRanks(uuid, name));
     }
 
     private static void sendPlayerRanks(UUID id, String name) {
@@ -194,11 +388,24 @@ public final class GroupSync {
         if (ranks == null || SocketIOClient.disconnected()) return;
 
         run(ranks, () -> {
-            List<String> linked = linkedGroups(ranks);
+            List<LinkedGroup> linked = linkedGroups(ranks);
+            Membership membership = membership(ranks, linked, id, name);
+
             JSONArray in = new JSONArray();
-            for (String group : ranks.getPlayerGroups(id, name)) {
-                String found = find(linked, group);
-                if (found != null) in.put(found);
+            for (LinkedGroup group : linked) {
+                boolean member = membership.in(group);
+
+                // The forum keeps what it last had, whatever the server has now.
+                if (!group.toForum()) {
+                    Boolean kept = forumGroups().get(id, group.name);
+                    if (kept == null) {
+                        forumGroups().set(id, name, group.name, member);
+                    } else {
+                        member = kept;
+                    }
+                }
+
+                if (member) in.put(group.name);
             }
 
             JSONObject data = new JSONObject();
@@ -228,7 +435,8 @@ public final class GroupSync {
 
         run(ranks, () -> {
             // Only groups the server owner linked, whatever the forum asks.
-            String group = find(linkedGroups(ranks), rank);
+            List<LinkedGroup> linked = linkedGroups(ranks);
+            LinkedGroup group = findLinked(linked, rank);
             if (group == null) {
                 Logger.notice("The forum asked to change " + name + "'s group \"" + rank + "\", which is not a linked group.");
                 // The forum's groups go back to what the player is in.
@@ -236,12 +444,34 @@ public final class GroupSync {
                 return;
             }
 
-            boolean inGroup = find(ranks.getPlayerGroups(id, name), group) != null;
-            if (inGroup == member) return;
+            String change = member ? "add " + name + " to" : "remove " + name + " from";
+
+            if (!group.toServer()) {
+                Logger.notice("The forum asked to " + change + " group " + group.name + ", which only goes from the server to the forum.");
+                sendPlayerRanks(id, name);
+                return;
+            }
+
+            Membership before = membership(ranks, linked, id, name);
+            ForumGroups kept = group.toForum() ? null : forumGroups();
+
+            // What the forum has now, even if the server already had it so.
+            if (kept != null) kept.set(id, name, group.name, member);
+
+            if (before.in(group) == member) return;
+
+            if (!member && !before.inOwn(group)) {
+                // Only through another group: taking it away from the player
+                // would take it from everyone in that group.
+                Logger.notice("The forum asked to " + change + " group " + group.name + ", but " + name + " only inherits it. Ignored.");
+                if (kept != null) kept.set(id, name, group.name, true);
+                sendPlayerRanks(id, name);
+                return;
+            }
 
             boolean changed;
             try {
-                changed = ranks.setPlayerGroup(id, name, group, member);
+                changed = ranks.setPlayerGroup(id, name, group.name, member);
             } catch (RuntimeException e) {
                 changed = false;
                 if (PluginConfig.getDebug()) e.printStackTrace();
@@ -251,12 +481,21 @@ public final class GroupSync {
                 // Such as with Sponge's own permissions, whose groups are the
                 // operator levels and can't be changed this way. The forum's
                 // groups go back to what the player is in.
-                Logger.error("Could not " + (member ? "add " + name + " to" : "remove " + name + " from") + " group " + group + ". " + ranks.getName() + " refused.");
+                Logger.error("Could not " + change + " group " + group.name + ". " + ranks.getName() + " refused.");
+                if (kept != null) kept.set(id, name, group.name, before.in(group));
                 sendPlayerRanks(id, name);
                 return;
             }
 
-            Logger.notice((member ? "Added " + name + " to" : "Removed " + name + " from") + " group " + group + ", as on the forum.");
+            Logger.notice((member ? "Added " + name + " to" : "Removed " + name + " from") + " group " + group.name + ", as on the forum.");
+
+            // Taken out of their own group, a player may still inherit it.
+            if (group.inherited && !member && membership(ranks, linked, id, name).in(group)) {
+                Logger.notice(name + " still inherits group " + group.name + " through another group.");
+                if (kept != null) kept.set(id, name, group.name, true);
+                sendPlayerRanks(id, name);
+                return;
+            }
 
             // A permissions plugin that tells of changes has sent them already.
             if (!listening) sendPlayerRanks(id, name);
@@ -273,8 +512,12 @@ public final class GroupSync {
         if (ranks == null) return data;
 
         List<String> groups = ranks.getGroups();
-        List<String> linked = configured().isEmpty() ? new ArrayList<>() : linkedGroups(ranks);
+        List<LinkedGroup> linked = configured().isEmpty() ? new ArrayList<>() : linkedGroups(ranks);
         Map<String, List<RankProvider.Member>> members = ranks.getMembers(groups);
+
+        // Linked groups list their members as the forum should have them.
+        Map<UUID, Membership> looked = new HashMap<>();
+        for (LinkedGroup group : linked) members.put(group.name, linkedMembers(ranks, linked, group, members, looked));
 
         JSONArray list = new JSONArray();
         for (String group : groups) {
@@ -283,7 +526,7 @@ public final class GroupSync {
             rank.put("rank", ranks.getGroupWeight(group));
             String prefix = ranks.getGroupPrefix(group);
             if (prefix != null && !prefix.isEmpty()) rank.put("prefix", prefix);
-            if (linked.contains(group)) rank.put("linked", true);
+            if (findLinked(linked, group) != null) rank.put("linked", true);
 
             JSONArray memberList = new JSONArray();
             for (RankProvider.Member member : members.getOrDefault(group, new ArrayList<>())) {
@@ -300,6 +543,46 @@ public final class GroupSync {
         return data;
     }
 
+    /**
+     * The players in a linked group as it counts: with those who inherit it,
+     * where that counts, and as the forum last had it, where server changes
+     * don't reach the forum.
+     */
+    private static List<RankProvider.Member> linkedMembers(RankProvider ranks, List<LinkedGroup> linked, LinkedGroup group, Map<String, List<RankProvider.Member>> members, Map<UUID, Membership> looked) {
+        Map<UUID, String> found = new LinkedHashMap<>();
+        for (RankProvider.Member member : members.getOrDefault(group.name, new ArrayList<>())) found.put(member.id, member.name);
+
+        if (group.inherited) {
+            // Anyone in any group may inherit it.
+            Map<UUID, String> everyone = new LinkedHashMap<>();
+            for (List<RankProvider.Member> list : members.values()) for (RankProvider.Member member : list) everyone.put(member.id, member.name);
+
+            for (Map.Entry<UUID, String> player : everyone.entrySet()) {
+                if (found.containsKey(player.getKey())) continue;
+                Membership membership = looked.get(player.getKey());
+                if (membership == null) {
+                    membership = membership(ranks, linked, player.getKey(), player.getValue());
+                    looked.put(player.getKey(), membership);
+                }
+                if (membership.in(group)) found.put(player.getKey(), player.getValue());
+            }
+        }
+
+        if (!group.toForum()) {
+            for (Map.Entry<UUID, Map.Entry<String, Boolean>> kept : forumGroups().all(group.name).entrySet()) {
+                if (!kept.getValue().getValue()) {
+                    found.remove(kept.getKey());
+                } else if (!found.containsKey(kept.getKey()) && !kept.getValue().getKey().isEmpty()) {
+                    found.put(kept.getKey(), kept.getValue().getKey());
+                }
+            }
+        }
+
+        List<RankProvider.Member> list = new ArrayList<>();
+        for (Map.Entry<UUID, String> player : found.entrySet()) list.add(new RankProvider.Member(player.getKey(), player.getValue()));
+        return list;
+    }
+
     /** Runs {@code task} with the groups and their members, where the provider wants it run. */
     public static void withGroupsWithMembers(java.util.function.Consumer<JSONObject> task) {
         RankProvider ranks = getProvider();
@@ -307,7 +590,8 @@ public final class GroupSync {
             task.accept(new JSONObject());
             return;
         }
-        run(ranks, () -> task.accept(getGroupsWithMembers(ranks)));
+        // The forum's members first, where they count here.
+        backSync(ranks, null, added -> task.accept(getGroupsWithMembers(ranks)));
     }
 
     // The forum may send ids with or without dashes.

@@ -1,6 +1,7 @@
 package com.radiofreederp.nodebbintegration.configuration;
 
 import com.radiofreederp.nodebbintegration.LinkRequirement;
+import com.radiofreederp.nodebbintegration.ranks.LinkedGroup;
 import com.radiofreederp.nodebbintegration.utils.InstanceId;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import org.yaml.snakeyaml.DumperOptions;
@@ -43,6 +44,7 @@ public class YamlPluginConfig extends PluginConfig {
 	private File settingsFile;
 	private String instanceId;
 	private Map<String, Object> settings;
+	private List<LinkedGroup> linkedGroups;
 
 	/**
 	 * @param dataFolder The plugin's own folder, created if needed.
@@ -86,12 +88,18 @@ public class YamlPluginConfig extends PluginConfig {
 		complete.put(KEY_ROLE, getRole().getName());
 		complete.put(KEY_INSTANCE_ID, getString(KEY_INSTANCE_ID, ""));
 		complete.put(KEY_PLACEHOLDERS, getPlaceholders());
-		complete.put(KEY_LINKED_GROUPS, getLinkedGroups());
+		// Kept as written, options and all.
+		Object linked = settings.get(KEY_LINKED_GROUPS);
+		complete.put(KEY_LINKED_GROUPS, linked instanceof List ? linked : new ArrayList<>());
 		complete.put(KEY_REQUIRE_LINKING, getRequireLinking().getName());
 		double graceDays = getLinkingGraceDays();
 		complete.put(KEY_LINKING_GRACE_DAYS, graceDays == Math.rint(graceDays) ? (Object) (long) graceDays : (Object) graceDays);
 		complete.put(KEY_UNLINKED_COMMANDS, getUnlinkedCommands());
 		settings = complete;
+
+		List<String> problems = new ArrayList<>();
+		linkedGroups = LinkedGroup.parse(linked, problems);
+		for (String problem : problems) Logger.notice(problem);
 
 		save();
 
@@ -187,17 +195,12 @@ public class YamlPluginConfig extends PluginConfig {
 		return names;
 	}
 
-	@Override public List<String> getLinkedGroups() {
-		List<String> names = new ArrayList<>();
-		Object value = settings.get(KEY_LINKED_GROUPS);
-		if (value instanceof List) {
-			for (Object name : (List<?>) value) {
-				if (name == null) continue;
-				String group = String.valueOf(name).trim();
-				if (!group.isEmpty() && !names.contains(group)) names.add(group);
-			}
-		}
-		return names;
+	@Override public List<LinkedGroup> getLinkedGroups() {
+		return linkedGroups == null ? new ArrayList<>() : new ArrayList<>(linkedGroups);
+	}
+
+	@Override public File getDataFolder() {
+		return settingsFile == null ? null : settingsFile.getAbsoluteFile().getParentFile();
 	}
 
 	// Off unless set to nice or strict. Anything else is reported and read as off.

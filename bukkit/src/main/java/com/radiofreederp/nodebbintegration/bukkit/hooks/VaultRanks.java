@@ -48,6 +48,20 @@ public final class VaultRanks implements RankProvider {
         return new ArrayList<>(Arrays.asList(VaultHook.getPlayerGroups(world(), Bukkit.getOfflinePlayer(id))));
     }
 
+    // Vault has no call for it: ask, group by group, whether the player is in
+    // it, which counts inherited groups where the permissions plugin does.
+    @Override
+    public List<String> getInheritedPlayerGroups(UUID id, String name) {
+        String world = world();
+        OfflinePlayer player = Bukkit.getOfflinePlayer(id);
+
+        List<String> groups = new ArrayList<>();
+        for (String group : VaultHook.getGroups()) {
+            if (VaultHook.playerInGroup(world, player, group)) groups.add(group);
+        }
+        return groups;
+    }
+
     @Override
     public boolean setPlayerGroup(UUID id, String name, String group, boolean member) {
         return VaultHook.setPlayerGroup(world(), Bukkit.getOfflinePlayer(id), group, member);

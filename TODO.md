@@ -20,7 +20,24 @@ Last updated 2026-12-15, at version 0.9.0-alpha.1.
 
   SpongeVanilla 1.21.10 without a permissions plugin linked the operator levels (`op_0` to `op_4`) from the server to the forum, and refused the forum's changes, which went back.
 
+  Options for each group (`inherited`, `direction`) were tested on 2026-12-15 on Paper 1.21.11 with LuckPerms 5.5.96 and the bot: inherited groups reached the forum, as did a change to a group's parents, online and offline; a forum removal from a group only inherited was ignored and sent back; `to-forum` refused the forum's changes, which went back; `to-server` made the forum's changes and kept the server's off the forum, across a restart; `syncgroups` followed all of them.
+
+  Back sync (`direction: both` or `to-server`) was tested the same day with nodebb-plugin-minecraft-integration#190:
+  - A user already in the forum groups was given them on the server when it connected, when the player joined, and on `syncgroups`.
+  - A player linked through `/link` was given them at once. When the server was offline at the link, they were caught up when it next connected.
+  - Plain entries refused every change from the forum.
+  - Against a forum without #190, the server logged once and took live changes only.
+
+  Back sync and the options through Vault 1.7.3 with GroupManager 3.2 on Paper 1.21.11, the same day:
+  - Catching up on connect (player offline), on join, and on a link confirmed with the player offline or the server offline: all worked.
+  - `inherited` worked: `Moderator` inherits `Builder` in GroupManager's default groups.
+  - `to-server` took the forum's changes. Plain entries refused the forum's changes.
+  - GroupManager's Vault support counts inherited groups among a player's own groups. So a forum removal from a group the player only inherits is tried, refused and sent back, instead of being ignored. The result is the same.
+  - A player the server has never seen can't be changed through Vault until they join. Catching up when the server connects leaves them for their join, without taking the user out of the forum's group. The test found and fixed that.
+  - An offline change through GroupManager is made to an entry under the player's name. The catch-up when they join adds it again to their real entry.
+
   Untested:
+  - The options and back sync with PermissionsEx through Vault, and with Sponge's permission service (its parent groups, followed one by one).
   - Vault with UltraPermissions (paid).
   - LuckPerms on Forge 1.18.2. Its first Forge builds, from May 2022, were for 1.18.2, but none could be found to download: those on Modrinth start at 1.19. The Forge 1.7.10, 1.12.2 and 1.16.5 mods have no groups to link, as LuckPerms has no build for them.
 - **Player prefixes and groups on proxies** were tested on 2026-12-15 with LuckPerms 5.5.96 on Velocity 4.3.1 and BungeeCord build 2118, a Paper 1.21.11 backend and a bot. The forum's player list showed the bot's LuckPerms prefix, primary group and groups, and followed a change of groups at the next status. `/link` sent the prefix. A prefix set for the backend's `server` context was left out, and one set for `world=<backend>` was sent. Without LuckPerms, both proxies sent what they did before, with no errors. The join carries the same fields, but the forum refused the bot's joins (it looks up the name at Mojang), so they weren't seen stored. PaperProxy is untried.
