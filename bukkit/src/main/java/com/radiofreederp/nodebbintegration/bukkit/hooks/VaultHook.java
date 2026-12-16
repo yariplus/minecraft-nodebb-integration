@@ -66,12 +66,43 @@ public final class VaultHook
         try { return VaultAccess.permission.hasGroupSupport(); } catch (Exception e) { return false; }
     }
 
+    /** The permissions plugin behind Vault, such as "GroupManager". */
+    public static String getPermissionPluginName() {
+        try { return VaultAccess.permission.getName(); } catch (Exception e) { return null; }
+    }
+
     public static String[] getGroups() {
         if (!hasGroupSupport()) return NONE;
         try {
             String[] groups = VaultAccess.permission.getGroups();
             return groups == null ? NONE : groups;
         } catch (Exception e) { return NONE; }
+    }
+
+    public static String getGroupPrefix(String world, String group) {
+        if (!hasChat) return null;
+        try { return VaultAccess.chat.getGroupPrefix(world, group); } catch (Exception e) { return null; }
+    }
+
+    // In every world: a null world is global to Vault.
+    /**
+     * Puts a player in a group or takes them out, in every world if the
+     * permissions plugin can, else in the given world. GroupManager can do
+     * every world only for players who are online, as it looks up the world
+     * they are in.
+     */
+    public static boolean setPlayerGroup(String world, OfflinePlayer player, String group, boolean member) {
+        if (!hasGroupSupport()) return false;
+        if (change(null, player, group, member)) return true;
+        return world != null && change(world, player, group, member);
+    }
+
+    private static boolean change(String world, OfflinePlayer player, String group, boolean member) {
+        try {
+            return member
+                    ? VaultAccess.permission.playerAddGroup(world, player, group)
+                    : VaultAccess.permission.playerRemoveGroup(world, player, group);
+        } catch (Exception e) { return false; }
     }
 
     public static String[] getPlayerGroups(String world, OfflinePlayer player) {

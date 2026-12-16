@@ -159,6 +159,12 @@ public class SpongeServer extends MinecraftServerCommon {
         return playerObj;
     }
 
+    // Without LuckPerms: the permission service's groups.
+    @Override
+    public com.radiofreederp.nodebbintegration.ranks.RankProvider getPlatformRanks() {
+        return new SpongeRanks();
+    }
+
     private static List<String> getPlayerGroups(ServerPlayer player) {
         List<String> groups = new ArrayList<>();
         for (SubjectReference parent : player.parents()) groups.add(parent.subjectIdentifier());

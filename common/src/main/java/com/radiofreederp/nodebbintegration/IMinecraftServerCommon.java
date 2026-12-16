@@ -48,8 +48,6 @@ public interface IMinecraftServerCommon {
     int getOnlinePlayers();
     int getMaxPlayers();
 
-    JSONObject getGroups();
-    JSONObject getGroupsWithMembers();
     JSONObject getOfflinePlayers();
 
     JSONArray getScoreboards();

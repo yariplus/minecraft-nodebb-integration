@@ -57,6 +57,8 @@ configurations {
 dependencies {
   implementation minecraft.dependency("net.minecraftforge:forge:${forgeVersion}")
   commonProject.configurations.api.dependencies.each { shade it.copy() }
+  // LuckPerms, if installed, provides its API at run time, as for the other platforms.
+  compileOnly 'net.luckperms:api:5.4'
 }
 
 // Forge 26 and its test servers run on Java 25, and not yet on later Javas.

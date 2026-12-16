@@ -84,6 +84,11 @@ public abstract class PluginConfig implements IPluginConfig {
 	// Names of placeholders to resolve and send in the status, without the percent signs.
 	public List<String> getPlaceholders() { return new ArrayList<>(); }
 
+	// Permission groups kept in step with the forum's groups of the same
+	// names, both ways. None at first: a forum admin can give a player any of
+	// these, so the server owner chooses them.
+	public List<String> getLinkedGroups() { return new ArrayList<>(); }
+
 	public static JSONObject setPlayerVotes(JSONObject req) {
 		return new JSONObject();
 	}

@@ -54,6 +54,8 @@ configurations {
 
 dependencies {
   commonProject.configurations.api.dependencies.each { shade it.copy() }
+  // LuckPerms, if installed, provides it. Compiled for Java 8.
+  compileOnly 'net.luckperms:api:5.4'
 }
 
 java {

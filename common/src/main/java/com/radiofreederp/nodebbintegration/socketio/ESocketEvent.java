@@ -7,6 +7,8 @@ public interface ESocketEvent {
 	String OFFLINE_PLAYERS = "offlinePlayers";
 	String WRITE_RANKS = "ranks";
 	String RANKS_WITH_MEMBERS = "ranksWithMembers";
+	String LINKED_RANKS = "linkedRanks";
+	String PLAYER_RANKS = "playerRanks";
 	String PLAYER_JOIN = "join";
 	String PLAYER_QUIT = "quit";
 	String PLAYER_CHAT = "playerChat";
