@@ -1,7 +1,7 @@
 // Acts on the forum as a signed-in user, for the tests a real player runs.
 //
 //   node forum-user.js webchat <sid> <message>   sends web chat from the forum's chat page
-//   node forum-user.js link <link url>           confirms a /link link, prints the player id
+//   node forum-user.js link <link url>           confirms a /link link
 //   node forum-user.js unlink <player id>        unlinks the player from the user
 //   node forum-user.js linked <player id>        exits 0 if the user has the player linked
 //
