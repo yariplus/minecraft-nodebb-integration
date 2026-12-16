@@ -1,5 +1,6 @@
 package com.radiofreederp.nodebbintegration;
 
+import com.radiofreederp.nodebbintegration.ranks.PlayerRanks;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.CommandSender;
@@ -22,8 +23,9 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * A proxy has no worlds, tick rate, scoreboards or permission groups of its
- * own, so those parts of the status are left out.
+ * A proxy has no worlds, tick rate or scoreboards of its own, so those parts
+ * of the status are left out. Prefixes and groups come from LuckPerms, if
+ * it is installed.
  */
 public class BungeeCordServer extends MinecraftServerCommon {
     public static final String ADMIN_PERMISSION = "nodebb.admin";
@@ -103,7 +105,15 @@ public class BungeeCordServer extends MinecraftServerCommon {
         // Which server behind the proxy the player is on, once they are on one.
         if (player.getServer() != null) playerObj.put("server", player.getServer().getInfo().getName());
 
+        // With LuckPerms, as Bukkit sends them through Vault.
+        PlayerRanks.addTo(playerObj, player.getUniqueId());
+
         return playerObj;
+    }
+
+    @Override
+    public String getPlayerPrefix(Object player) {
+        return PlayerRanks.getPrefix(((ProxiedPlayer) player).getUniqueId());
     }
 
     @Override
