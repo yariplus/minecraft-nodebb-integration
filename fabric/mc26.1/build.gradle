@@ -12,7 +12,7 @@ description = 'Minecraft Mod NodeBB Integration for Fabric (Minecraft 26.1 to 26
 // runs on all three. Their game code is the same as 1.21.11's where the mod
 // uses it, so they share vanilla/mc1.21.11; 26.4 changed it.
 def minecraftVersion = '26.1'
-def minecraftRange = '>=26.1 <26.4'
+ext.minecraftRange = '>=26.1 <26.4'
 // The loader the mod is built with. Its fabric.mod.json asks only for 0.15,
 // as Quilt reports an older Fabric Loader version than Fabric's own.
 def loaderVersion = '0.20.1'

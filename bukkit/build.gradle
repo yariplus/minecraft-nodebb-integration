@@ -4,6 +4,13 @@ plugins {
 
 description = 'Minecraft Plugin NodeBB Integration for Bukkit, Spigot and Paper'
 
+// Where and how a release publishes this jar (see gradle/release.gradle):
+// the loaders and Minecraft versions it is tagged with on Modrinth, and its
+// platform on Hangar, which takes the same Minecraft versions.
+ext.releaseLoaders = ['paper', 'spigot', 'bukkit']
+ext.minecraftRange = '>=1.21'
+ext.hangarPlatform = 'PAPER'
+
 repositories {
   // Spigot
   maven { url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/' }

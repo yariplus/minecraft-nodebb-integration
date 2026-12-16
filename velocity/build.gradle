@@ -4,6 +4,14 @@ plugins {
 
 description = 'Minecraft Plugin NodeBB Integration for Velocity'
 
+// Where and how a release publishes this jar (see gradle/release.gradle):
+// the loaders and Minecraft versions it is tagged with on Modrinth, and its
+// platform on Hangar, which takes Velocity versions instead of Minecraft's.
+ext.releaseLoaders = ['velocity']
+ext.minecraftRange = '>=1.21'
+ext.hangarPlatform = 'VELOCITY'
+ext.hangarPlatformVersions = ['4.3']
+
 repositories {
   // Velocity
   maven { url = 'https://repo.papermc.io/repository/maven-public/' }

@@ -4,6 +4,11 @@ plugins {
 
 description = 'Minecraft Plugin NodeBB Integration for BungeeCord and its forks'
 
+// Where and how a release publishes this jar (see gradle/release.gradle):
+// the loaders and Minecraft versions it is tagged with on Modrinth.
+ext.releaseLoaders = ['bungeecord', 'waterfall']
+ext.minecraftRange = '>=1.21'
+
 dependencies {
   implementation project(':nodebb-integration-common')
 

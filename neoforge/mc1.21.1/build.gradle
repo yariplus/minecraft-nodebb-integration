@@ -58,8 +58,12 @@ tasks.withType(JavaCompile).configureEach {
   options.release = 21
 }
 
+// The Minecraft versions the mod runs on, in its metadata's own range
+// syntax. The release manifest (gradle/release.gradle) reads it too.
+ext.minecraftRange = '[1.21.1,1.21.2)'
+
 processResources {
-  def props = [version: project.version.toString(), neoforge: '[21.1,21.2)', minecraft: '[1.21.1,1.21.2)']
+  def props = [version: project.version.toString(), neoforge: '[21.1,21.2)', minecraft: minecraftRange]
   inputs.properties(props)
   filesMatching('META-INF/neoforge.mods.toml') {
     expand(props)

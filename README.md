@@ -461,6 +461,8 @@ The Forge 26.x modules are built with ForgeGradle 7, and compile the shared code
 
 `test/real-servers` has scripts that set up servers the way a server owner would, and test the mod on them with a bot player; see its README.
 
+A new module also sets `ext.minecraftRange`, the range its mod metadata states, so a release tags its jar with the right Minecraft versions (see **Releasing** below).
+
 The Forge modules for 1.18.2 to 1.20.2 build and run on Java 17, those for 1.16.5, 1.12.2 and 1.7.10 on Java 8, and the Forge 26.x modules on Java 25, as Forge 26 does not run on later Javas yet. If the machine has no such Java, Gradle downloads one into its own folder the first time.
 
 ## Building
@@ -472,6 +474,42 @@ Requires a JDK 25 or later.
 The plugin jars are written to `bukkit/build/libs`, `sponge/build/libs`, `bungeecord/build/libs` and `velocity/build/libs`. The universal jar, which contains all four, is written to `universal/build/libs`. Each mod is written to its module folder's `build/libs`, as in the table above; the first build downloads Minecraft, NeoForge, Forge and Fabric.
 
 Each module is compiled for the oldest Java its server runs on: the Forge mods for 1.16.5 and older for Java 8, the shared code and the BungeeCord module for Java 17, the Sponge module for Java 21, and the Bukkit and Velocity modules for Java 25. Each server loads only its own module's classes, so one jar can mix them.
+
+## Releasing
+
+GitHub Actions (`.github/workflows/build.yml`) builds every module on each push to `master` and on each pull request. Other branches are built through their pull request, or by running the workflow by hand from the Actions tab. Pushing a version tag, `v` and the version in the root `build.gradle` (such as `v0.9.0-alpha.2`), also publishes the jars:
+
+- **GitHub:** a release for the tag, with every jar but the `-dev` and `-sources` ones. A version with `alpha`, `beta`, `rc` or `pre` in it is marked as a pre-release.
+- **Modrinth:** every mod jar and the Bukkit, Sponge, Velocity and BungeeCord plugin jars, each a version of one project, with [mc-publish](https://github.com/Kir-Antipov/mc-publish). The universal jar is on GitHub only.
+- **CurseForge:** every mod jar, also with mc-publish. CurseForge's plugins are on another site, dev.bukkit.org, which this does not upload to.
+- **Hangar:** the Bukkit jar, as a Paper plugin, and the Velocity jar, as one version.
+- **SpigotMC** has no upload API, so a release there stays manual.
+
+The channel is the version's: `alpha` in it is Modrinth's and CurseForge's alpha channel, `beta`, `rc` or `pre` their beta channel, and anything else a release. On Hangar, alphas and betas go to the Snapshot channel, and releases to Release.
+
+Which jars go where, and the loaders, Minecraft versions, Java version and dependencies each is tagged with, come from the modules' builds: `./gradlew releaseManifest` writes them to `build/release/manifest.json`, which the workflow reads. A mod's Minecraft versions are the releases inside the `minecraftRange` its build gives its metadata, from Mojang's list of versions; its loaders follow from its folder, with the Forge 1.20.1 jar also tagged NeoForge. The plugins state theirs in their own `build.gradle`. Each Fabric jar requires Fabric API. Each jar's version number on Modrinth and CurseForge is the version and its project, such as `0.9.0-alpha.2+fabric-1.21.1`.
+
+The tag must match the version in `build.gradle`, or the build fails before anything is published. If an upload fails, rerun only the failed jobs: rerunning the GitHub job replaces the jars on its release, but rerunning a site's job that succeeded uploads its jar there again.
+
+### Before the first release
+
+Each site is published to only when both its token and its project are set, so nothing needs setting up to build, and a site can be added later. In the repository's **Settings → Secrets and variables → Actions**:
+
+| Site | Secret | Variable | Where |
+|---|---|---|---|
+| Modrinth | `MODRINTH_TOKEN` | `MODRINTH_PROJECT_ID` | A [personal access token](https://modrinth.com/settings/pats) with the *Create versions* scope. The project's ID, from its page's menu, or its slug. |
+| CurseForge | `CURSEFORGE_TOKEN` | `CURSEFORGE_PROJECT_ID` | An [API token](https://legacy.curseforge.com/account/api-tokens). The project's numeric ID, from its page's *About Project*. |
+| Hangar | `HANGAR_TOKEN` | `HANGAR_PROJECT` | An API key, from the account's settings on [Hangar](https://hangar.papermc.io/), allowed to create versions. The project's slug, such as `NodeBB-Integration`. |
+
+First create the projects:
+
+- **Modrinth:** one project, for the mods and the plugins. Set its environment to server-side. Modrinth reviews a project before it is public; its first version can be uploaded while the project is a draft.
+- **CurseForge:** a project in **Minecraft → Mods**. CurseForge also reviews new projects, and the game versions a file is tagged with must be in CurseForge's list: a Minecraft version CurseForge does not have yet fails that jar's upload.
+- **Hangar:** a project for Paper and Velocity. Hangar checks each platform's versions against its own list: if it refuses one, such as a Minecraft version it does not have yet, or Velocity `4.3` (`ext.hangarPlatformVersions` in `velocity/build.gradle`), change that list.
+
+Then, for a release: set the version in the root `build.gradle`, commit, and push a tag for that commit, such as `git tag v0.9.0-alpha.2 && git push origin v0.9.0-alpha.2`.
+
+The tests in `test/real-servers` need a forum and downloaded servers, so they are not run by the workflow: run them before tagging a release.
 
 ## Project Information
 

@@ -1,0 +1,312 @@
+# Builds every module on each push to master and each pull request. On a version tag, such
+# as v0.9.0-alpha.2, it also publishes the jars: a GitHub release with all of
+# them, and each to Modrinth, CurseForge and Hangar, if that site's token
+# secret and project variable are set. The README's "Releasing" section says
+# what to set up first.
+#
+# Which jars go where, and the loaders and Minecraft versions each is tagged
+# with, come from `./gradlew releaseManifest` (gradle/release.gradle), which
+# reads them from each module's build.
+
+name: Build
+
+on:
+  # Pushes to master and version tags. Other branches build through their
+  # pull request, so they are not built twice.
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A release is never cancelled halfway through its uploads.
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      version: ${{ steps.manifest.outputs.version }}
+      channel: ${{ steps.manifest.outputs.channel }}
+      jars: ${{ steps.manifest.outputs.jars }}
+      modrinth: ${{ steps.sites.outputs.modrinth }}
+      curseforge: ${{ steps.sites.outputs.curseforge }}
+      hangar: ${{ steps.sites.outputs.hangar }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Java 25 builds the project. The foojay resolver (settings.gradle)
+      # downloads the older Javas some mod modules need, 17 and 8, into
+      # ~/.gradle/jdks, which is cached below.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      # The first build downloads and decompiles Minecraft for each mod
+      # module, with Fabric Loom, ForgeGradle, NeoForge and Unimined. Their
+      # caches are in ~/.gradle and in the project's .gradle folder, about
+      # 7 GB together. GitHub keeps 10 GB of caches for a repository, and a
+      # pull request cannot use another's, so only master saves one: every
+      # build starts from master's latest.
+      - name: Restore the Gradle cache
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.gradle/jdks
+            .gradle/loom-cache
+            .gradle/mavenizer
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Build
+        run: ./gradlew build releaseManifest --stacktrace
+
+      # Saved from master when the build files changed, which changes the
+      # key: a cache under an existing key cannot be replaced.
+      - name: Save the Gradle cache
+        if: github.ref == 'refs/heads/master' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.gradle/jdks
+            .gradle/loom-cache
+            .gradle/mavenizer
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - name: Read the release manifest
+        id: manifest
+        run: |
+          manifest=build/release/manifest.json
+          {
+            echo "version=$(jq -r .version "$manifest")"
+            echo "channel=$(jq -r .channel "$manifest")"
+            # The jars uploaded to Modrinth or CurseForge, one job each.
+            echo "jars=$(jq -c '[.jars[] | select(.modrinth or .curseforge)]' "$manifest")"
+          } >> "$GITHUB_OUTPUT"
+
+          # Every jar the manifest names must have been built, and is put in
+          # one folder, with the manifest, for the publishing jobs.
+          mkdir -p dist
+          cp "$manifest" dist/manifest.json
+          jq -r '.jars[].file' "$manifest" | while read -r jar; do
+            if [ ! -f "$jar" ]; then
+              echo "::error::The manifest names $jar, which the build did not make."
+              exit 1
+            fi
+            cp "$jar" dist/
+          done
+          ls -l dist
+
+      - name: Check the tag matches the version
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.manifest.outputs.version }}
+        run: |
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::The tag $TAG does not match the version in build.gradle, $VERSION. Tag the commit v$VERSION."
+            exit 1
+          fi
+
+      # Which sites to publish to: each one whose token secret and project
+      # variable are both set. Secrets cannot be read in a job's `if`, so
+      # this step tells the publishing jobs.
+      - name: Choose the sites to publish to
+        id: sites
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          HANGAR_TOKEN: ${{ secrets.HANGAR_TOKEN }}
+          HANGAR_PROJECT: ${{ vars.HANGAR_PROJECT }}
+        run: |
+          site() {
+            if [ -n "$2" ] && [ -n "$3" ]; then
+              echo "$1=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$1=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::Not publishing to $1: its token secret or project variable is not set."
+            fi
+          }
+          site modrinth "$MODRINTH_TOKEN" "$MODRINTH_PROJECT_ID"
+          site curseforge "$CURSEFORGE_TOKEN" "$CURSEFORGE_PROJECT_ID"
+          site hangar "$HANGAR_TOKEN" "$HANGAR_PROJECT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jars
+          path: dist/
+          if-no-files-found: error
+
+  github:
+    name: GitHub release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: jars
+          path: dist
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.build.outputs.version }}
+          CHANNEL: ${{ needs.build.outputs.channel }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            # A rerun: replace the jars on the release that is there.
+            gh release upload "$TAG" dist/*.jar --clobber
+          else
+            prerelease=()
+            if [ "$CHANNEL" != release ]; then prerelease=(--prerelease); fi
+            gh release create "$TAG" dist/*.jar --verify-tag --generate-notes \
+              --title "NodeBB Integration $VERSION" "${prerelease[@]}"
+          fi
+
+  mods:
+    # A skipped job shows its name unevaluated, so it starts with fixed text.
+    name: Modrinth and CurseForge (${{ matrix.jar.versionNumber }})
+    needs: build
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') &&
+      (needs.build.outputs.modrinth == 'true' || needs.build.outputs.curseforge == 'true')
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      # Gentle on the sites' rate limits.
+      max-parallel: 4
+      matrix:
+        jar: ${{ fromJSON(needs.build.outputs.jars) }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: jars
+          path: dist
+
+      # mc-publish takes one item a line.
+      - name: Read the jar's tags
+        id: jar
+        env:
+          JAR: ${{ toJSON(matrix.jar) }}
+        run: |
+          lines() {
+            echo "$1<<EOF"
+            jq -r "$2" <<< "$JAR"
+            echo "EOF"
+          }
+          {
+            echo "file=dist/$(basename "$(jq -r .file <<< "$JAR")")"
+            lines loaders '.loaders[]'
+            lines game-versions '.gameVersions[]'
+            lines dependencies '.dependencies[]'
+            lines java '.java[]'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Publish to Modrinth
+        if: needs.build.outputs.modrinth == 'true' && matrix.jar.modrinth
+        # v3.3.2
+        uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419
+        with:
+          modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          files: ${{ steps.jar.outputs.file }}
+          name: ${{ matrix.jar.name }}
+          version: ${{ matrix.jar.versionNumber }}
+          version-type: ${{ needs.build.outputs.channel }}
+          changelog: See https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}
+          loaders: ${{ steps.jar.outputs.loaders }}
+          game-versions: ${{ steps.jar.outputs.game-versions }}
+          game-version-filter: none
+          dependencies: ${{ steps.jar.outputs.dependencies }}
+          java: ${{ steps.jar.outputs.java }}
+          environment: server
+
+      - name: Publish to CurseForge
+        if: needs.build.outputs.curseforge == 'true' && matrix.jar.curseforge
+        # v3.3.2
+        uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419
+        with:
+          curseforge-id: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          files: ${{ steps.jar.outputs.file }}
+          name: ${{ matrix.jar.name }}
+          version: ${{ matrix.jar.versionNumber }}
+          version-type: ${{ needs.build.outputs.channel }}
+          changelog: See https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}
+          loaders: ${{ steps.jar.outputs.loaders }}
+          game-versions: ${{ steps.jar.outputs.game-versions }}
+          game-version-filter: none
+          dependencies: ${{ steps.jar.outputs.dependencies }}
+          java: ${{ steps.jar.outputs.java }}
+          environment: server
+
+  hangar:
+    name: Hangar
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') && needs.build.outputs.hangar == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: jars
+          path: dist
+
+      # One Hangar version, with a file for each platform: the Paper plugin
+      # and the Velocity plugin. The request is the one PaperMC's own
+      # hangar-publish-plugin makes.
+      - name: Publish to Hangar
+        env:
+          HANGAR_TOKEN: ${{ secrets.HANGAR_TOKEN }}
+          HANGAR_PROJECT: ${{ vars.HANGAR_PROJECT }}
+          VERSION: ${{ needs.build.outputs.version }}
+          CHANNEL: ${{ needs.build.outputs.channel }}
+          CHANGELOG: See https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}
+        run: |
+          api=https://hangar.papermc.io/api/v1
+          # Hangar's default channels are Release and Snapshot.
+          if [ "$CHANNEL" = release ]; then channel=Release; else channel=Snapshot; fi
+
+          jars=$(jq -c '[.jars[] | select(.hangarPlatform)]' dist/manifest.json)
+          upload=$(jq -n --arg version "$VERSION" --arg channel "$channel" --arg changelog "$CHANGELOG" --argjson jars "$jars" '{
+            version: $version,
+            channel: $channel,
+            description: $changelog,
+            pluginDependencies: ($jars | map({key: .hangarPlatform, value: []}) | from_entries),
+            platformDependencies: ($jars | map({key: .hangarPlatform, value: .hangarPlatformVersions}) | from_entries),
+            files: ($jars | map({platforms: [.hangarPlatform]}))
+          }')
+          echo "$upload" > upload.json
+          jq . upload.json
+
+          files=()
+          while read -r jar; do
+            files+=(-F "files=@dist/$(basename "$jar");type=application/java-archive")
+          done < <(jq -r '.[].file' <<< "$jars")
+
+          token=$(curl -fsS -X POST "$api/authenticate?apiKey=$HANGAR_TOKEN" | jq -r .token)
+          echo "::add-mask::$token"
+          curl -sS --fail-with-body -X POST "$api/projects/$HANGAR_PROJECT/upload" \
+            -H "Authorization: $token" \
+            -F "versionUpload=<upload.json;type=application/json" \
+            "${files[@]}"

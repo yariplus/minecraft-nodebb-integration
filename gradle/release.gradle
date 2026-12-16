@@ -1,0 +1,169 @@
+// The release manifest: which jars a release publishes, and where, with the
+// loaders and Minecraft versions each is tagged with. The release workflow
+// (.github/workflows/build.yml) reads it, so a new module needs no change
+// there, only the properties below in its own build.
+//
+//   ./gradlew releaseManifest
+//
+// writes build/release/manifest.json. Each module that publishes a jar sets:
+//
+//   ext.minecraftRange    the Minecraft versions it runs on, as its mod
+//                         metadata states them: Fabric's '>=1.20.5 <1.21.2'
+//                         or '~1.21.11', or Forge's '[1.21.1,1.21.2)'.
+//                         Required for every mod module.
+//   ext.releaseLoaders    the loaders it is tagged with. Optional for mods,
+//                         whose folder names them: fabric/ is Fabric and
+//                         Quilt, neoforge/ NeoForge, forge/ MinecraftForge.
+//   ext.hangarPlatform    for a plugin on Hangar: PAPER or VELOCITY.
+//   ext.hangarPlatformVersions  that platform's versions, if not Minecraft's.
+//
+// The range is turned into the Minecraft releases inside it, from Mojang's
+// list of versions. -PminecraftVersionManifest=<file> reads a saved copy of
+// that list instead, to work offline.
+
+def mojangVersionManifest = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'
+
+// Minecraft versions such as 1.21.11 and 26.1.2, compared number by number.
+def compareVersions = { String a, String b ->
+  def x = a.tokenize('.').collect { it as int }
+  def y = b.tokenize('.').collect { it as int }
+  for (int i = 0; i < Math.max(x.size(), y.size()); i++) {
+    int c = (i < x.size() ? x[i] : 0) <=> (i < y.size() ? y[i] : 0)
+    if (c != 0) return c
+  }
+  return 0
+}
+
+// A range, in Fabric's or Forge's syntax, as a test of one version.
+def parseRange = { String range ->
+  range = range.trim()
+  def tests = []
+  def interval = range =~ /^([\[(])\s*([^,\])]*)\s*(?:,\s*([^\])]*)\s*)?([\])])$/
+  if (interval.matches()) {
+    def (open, low, high, close) = [interval.group(1), interval.group(2), interval.group(3), interval.group(4)]
+    if (high == null) {
+      // [1.12.2] is that version alone.
+      tests << { v -> compareVersions(v, low) == 0 }
+    } else {
+      if (low) tests << { v -> open == '[' ? compareVersions(v, low) >= 0 : compareVersions(v, low) > 0 }
+      if (high) tests << { v -> close == ']' ? compareVersions(v, high) <= 0 : compareVersions(v, high) < 0 }
+    }
+  } else {
+    range.split(/\s+/).each { String part ->
+      def m = part =~ /^(>=|<=|>|<|=|~)?(\d+(?:\.\d+)*)$/
+      if (!m.matches()) throw new GradleException("Cannot read the Minecraft range '${range}'")
+      def (op, ver) = [m.group(1) ?: '=', m.group(2)]
+      switch (op) {
+        case '>=': tests << { v -> compareVersions(v, ver) >= 0 }; break
+        case '>': tests << { v -> compareVersions(v, ver) > 0 }; break
+        case '<=': tests << { v -> compareVersions(v, ver) <= 0 }; break
+        case '<': tests << { v -> compareVersions(v, ver) < 0 }; break
+        case '=': tests << { v -> compareVersions(v, ver) == 0 }; break
+        case '~':
+          // As in Fabric: ~1.21.11 is 1.21.11 up to, not including, 1.22.
+          def n = ver.tokenize('.')
+          def next = n.size() > 1 ? "${n[0]}.${(n[1] as int) + 1}" : "${(n[0] as int) + 1}"
+          tests << { v -> compareVersions(v, ver) >= 0 && compareVersions(v, next) < 0 }
+          break
+      }
+    }
+  }
+  return { String v -> tests.every { it(v) } }
+}
+
+def loaderNames = [neoforge: 'NeoForge', forge: 'MinecraftForge', bungeecord: 'BungeeCord']
+
+// The release channel Modrinth and CurseForge file a version under.
+def channelOf = { String version ->
+  def v = version.toLowerCase()
+  if (v.contains('alpha') || v.contains('snapshot')) return 'alpha'
+  if (v.contains('beta') || v.contains('-rc') || v.contains('-pre')) return 'beta'
+  return 'release'
+}
+
+tasks.register('releaseManifest') {
+  group = 'publishing'
+  description = 'Writes build/release/manifest.json: the jars a release publishes, and their loaders and Minecraft versions.'
+  def output = layout.buildDirectory.file('release/manifest.json')
+  outputs.file(output)
+  // Mojang's list changes with each Minecraft release.
+  outputs.upToDateWhen { false }
+  notCompatibleWithConfigurationCache('reads the release properties of every module')
+
+  doLast {
+    def source = findProperty('minecraftVersionManifest') ?: mojangVersionManifest
+    def text = source ==~ /^https?:.*/ ? new URL(source).getText('UTF-8') : file(source).getText('UTF-8')
+    // Oldest first, releases only: snapshots are not tagged.
+    def releases = new groovy.json.JsonSlurper().parseText(text).versions
+      .findAll { it.type == 'release' }
+      .collect { it.id as String }
+      .findAll { it ==~ /\d+(\.\d+)*/ }
+      .sort { a, b -> compareVersions(a, b) }
+
+    def version = project.version.toString()
+    def jars = []
+    rootProject.subprojects.sort { it.path }.each { p ->
+      def folder = rootDir.toPath().relativize(p.projectDir.toPath()).toString().replace('\\', '/')
+      def file = "${folder}/build/libs/${p.base.archivesName.get()}-${p.version}.jar"
+      def kind = folder.tokenize('/')[0]
+      def isMod = kind in ['fabric', 'neoforge', 'forge']
+
+      if (folder == 'common') return
+      if (folder == 'universal') {
+        // Bukkit, Sponge, Velocity and BungeeCord in one jar: on GitHub only,
+        // as each site has the jar for its own platform.
+        jars << [project: p.path, file: file, modrinth: false, curseforge: false]
+        return
+      }
+
+      def range = p.findProperty('minecraftRange')
+      if (range == null) {
+        throw new GradleException("${p.path} has no ext.minecraftRange, so the release does not know which Minecraft versions to tag its jar with.")
+      }
+      def inRange = parseRange(range.toString())
+      def gameVersions = releases.findAll { inRange(it) }
+      if (gameVersions.isEmpty()) {
+        throw new GradleException("${p.path}: no Minecraft release is in its range '${range}'.")
+      }
+      def loaders = p.findProperty('releaseLoaders') ?: [
+        fabric: ['fabric', 'quilt'],
+        neoforge: ['neoforge'],
+        forge: ['forge'],
+      ][kind]
+      if (!loaders) throw new GradleException("${p.path} has no ext.releaseLoaders.")
+
+      // The oldest Java it runs on: the version it is compiled for.
+      def compile = p.tasks.named('compileJava', JavaCompile).get()
+      def java = compile.options.release.getOrNull() ?:
+        p.extensions.findByType(JavaPluginExtension)?.toolchain?.languageVersion?.getOrNull()?.asInt() ?: 25
+
+      def jar = [
+        project: p.path,
+        file: file,
+        name: "NodeBB Integration ${version} for ${loaders.collect { loaderNames[it] ?: it.capitalize() }.join('/')} ${gameVersions.size() == 1 ? gameVersions[0] : gameVersions[0] + '–' + gameVersions[-1]}",
+        // Unique on each site, which keeps one list of versions for all the jars.
+        versionNumber: "${version}+${p.name.replaceFirst(/^nodebb-integration-/, '')}",
+        loaders: loaders,
+        minecraftRange: range.toString(),
+        gameVersions: gameVersions,
+        java: [java.toString()],
+        // In mc-publish's syntax: the slug on Modrinth and CurseForge.
+        dependencies: kind == 'fabric' ? ['fabric-api(required)'] : [],
+        modrinth: true,
+        // CurseForge's mod section takes mods only: its plugins are on dev.bukkit.org.
+        curseforge: isMod,
+      ]
+      if (p.hasProperty('hangarPlatform')) {
+        jar.hangarPlatform = p.hangarPlatform
+        jar.hangarPlatformVersions = p.findProperty('hangarPlatformVersions') ?: gameVersions
+      }
+      jars << jar
+    }
+
+    def manifest = [version: version, channel: channelOf(version), jars: jars]
+    def out = output.get().asFile
+    out.parentFile.mkdirs()
+    out.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(manifest)) + '\n'
+    logger.lifecycle("Wrote ${jars.size()} jars to ${rootDir.toPath().relativize(out.toPath())}")
+  }
+}

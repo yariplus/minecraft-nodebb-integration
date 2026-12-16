@@ -1,5 +1,7 @@
 .*
 !/.gitignore
+# GitHub Actions workflows.
+!/.github/
 !/.gitattributes
 
 target/

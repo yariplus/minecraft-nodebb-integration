@@ -40,8 +40,12 @@ dependencies {
 
 // Minecraft 26 requires Java 25, the root project's default.
 
+// The Minecraft versions the mod runs on, in its metadata's own range
+// syntax. The release manifest (gradle/release.gradle) reads it too.
+ext.minecraftRange = '~' + minecraftVersion
+
 processResources {
-  def props = [version: project.version.toString(), minecraft: '~' + minecraftVersion, java: '25']
+  def props = [version: project.version.toString(), minecraft: minecraftRange, java: '25']
   inputs.properties(props)
   filesMatching('fabric.mod.json') {
     expand(props)

@@ -4,6 +4,12 @@ plugins {
 
 description = 'Minecraft Plugin NodeBB Integration for Sponge'
 
+// Where and how a release publishes this jar (see gradle/release.gradle):
+// the loaders and Minecraft versions it is tagged with on Modrinth. Sponge
+// API 17 is Minecraft 1.21.10.
+ext.releaseLoaders = ['sponge']
+ext.minecraftRange = '>=1.21.10'
+
 repositories {
   // Sponge
   maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }

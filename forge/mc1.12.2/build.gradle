@@ -27,6 +27,11 @@ unimined.minecraft {
   }
 }
 
+// The Minecraft versions the mod runs on, for the release manifest
+// (gradle/release.gradle). The mod's metadata here names no range: it is
+// built for 1.12.2 alone.
+ext.minecraftRange = '[1.12.2]'
+
 evaluationDependsOn(':nodebb-integration-common')
 def commonProject = project(':nodebb-integration-common')
 

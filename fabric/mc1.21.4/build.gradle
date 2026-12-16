@@ -44,8 +44,12 @@ tasks.withType(JavaCompile).configureEach {
   options.release = 21
 }
 
+// The Minecraft versions the mod runs on, in its metadata's own range
+// syntax. The release manifest (gradle/release.gradle) reads it too.
+ext.minecraftRange = '>=1.21.2 <1.21.5'
+
 processResources {
-  def props = [version: project.version.toString(), minecraft: '>=1.21.2 <1.21.5', java: '21']
+  def props = [version: project.version.toString(), minecraft: minecraftRange, java: '21']
   inputs.properties(props)
   filesMatching('fabric.mod.json') {
     expand(props)
