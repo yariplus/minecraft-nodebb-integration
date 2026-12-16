@@ -156,6 +156,17 @@ public class MinecraftServerEvents {
         });
     }
 
+    /** The forum says a player was linked or unlinked: {id, linked}. */
+    public static void onPlayerLink(final Object args) {
+        if (!(args instanceof JSONObject)) return;
+        final JSONObject data = (JSONObject) args;
+
+        final UUID id = parseUUID(data.optString("id", ""));
+        if (id == null || !data.has("linked")) return;
+
+        LinkRequirement.onLinkChange(id, data.optBoolean("linked", false));
+    }
+
     // The forum may send ids with or without dashes.
     private static UUID parseUUID(String id) {
         if (id.length() == 32) {

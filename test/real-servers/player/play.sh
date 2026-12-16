@@ -44,11 +44,14 @@ grep -q '^pauseOnLostFocus:' "$game/options.txt" \
   && sed -i 's/^pauseOnLostFocus:.*/pauseOnLostFocus:false/' "$game/options.txt" \
   || echo 'pauseOnLostFocus:false' >> "$game/options.txt"
 
-trap '"$HERE/stop.sh" "$name" > /dev/null' EXIT
+launcher=
+# Prism's launcher stays open after the game closes: close it too.
+trap '[[ -n $launcher ]] && kill "$launcher" 2> /dev/null; "$HERE/stop.sh" "$name" > /dev/null' EXIT
 "$HERE/start.sh" "$name" || die "The server didn't connect to the forum."
 
 echo "Launching $instance"
 prismlauncher --launch "$instance" --server "localhost:$(property "$name" server-port)" > /dev/null 2>&1 &
+launcher=$!
 # Prism may download the game first.
 timeout 600 bash -c "until grep -q 'joined the game' '$log'; do sleep 2; done" || die "No player joined."
 player=$(grep 'joined the game' "$log" | tail -1 | sed -E 's/.* ([A-Za-z0-9_]{2,16}) joined the game.*/\1/')
@@ -66,12 +69,20 @@ in_game "test-chat $tag"
 in_game "/say test-say $tag"
 in_game "/scoreboard objectives add testobj dummy"
 in_game "/scoreboard players set $player testobj $score"
+expect=$(node "$P/link-expect.js" "$id")
 in_game "/link"
 
-# /link: the link must be in chat, and link the player to the test user.
+# /link: the link must be in chat, and link the player to the test user. A
+# player who is linked, on a forum that doesn't let players be shared, is told
+# to unlink first and gets no link.
 url=$(tail -n +$((start + 1)) "$gamelog" | grep -oE 'https?://[^ ]*/m/link/[^ ]+' | tail -1)
-pass $([[ -n $url ]]; echo $?) "/link showed a link: ${url:-none}"
-if [[ -n $url ]]; then
+if [[ $expect == unlink-first ]]; then
+  told=$(tail -n +$((start + 1)) "$gamelog" | grep -c 'unlink it on the forum first')
+  pass $([[ -z $url && $told -gt 0 ]]; echo $?) "/link said to unlink first, with no link (shared players are off): link ${url:-none}"
+else
+  pass $([[ -n $url ]]; echo $?) "/link showed a link: ${url:-none}"
+fi
+if [[ -n $url && $expect == link ]]; then
   if node "$P/forum-user.js" linked "$id" > /dev/null; then had=1; else had=; fi
   node "$P/forum-user.js" link "$url" > /dev/null
   node "$P/forum-user.js" linked "$id" > /dev/null; pass $? "the link linked $player to $FORUM_USER"
