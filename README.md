@@ -84,7 +84,7 @@ Role | Reports
 
 Every minute, a server in `backend` role sends what the proxy can't know: its TPS, world, game type, scoreboards, placeholders and plugins or mods. Set its name on the proxy, such as `lobby`, with `/nodebb servername lobby` or **Server Name** in `settings.yml`, so that the forum can show these beside that server. It leaves the players, their count and limit, the server list, MOTD, icon and version to the proxy, and sends `stop` when it shuts down.
 
-This needs a forum that accepts the `backendStatus` event (yariplus/nodebb-plugin-minecraft-integration#186). An older forum refuses it, and nothing changes there: the server says so once in its console, keeps sending chat, and sends no `stop`. It tries again after each reconnect, in case the forum was updated.
+This needs a forum that accepts the `backendStatus` event (yariplus/nodebb-plugin-minecraft-integration#186, implemented in yariplus/nodebb-plugin-minecraft-integration#189). An older forum refuses it, and nothing changes there: the server says so once in its console, keeps sending chat, and sends no `stop`. It tries again after each reconnect, in case the forum was updated.
 
 The event is `plugins.MinecraftIntegration.backendStatus`, with:
 
