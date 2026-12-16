@@ -52,8 +52,13 @@ jobs:
 
       # The first build downloads and decompiles Minecraft for each mod
       # module, with Fabric Loom, ForgeGradle, NeoForge and Unimined. Their
-      # caches are in ~/.gradle and in the project's .gradle folder.
-      - uses: actions/cache@v6
+      # caches are in ~/.gradle and in the project's .gradle folder, about
+      # 7 GB together. GitHub keeps 10 GB of caches for a repository, and a
+      # pull request cannot use another's, so only master saves one: every
+      # build starts from master's latest.
+      - name: Restore the Gradle cache
+        id: cache
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.gradle/caches
@@ -66,6 +71,20 @@ jobs:
 
       - name: Build
         run: ./gradlew build releaseManifest --stacktrace
+
+      # Saved from master when the build files changed, which changes the
+      # key: a cache under an existing key cannot be replaced.
+      - name: Save the Gradle cache
+        if: github.ref == 'refs/heads/master' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.gradle/jdks
+            .gradle/loom-cache
+            .gradle/mavenizer
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
       - name: Read the release manifest
         id: manifest
