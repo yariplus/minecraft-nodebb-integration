@@ -81,13 +81,35 @@ public abstract class PluginConfig implements IPluginConfig {
 	private static final String RUN_ID = java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 16);
 	public String getInstanceId() { return RUN_ID; }
 
+	// A backend server's name on its proxy, such as lobby, for the forum to
+	// show its details beside that server. Empty if not set.
+	public String getProxyServerName() { return ""; }
+	public void setProxyServerName(String name) {}
+
 	// Names of placeholders to resolve and send in the status, without the percent signs.
 	public List<String> getPlaceholders() { return new ArrayList<>(); }
 
 	// Permission groups kept in step with the forum's groups of the same
-	// names, both ways. None at first: a forum admin can give a player any of
-	// these, so the server owner chooses them.
-	public List<String> getLinkedGroups() { return new ArrayList<>(); }
+	// names, each with how. None at first: a forum admin can give a player
+	// any of these, so the server owner chooses them.
+	public List<com.radiofreederp.nodebbintegration.ranks.LinkedGroup> getLinkedGroups() { return new ArrayList<>(); }
+
+	// The plugin's own folder, for files it keeps besides the settings, or null.
+	public java.io.File getDataFolder() { return null; }
+
+	// Whether players must link their player to a forum account to play.
+	// Off at first.
+	public com.radiofreederp.nodebbintegration.LinkRequirement.Mode getRequireLinking() {
+		return com.radiofreederp.nodebbintegration.LinkRequirement.Mode.OFF;
+	}
+
+	// In nice mode, how long an unlinked player may play from their first join.
+	public static double defLinkingGraceDays = 7;
+	public double getLinkingGraceDays() { return defLinkingGraceDays; }
+
+	// The commands an unlinked player may still run once restricted.
+	public static List<String> defUnlinkedCommands = Arrays.asList("link", "register");
+	public List<String> getUnlinkedCommands() { return new ArrayList<>(defUnlinkedCommands); }
 
 	public static JSONObject setPlayerVotes(JSONObject req) {
 		return new JSONObject();

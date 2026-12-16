@@ -27,6 +27,7 @@ public class CommandNodeBB extends MinecraftCommand {
         "&e/nodebb name [name] &r- Get or set the forum name.",
         "&e/nodebb socket [address] &r- Get or set the socket.io address.",
         "&e/nodebb role [standalone|proxy|backend] &r- Get or set what this server reports.",
+        "&e/nodebb servername [name|none] &r- Get or set a backend server's name on its proxy.",
         "&e/nodebb settings &r- View all settings values.",
         "&e/nodebb reset &r- Return all settings values to defaults.",
         "&e/nodebb messages &r- List, view and edit the messages players see.",
@@ -116,9 +117,13 @@ public class CommandNodeBB extends MinecraftCommand {
                         server.sendMessage(sender, "socket.io namespace is " + config.getSocketNamespace());
                         server.sendMessage(sender, "socket.io transports is " + config.getSocketTransportsAsString());
                         server.sendMessage(sender, "Role is " + config.getRole().getName());
+                        server.sendMessage(sender, "Server Name is " + serverName(config.getProxyServerName()));
                         break;
                     case "role":
                         server.sendMessage(sender, "Role is " + config.getRole().getName());
+                        break;
+                    case "servername":
+                        server.sendMessage(sender, "Server Name is " + serverName(config.getProxyServerName()));
                         break;
                     case "name":
                         server.sendMessage(sender, "Forum Name is " + config.getForumName());
@@ -200,6 +205,17 @@ public class CommandNodeBB extends MinecraftCommand {
                         Logger.log("Set role to " + role.getName());
                         config.save();
                         break;
+                    case "servername":
+                        String name = "none".equalsIgnoreCase(value.trim()) ? "" : value.trim();
+                        if (name.length() > 64) {
+                            server.sendMessage(sender, "Server Name may be up to 64 characters.");
+                            break;
+                        }
+                        config.setProxyServerName(name);
+                        server.sendMessage(sender, "Set Server Name to " + serverName(name));
+                        Logger.log("Set Server Name to " + serverName(name));
+                        config.save();
+                        break;
                     case "namespace":
                         config.setSocketNamespace(value);
                         server.sendMessage(sender, "Set new Socket Namespace: " + value);
@@ -217,6 +233,10 @@ public class CommandNodeBB extends MinecraftCommand {
         }
 
         return true;
+    }
+
+    private static String serverName(String name) {
+        return name.isEmpty() ? "not set" : name;
     }
 
     private void help(Object sender) {

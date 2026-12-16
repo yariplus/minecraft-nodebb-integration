@@ -1,5 +1,7 @@
 package com.radiofreederp.nodebbintegration.configuration;
 
+import com.radiofreederp.nodebbintegration.LinkRequirement;
+import com.radiofreederp.nodebbintegration.ranks.LinkedGroup;
 import com.radiofreederp.nodebbintegration.utils.InstanceId;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import org.yaml.snakeyaml.DumperOptions;
@@ -32,13 +34,18 @@ public class YamlPluginConfig extends PluginConfig {
 	private static final String KEY_SOCKET_NAMESPACE = ConfigKey.SOCKETNAMESPACE.getKey();
 	private static final String KEY_ROLE = "Role";
 	private static final String KEY_INSTANCE_ID = "Instance ID";
+	private static final String KEY_SERVER_NAME = "Server Name";
 	private static final String KEY_PLACEHOLDERS = "Placeholders";
 	private static final String KEY_LINKED_GROUPS = "Linked Groups";
+	private static final String KEY_REQUIRE_LINKING = "Require Linking";
+	private static final String KEY_LINKING_GRACE_DAYS = "Linking Grace Days";
+	private static final String KEY_UNLINKED_COMMANDS = "Commands While Unlinked";
 
 	// Set by init(), which the parent constructor calls. Don't give these initial values here.
 	private File settingsFile;
 	private String instanceId;
 	private Map<String, Object> settings;
+	private List<LinkedGroup> linkedGroups;
 
 	/**
 	 * @param dataFolder The plugin's own folder, created if needed.
@@ -81,13 +88,26 @@ public class YamlPluginConfig extends PluginConfig {
 		complete.put(KEY_SOCKET_NAMESPACE, getString(KEY_SOCKET_NAMESPACE, defSocketNamespace));
 		complete.put(KEY_ROLE, getRole().getName());
 		complete.put(KEY_INSTANCE_ID, getString(KEY_INSTANCE_ID, ""));
+		complete.put(KEY_SERVER_NAME, getString(KEY_SERVER_NAME, ""));
 		complete.put(KEY_PLACEHOLDERS, getPlaceholders());
-		complete.put(KEY_LINKED_GROUPS, getLinkedGroups());
+		// Kept as written, options and all.
+		Object linked = settings.get(KEY_LINKED_GROUPS);
+		complete.put(KEY_LINKED_GROUPS, linked instanceof List ? linked : new ArrayList<>());
+		complete.put(KEY_REQUIRE_LINKING, getRequireLinking().getName());
+		double graceDays = getLinkingGraceDays();
+		complete.put(KEY_LINKING_GRACE_DAYS, graceDays == Math.rint(graceDays) ? (Object) (long) graceDays : (Object) graceDays);
+		complete.put(KEY_UNLINKED_COMMANDS, getUnlinkedCommands());
 		settings = complete;
+
+		List<String> problems = new ArrayList<>();
+		linkedGroups = LinkedGroup.parse(linked, problems);
+		for (String problem : problems) Logger.notice(problem);
 
 		save();
 
-		PluginMessages.load(settingsFile.getAbsoluteFile().getParentFile());
+		File folder = settingsFile.getAbsoluteFile().getParentFile();
+		PluginMessages.load(folder);
+		LinkRequirement.load(folder);
 	}
 
 	// Save configuration to disk.
@@ -168,6 +188,13 @@ public class YamlPluginConfig extends PluginConfig {
 
 	@Override public void setRole(Role role) { settings.put(KEY_ROLE, role.getName()); }
 
+	// The forum takes up to 64 characters, as with the servers a proxy lists.
+	@Override public String getProxyServerName() {
+		String name = getString(KEY_SERVER_NAME, "").trim();
+		return name.length() > 64 ? name.substring(0, 64) : name;
+	}
+	@Override public void setProxyServerName(String name) { settings.put(KEY_SERVER_NAME, name == null ? "" : name.trim()); }
+
 	@Override public List<String> getPlaceholders() {
 		List<String> names = new ArrayList<>();
 		Object value = settings.get(KEY_PLACEHOLDERS);
@@ -177,16 +204,44 @@ public class YamlPluginConfig extends PluginConfig {
 		return names;
 	}
 
-	@Override public List<String> getLinkedGroups() {
-		List<String> names = new ArrayList<>();
-		Object value = settings.get(KEY_LINKED_GROUPS);
-		if (value instanceof List) {
-			for (Object name : (List<?>) value) {
-				if (name == null) continue;
-				String group = String.valueOf(name).trim();
-				if (!group.isEmpty() && !names.contains(group)) names.add(group);
-			}
+	@Override public List<LinkedGroup> getLinkedGroups() {
+		return linkedGroups == null ? new ArrayList<>() : new ArrayList<>(linkedGroups);
+	}
+
+	@Override public File getDataFolder() {
+		return settingsFile == null ? null : settingsFile.getAbsoluteFile().getParentFile();
+	}
+
+	// Off unless set to nice or strict. Anything else is reported and read as off.
+	@Override public LinkRequirement.Mode getRequireLinking() {
+		String value = getString(KEY_REQUIRE_LINKING, "off");
+		LinkRequirement.Mode mode = LinkRequirement.Mode.fromName(value);
+		if (mode == null) {
+			if (!value.equals(warnedRequireLinking)) Logger.notice("Require Linking should be off, nice or strict, not \"" + value + "\". It is off.");
+			warnedRequireLinking = value;
+			return LinkRequirement.Mode.OFF;
 		}
+		return mode;
+	}
+	private String warnedRequireLinking;
+
+	@Override public double getLinkingGraceDays() {
+		Object value = settings.get(KEY_LINKING_GRACE_DAYS);
+		if (value instanceof Number && ((Number) value).doubleValue() >= 0) return ((Number) value).doubleValue();
+		if (value != null) {
+			try {
+				double days = Double.parseDouble(String.valueOf(value).trim());
+				if (days >= 0) return days;
+			} catch (NumberFormatException ignored) {}
+		}
+		return defLinkingGraceDays;
+	}
+
+	@Override public List<String> getUnlinkedCommands() {
+		Object value = settings.get(KEY_UNLINKED_COMMANDS);
+		if (!(value instanceof List)) return super.getUnlinkedCommands();
+		List<String> names = new ArrayList<>();
+		for (Object name : (List<?>) value) if (name != null && !String.valueOf(name).trim().isEmpty()) names.add(String.valueOf(name).trim());
 		return names;
 	}
 
