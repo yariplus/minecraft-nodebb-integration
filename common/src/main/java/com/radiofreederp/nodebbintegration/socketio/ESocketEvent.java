@@ -2,6 +2,8 @@ package com.radiofreederp.nodebbintegration.socketio;
 
 public interface ESocketEvent {
 	String SERVER_STATUS = "status";
+	// The partial status of a server behind a proxy that shares its API key.
+	String BACKEND_STATUS = "backendStatus";
 	String SERVER_PING = "ping";
 	String INSTANCE_STOP = "stop";
 	String OFFLINE_PLAYERS = "offlinePlayers";

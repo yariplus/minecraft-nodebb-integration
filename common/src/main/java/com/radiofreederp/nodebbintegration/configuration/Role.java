@@ -14,7 +14,11 @@ public enum Role {
     /** A proxy whose servers share its API key. Reports who is online, leaves chat to the servers. */
     PROXY(true, false, true),
 
-    /** A server behind a proxy that shares its API key. Reports chat, leaves the rest to the proxy. */
+    /**
+     * A server behind a proxy that shares its API key. Reports chat, and what
+     * the proxy can't know (TPS, world, scoreboards, placeholders, plugins)
+     * in a partial status. Leaves the rest to the proxy.
+     */
     BACKEND(false, true, false);
 
     private final boolean sendsJoinQuit;
@@ -31,6 +35,8 @@ public enum Role {
     public boolean sendsChat() { return sendsChat; }
     /** The status report and the ping that keeps the server shown as online. */
     public boolean sendsStatus() { return sendsStatus; }
+    /** The partial status that leaves the players, limit, MOTD and the like to the proxy. */
+    public boolean sendsBackendStatus() { return this == BACKEND; }
     /**
      * Web chat and forum notifications. The forum sends them to every instance
      * using the API key, so behind a proxy that shares it, only the proxy shows them.

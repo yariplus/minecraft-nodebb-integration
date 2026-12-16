@@ -80,7 +80,35 @@ Role | Reports
 ---------------|-------------
 **standalone** | Everything. The default, for an instance with its own API key.
 **proxy** | Joins, quits and the status. Chat is left to the servers.
-**backend** | Chat only. Joins, quits and the status are left to the proxy, which also shows the forum's web chat and notifications.
+**backend** | Chat, and a partial status (see below). Joins, quits, the players and the rest of the status are left to the proxy, which also shows the forum's web chat and notifications.
+
+#### A backend's status
+
+Every minute, a server in `backend` role sends what the proxy can't know: its TPS, world, game type, scoreboards, placeholders and plugins or mods. Set its name on the proxy, such as `lobby`, with `/nodebb servername lobby` or **Server Name** in `settings.yml`, so that the forum can show these beside that server. It leaves the players, their count and limit, the server list, MOTD, icon and version to the proxy, and sends `stop` when it shuts down.
+
+This needs a forum that accepts the `backendStatus` event (yariplus/nodebb-plugin-minecraft-integration#186, implemented in yariplus/nodebb-plugin-minecraft-integration#189). An older forum refuses it, and nothing changes there: the server says so once in its console, keeps sending chat, and sends no `stop`. It tries again after each reconnect, in case the forum was updated.
+
+The event is `plugins.MinecraftIntegration.backendStatus`, with:
+
+```json
+{
+  "key": "<API key>",
+  "timestamp": 1797380000000,
+  "instance": "<Instance ID>",
+  "server": "lobby",
+  "name": "<the server's own name>",
+  "tps": "20.0",
+  "gametype": "DEFAULT",
+  "map": "world",
+  "plugins": [{"name": "LuckPerms", "version": "5.4.0"}],
+  "mods": [{"name": "Lithium", "version": "0.14.0"}],
+  "objectives": [{"name": "kills", "displayname": "Kills", "criteria": "playerKillCount", "displayslot": "SIDEBAR",
+                  "entries": [{"id": "<player UUID>", "name": "Steve", "score": 3}]}],
+  "placeholders": {"server_name": "Lobby"}
+}
+```
+
+`server` is empty if **Server Name** is not set. `mods` is sent only by a modded server, and `placeholders` only when some are set and resolve. The fields have the same form as in the full `status` event. The `stop` it sends at shutdown is `{"key", "instance"}`, as a proxy's is, and is sent only if the forum accepted its status since it last connected.
 
 #### More than one proxy
 
@@ -139,6 +167,7 @@ Option | Usage
 **SocketIO Transports** | Advanced use only. Default is `polling` and `websocket`
 **SocketIO Namespace** | Advanced use only. Default is `plugins.MinecraftIntegration`
 **Role** | `standalone`, `proxy` or `backend`. See "On a Velocity or BungeeCord proxy" above. Default is `standalone`
+**Server Name** | For a server in `backend` role: its name on the proxy, such as `lobby`, up to 64 characters. Default is empty. See "A backend's status" above
 **Instance ID** | Tells this server apart from others that share its API key, such as the other proxies of a network. Letters, digits and `_ . : -`, up to 64. Default is empty, for one made from the machine's name and the plugin's folder. See "More than one proxy" above
 **Placeholders** | A list of placeholders to send with the server's status, resolved for the server, not a player. Default is none. See "Placeholders" below.
 **Linked Groups** | A list of permission groups whose members the forum's groups of the same names follow. Each is a name, or a name with options for inherited groups and for taking changes from the forum (back sync). Default is none. See "Linked groups" below.
@@ -295,6 +324,9 @@ Gets or sets the forum name.
 
 **/nodebb role [standalone|proxy|backend]**
 Gets or sets what this server reports to the forum.
+
+**/nodebb servername [name|none]**
+Gets or sets this server's name on its proxy, for a server in `backend` role. `none` clears it.
 
 **/nodebb settings**
 Shows the connection status and all settings.

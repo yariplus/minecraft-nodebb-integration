@@ -34,6 +34,7 @@ public class YamlPluginConfig extends PluginConfig {
 	private static final String KEY_SOCKET_NAMESPACE = ConfigKey.SOCKETNAMESPACE.getKey();
 	private static final String KEY_ROLE = "Role";
 	private static final String KEY_INSTANCE_ID = "Instance ID";
+	private static final String KEY_SERVER_NAME = "Server Name";
 	private static final String KEY_PLACEHOLDERS = "Placeholders";
 	private static final String KEY_LINKED_GROUPS = "Linked Groups";
 	private static final String KEY_REQUIRE_LINKING = "Require Linking";
@@ -87,6 +88,7 @@ public class YamlPluginConfig extends PluginConfig {
 		complete.put(KEY_SOCKET_NAMESPACE, getString(KEY_SOCKET_NAMESPACE, defSocketNamespace));
 		complete.put(KEY_ROLE, getRole().getName());
 		complete.put(KEY_INSTANCE_ID, getString(KEY_INSTANCE_ID, ""));
+		complete.put(KEY_SERVER_NAME, getString(KEY_SERVER_NAME, ""));
 		complete.put(KEY_PLACEHOLDERS, getPlaceholders());
 		// Kept as written, options and all.
 		Object linked = settings.get(KEY_LINKED_GROUPS);
@@ -185,6 +187,13 @@ public class YamlPluginConfig extends PluginConfig {
 	@Override public void setSocketNamespace(String name) { settings.put(KEY_SOCKET_NAMESPACE, name); }
 
 	@Override public void setRole(Role role) { settings.put(KEY_ROLE, role.getName()); }
+
+	// The forum takes up to 64 characters, as with the servers a proxy lists.
+	@Override public String getProxyServerName() {
+		String name = getString(KEY_SERVER_NAME, "").trim();
+		return name.length() > 64 ? name.substring(0, 64) : name;
+	}
+	@Override public void setProxyServerName(String name) { settings.put(KEY_SERVER_NAME, name == null ? "" : name.trim()); }
 
 	@Override public List<String> getPlaceholders() {
 		List<String> names = new ArrayList<>();

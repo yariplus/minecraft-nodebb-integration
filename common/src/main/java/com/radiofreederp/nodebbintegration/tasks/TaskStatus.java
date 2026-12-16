@@ -71,6 +71,11 @@ public class TaskStatus implements Runnable {
             return;
         }
 
+        if (PluginConfig.instance.getRole().sendsBackendStatus()) {
+            sendBackendStatus();
+            return;
+        }
+
         if (!PluginConfig.instance.getRole().sendsStatus()) return;
 
         final String socketEvent = ESocketEvent.SERVER_STATUS;
@@ -113,6 +118,47 @@ public class TaskStatus implements Runnable {
             JSONObject placeholders = getPlaceholders();
             if (placeholders.length() > 0) obj.put("placeholders", placeholders);
 
+        } catch (Exception e) {
+            Logger.log("Error constructing JSON Object for " + socketEvent);
+            e.printStackTrace();
+            return;
+        }
+
+        SocketIOClient.emit(socketEvent, obj, null);
+    }
+
+    // Behind a proxy that shares the API key: only what the proxy can't know.
+    // The players, their counts and limit, the server list, MOTD, icon and
+    // version are the proxy's. Sent as its own event, so that a forum that
+    // doesn't know it refuses it instead of taking it for a full status.
+    private void sendBackendStatus() {
+        final String socketEvent = ESocketEvent.BACKEND_STATUS;
+
+        // Refused by this forum: tried again after the next connect.
+        if (SocketIOClient.refused(socketEvent)) return;
+
+        JSONObject obj = new JSONObject();
+
+        try {
+            obj.put("timestamp", System.currentTimeMillis());
+            obj.put("instance", PluginConfig.instance.getInstanceId());
+
+            // Its name on the proxy, such as lobby. Empty if not set.
+            obj.put("server", PluginConfig.instance.getProxyServerName());
+            obj.put("name", server.getServerName());
+
+            obj.put("tps", server.getTPS());
+            obj.put("gametype", server.getWorldType());
+            obj.put("map", server.getWorldName());
+
+            obj.put("plugins", server.getPluginList());
+            List<JSONObject> mods = server.getModList();
+            if (mods != null) obj.put("mods", new JSONArray(mods));
+
+            obj.put("objectives", server.getScoreboards());
+
+            JSONObject placeholders = getPlaceholders();
+            if (placeholders.length() > 0) obj.put("placeholders", placeholders);
         } catch (Exception e) {
             Logger.log("Error constructing JSON Object for " + socketEvent);
             e.printStackTrace();

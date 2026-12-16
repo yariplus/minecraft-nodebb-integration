@@ -81,6 +81,11 @@ public abstract class PluginConfig implements IPluginConfig {
 	private static final String RUN_ID = java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 16);
 	public String getInstanceId() { return RUN_ID; }
 
+	// A backend server's name on its proxy, such as lobby, for the forum to
+	// show its details beside that server. Empty if not set.
+	public String getProxyServerName() { return ""; }
+	public void setProxyServerName(String name) {}
+
 	// Names of placeholders to resolve and send in the status, without the percent signs.
 	public List<String> getPlaceholders() { return new ArrayList<>(); }
 
