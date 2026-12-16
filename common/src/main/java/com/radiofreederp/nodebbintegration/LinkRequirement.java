@@ -43,12 +43,17 @@ import java.util.concurrent.ConcurrentHashMap;
  * their movement, block changes and interactions while {@link #isRestricted}
  * says so. The restriction lifts as soon as the forum says they are linked.
  *
- * Whether a player is linked is asked of the forum's public API,
+ * A forum that tells whether a player is linked says so in its reply to the
+ * player's join ({@code user}, null if unlinked), and with the socket event
+ * {@code eventPlayerLink} when the player is linked or unlinked, which lifts
+ * or applies the restriction at once.
+ *
+ * Until the forum has said so for a player, as older forums never do, it is
+ * asked of the forum's public API,
  * {@code GET <forum>/api/minecraft-integration/users/uuid/<id>}, which answers
  * with the forum user, or 404 if the player is not linked. It is asked when
  * the player joins, and again every 20 seconds while they are unlinked, so
- * that linking on the forum's website lifts the restriction. A forum whose
- * join reply names the linked user ({@code user}) is believed too.
+ * that linking on the forum's website lifts the restriction.
  *
  * A player the forum could not be asked about is not restricted: an
  * unreachable forum doesn't stop everyone playing.
@@ -93,6 +98,8 @@ public final class LinkRequirement {
     private static final Set<UUID> exempt = ConcurrentHashMap.newKeySet();
     private static final Set<UUID> restricted = ConcurrentHashMap.newKeySet();
     private static final Set<UUID> checking = ConcurrentHashMap.newKeySet();
+    // Players the forum told us about itself: its public API is not asked about them.
+    private static final Set<UUID> told = ConcurrentHashMap.newKeySet();
     private static final Map<UUID, Long> reminded = new ConcurrentHashMap<>();
 
     // First joins, by player id, in milliseconds.
@@ -197,6 +204,7 @@ public final class LinkRequirement {
         exempt.remove(id);
         restricted.remove(id);
         reminded.remove(id);
+        told.remove(id);
     }
 
     /**
@@ -204,8 +212,20 @@ public final class LinkRequirement {
      * is none.
      */
     public static void onJoinReply(UUID id, boolean linked) {
-        if (id == null || !players.containsKey(id) || exempt.contains(id)) return;
-        update(id, linked ? Status.LINKED : Status.UNLINKED, false);
+        onForumSaid(id, linked);
+    }
+
+    /** The forum says the player was linked or unlinked ({@code eventPlayerLink}). */
+    public static void onLinkChange(UUID id, boolean linked) {
+        onForumSaid(id, linked);
+    }
+
+    private static void onForumSaid(UUID id, boolean linked) {
+        if (id == null || mode() == Mode.OFF || !players.containsKey(id) || exempt.contains(id)) return;
+        told.add(id);
+        // The first answer for a player who just joined tells them where they stand.
+        boolean first = status.get(id) == Status.UNKNOWN;
+        update(id, linked ? Status.LINKED : Status.UNLINKED, first);
     }
 
     /** True if the player may not move, change blocks or interact now. */
@@ -261,18 +281,20 @@ public final class LinkRequirement {
             }
             for (Map.Entry<UUID, Status> entry : status.entrySet()) {
                 UUID id = entry.getKey();
-                if (entry.getValue() != Status.LINKED && !exempt.contains(id)) check(id, false);
+                if (entry.getValue() != Status.LINKED && !exempt.contains(id) && !told.contains(id)) check(id, false);
             }
         }, RECHECK_TICKS, RECHECK_TICKS);
     }
 
     // Asks the forum, off the main thread.
     private static void check(UUID id, boolean joined) {
-        if (!checking.add(id)) return;
+        if (told.contains(id) || !checking.add(id)) return;
 
         NBBPlugin.instance.runTaskAsynchronously(() -> {
             try {
-                update(id, ask(id), joined);
+                Status answer = ask(id);
+                // The forum's own word, if it came while the API was asked, stands.
+                if (!told.contains(id)) update(id, answer, joined);
             } finally {
                 checking.remove(id);
             }
