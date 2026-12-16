@@ -66,8 +66,15 @@ tasks.withType(JavaCompile).configureEach {
   options.release = 17
 }
 
+// The Minecraft versions the mod runs on, in its metadata's own range
+// syntax. The release manifest (gradle/release.gradle) reads it too.
+ext.minecraftRange = '[1.20.1,1.20.2)'
+// NeoForge's only release for 1.20.1, 47.1, still loads MinecraftForge mods,
+// so the jar is published for both loaders.
+ext.releaseLoaders = ['forge', 'neoforge']
+
 processResources {
-  def props = [version: project.version.toString(), loader: '[47,)', forge: '[47,)', minecraft: '[1.20.1,1.20.2)']
+  def props = [version: project.version.toString(), loader: '[47,)', forge: '[47,)', minecraft: minecraftRange]
   inputs.properties(props)
   filesMatching('META-INF/mods.toml') {
     expand(props)

@@ -20,3 +20,6 @@ subprojects {
     options.release = 25
   }
 }
+
+// The release manifest the release workflow reads.
+apply from: "gradle/release.gradle"

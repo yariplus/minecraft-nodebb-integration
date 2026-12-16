@@ -69,8 +69,12 @@ tasks.withType(JavaCompile).configureEach {
   options.release = null
 }
 
+// The Minecraft versions the mod runs on, in its metadata's own range
+// syntax. The release manifest (gradle/release.gradle) reads it too.
+ext.minecraftRange = '[1.16.5,1.16.6)'
+
 processResources {
-  def props = [version: project.version.toString(), loader: '[36,)', forge: '[36,)', minecraft: '[1.16.5,1.16.6)']
+  def props = [version: project.version.toString(), loader: '[36,)', forge: '[36,)', minecraft: minecraftRange]
   inputs.properties(props)
   filesMatching('META-INF/mods.toml') {
     expand(props)
