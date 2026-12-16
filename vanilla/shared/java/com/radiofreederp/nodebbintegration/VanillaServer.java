@@ -48,6 +48,32 @@ public abstract class VanillaServer extends MinecraftServerCommon {
         return Vanilla.isAdmin(source);
     }
 
+    /**
+     * For Require Linking, after a player joined. Operators who may use
+     * /nodebb may play unlinked.
+     */
+    public void onLinkJoin(ServerPlayer player) {
+        LinkRequirement.onPlayerJoin(player, player.getUUID(), isAdmin(player.createCommandSourceStack()));
+    }
+
+    public void onLinkQuit(ServerPlayer player) {
+        LinkRequirement.onPlayerQuit(player.getUUID());
+    }
+
+    /** Holds back restricted players each tick, from when the server starts. */
+    public void startLinkGuard() {
+        plugin.runTaskTimer(() -> VanillaLinkGuard.tick(runningServer()), 20, 1);
+    }
+
+    /** True if the player may not change blocks or interact now. */
+    public static boolean isRestricted(Object player) {
+        if (!(player instanceof ServerPlayer)) return false;
+        ServerPlayer serverPlayer = (ServerPlayer) player;
+        if (!LinkRequirement.isRestricted(serverPlayer.getUUID())) return false;
+        LinkRequirement.onBlocked(serverPlayer, serverPlayer.getUUID());
+        return true;
+    }
+
     // Messages from the socket thread are sent from the server thread.
     private void onServerThread(Runnable task) {
         MinecraftServer server = runningServer();

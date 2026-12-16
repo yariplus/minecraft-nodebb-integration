@@ -24,4 +24,13 @@ final class NeoForgeCommands {
 
         SayCommand.ran(parse.commandString(), event.getExecutionContext());
     }
+
+    // Who ran it, and what they typed, for Require Linking.
+    static net.minecraft.commands.CommandSourceStack source(CommandEvent event) {
+        return event.getExecutionContext();
+    }
+
+    static String command(CommandEvent event) {
+        return event.getParseResults().commandString();
+    }
 }

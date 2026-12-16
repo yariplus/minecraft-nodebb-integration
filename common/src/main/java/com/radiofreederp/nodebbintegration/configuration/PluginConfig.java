@@ -89,6 +89,20 @@ public abstract class PluginConfig implements IPluginConfig {
 	// these, so the server owner chooses them.
 	public List<String> getLinkedGroups() { return new ArrayList<>(); }
 
+	// Whether players must link their player to a forum account to play.
+	// Off at first.
+	public com.radiofreederp.nodebbintegration.LinkRequirement.Mode getRequireLinking() {
+		return com.radiofreederp.nodebbintegration.LinkRequirement.Mode.OFF;
+	}
+
+	// In nice mode, how long an unlinked player may play from their first join.
+	public static double defLinkingGraceDays = 7;
+	public double getLinkingGraceDays() { return defLinkingGraceDays; }
+
+	// The commands an unlinked player may still run once restricted.
+	public static List<String> defUnlinkedCommands = Arrays.asList("link", "register");
+	public List<String> getUnlinkedCommands() { return new ArrayList<>(defUnlinkedCommands); }
+
 	public static JSONObject setPlayerVotes(JSONObject req) {
 		return new JSONObject();
 	}

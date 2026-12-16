@@ -117,6 +117,7 @@ NodeBB Integration sends socket events to your forum when a Bukkit event occurs.
 - Show which players are away from the keyboard: those that Essentials, CMI or Purpur marks AFK, and those who have not moved, looked around, chatted or run a command for 5 minutes.
 - Send placeholder values to the forum, for its pages and widgets to show.
 - Synchronize server ranks with forum group membership.
+- Optionally make players link their player to a forum account before they can play, at once or after a grace period.
 - Apply ranks to Minecraft players based on Forum usage. (Posts, reputation, etc..)
 
 ## Plugin Configuration
@@ -141,12 +142,15 @@ Option | Usage
 **Instance ID** | Tells this server apart from others that share its API key, such as the other proxies of a network. Letters, digits and `_ . : -`, up to 64. Default is empty, for one made from the machine's name and the plugin's folder. See "More than one proxy" above
 **Placeholders** | A list of placeholders to send with the server's status, resolved for the server, not a player. Default is none. See "Placeholders" below.
 **Linked Groups** | A list of permission groups to keep in step with the forum's groups of the same names, both ways. Default is none. See "Linked groups" below.
+**Require Linking** | `off`, `nice` or `strict`: whether players must link their player to a forum account to play. Default is `off`. See "Requiring a linked forum account" below.
+**Linking Grace Days** | In `nice` mode, how many days a player may play unlinked, from their first join. May be a fraction, such as `0.5`. Default is `7`.
+**Commands While Unlinked** | The commands a player held back by **Require Linking** may still run. Default is `link` and `register`.
 
 After editing the file by hand, use the command `/nodebb reload` to reconnect to the forum.
 
 ### Messages
 
-The messages players see, such as the reply to `/link` and forum notifications, are in `messages.yml` in the same folder. Each can be one line of text or a list of lines, and an empty list (`[]`) sends nothing. Colors use `&`. `%forumname%` and `%forumurl%` work in all of them, and `%message%` in `notification`. Use `/nodebb reload` after editing the file, or change them in game with `/nodebb messages`.
+The messages players see, such as the reply to `/link` and forum notifications, are in `messages.yml` in the same folder. Each can be one line of text or a list of lines, and an empty list (`[]`) sends nothing. Colors use `&`. `%forumname%` and `%forumurl%` work in all of them, `%message%` in `notification`, and `%time%` (such as `6 days`) in `link-required-soon`. Use `/nodebb reload` after editing the file, or change them in game with `/nodebb messages`.
 
 When an update changes a default message, a message you never changed takes the new one, and one you changed is kept, with a note in the console. `messages-defaults.yml` records the defaults the file was written from, to tell them apart: leave it alone. If `messages.yml` can't be read, the defaults are used and the file is left as it is until it is fixed.
 
@@ -175,6 +179,36 @@ Groups are read from LuckPerms when it is installed, on any platform, proxies an
 - **Mod loaders and proxies without LuckPerms** have no groups to link. LuckPerms has no build for Forge 1.7.10, 1.12.2 or 1.16.5, so those mods have no groups to link.
 
 When the server can't make a change the forum asks for, it logs why and sends the player's groups back, so the forum's groups go back to match. This needs a forum with linked groups (nodebb-plugin-minecraft-integration#188). An older forum refuses them, and the server logs an `invalid-event` error each time it connects.
+
+## Requiring a linked forum account
+
+**Require Linking** in settings.yml makes players link their player to a forum account with `/link` (or `/register`) before they can play:
+
+```yaml
+General:
+  Require Linking: nice
+  Linking Grace Days: 7
+  Commands While Unlinked:
+  - link
+  - register
+```
+
+- `off`, the default: nothing happens.
+- `nice`: an unlinked player is told on each join how long they have left to link (the `link-required-soon` message). Once **Linking Grace Days** have passed since their first join, they are held back.
+- `strict`: an unlinked player is held back from their first join.
+
+A player who is held back is told why (`link-required`), and can look around, chat, and run the commands in **Commands While Unlinked**, but can't move (except to fall), break or place blocks, use or hit anything, open containers, drop or pick up items, or run other commands. They can't be hurt either, except by falling out of the world. As soon as the forum says they are linked they are free to play, and are told so (`link-required-done`). Players with the `nodebb.link.exempt` permission are never held back. Operators have it by default on Bukkit, and on Sponge without a permissions plugin.
+
+The server asks the forum whether each player is linked when they join, and every 20 seconds while they are not, at `<Forum URL>/api/minecraft-integration/users/uuid/<id>`. The forum lets anyone who may view its user list ask, which includes guests by default. If the forum can't be asked, because it is down or guests may not view users, the console says so once, and players are not held back until it answers: a forum that is down doesn't stop everyone playing.
+
+When each player first joined is kept in `first-joins.yml`, beside settings.yml. Players are counted from their first join while **Require Linking** is on, so turning on `nice` mode gives everyone a grace period. Remove a player from the file to give them a new one. A change of mode with `/nodebb reload` applies to players as they next join.
+
+What is held back on each platform:
+
+- **Bukkit and Sponge:** everything above.
+- **Fabric, NeoForge and MinecraftForge 1.16.5 and later:** a held-back player who moves is put back where they were, each tick. On Fabric and NeoForge, breaking, placing and using blocks and using or hitting entities are stopped too, and on NeoForge other commands. On Fabric, Fabric API has no event to stop commands with. On MinecraftForge, only movement is held back, and players can still be hurt. Operators who may use `/nodebb` (level 2 and up) are never held back.
+- **MinecraftForge 1.7.10 and 1.12.2:** not supported; the setting does nothing.
+- **Velocity and BungeeCord proxies:** a proxy can't stop a player moving, so the setting does nothing there. Turn it on on the servers behind the proxy instead: each asks the forum itself, whatever its **Role**.
 
 ## Placeholders
 
@@ -241,7 +275,7 @@ Toggles verbose logging, useful for fixing errors.
 All players have these commands. No permission is required.
 
 **/link**
-Sends the player a link. Opening it while logged in to the forum connects the player to that forum account.
+Sends the player a link. Opening it while logged in to the forum connects the player to that forum account. With **Require Linking** on, this frees a held-back player within 20 seconds.
 
 ## Setting up your NodeBB forum
 

@@ -76,12 +76,14 @@ public class MinecraftServerEvents {
             JSONObject resObj = (JSONObject) object;
             if (!resObj.has("user")) return;
 
+            boolean linked = resObj.optJSONObject("user") != null;
+            LinkRequirement.onJoinReply(parseUUID(data.optString("id", "")), linked);
+
             // Inform the player.
-            if (resObj.optJSONObject("user") != null) {
+            if (linked) {
                 NBBPlugin.instance.getMinecraftServer().sendMessage(player, Message.JOIN_LINKED);
             } else {
                 NBBPlugin.instance.getMinecraftServer().sendMessage(player, Message.JOIN_UNLINKED);
-                //TODO: This is where we could add forced registration, or pushy limitations until registered.
             }
         });
     }
