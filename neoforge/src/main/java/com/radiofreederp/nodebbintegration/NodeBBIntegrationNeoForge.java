@@ -54,6 +54,7 @@ public class NodeBBIntegrationNeoForge implements NodeBBIntegrationPlugin {
         // Last, and not if cancelled, so that only chat and commands that go ahead are sent.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, ServerChatEvent.class, this::onChat);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, CommandEvent.class, this::onCommand);
+        NeoForgeLinkRequirement.listen();
     }
 
     @Override
@@ -130,6 +131,7 @@ public class NodeBBIntegrationNeoForge implements NodeBBIntegrationPlugin {
 
         SocketIOClient.create(this);
         initTaskTick();
+        minecraftServer.startLinkGuard();
 
         // Turn off debug messages after setup.
         PluginConfig.setDebug(false);
@@ -171,12 +173,14 @@ public class NodeBBIntegrationNeoForge implements NodeBBIntegrationPlugin {
     private void onPlayerJoin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             MinecraftServerEvents.onPlayerJoin(player, minecraftServer.getPlayerJSON(player));
+            minecraftServer.onLinkJoin(player);
         }
     }
 
     private void onPlayerLeave(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             MinecraftServerEvents.onPlayerQuit(player, minecraftServer.getPlayerJSON(player));
+            minecraftServer.onLinkQuit(player);
         }
     }
 

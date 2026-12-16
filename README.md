@@ -13,7 +13,7 @@ This Bukkit plugin is a companion app for [Minecraft Integration](https://commun
   - A Fabric or Quilt server with Fabric Loader 0.15 or later (or Quilt Loader) and Fabric API (or Quilted Fabric API), for Minecraft 26.1 to 26.4 (running Java 25 or later), 1.20.5 to 1.21.11 (running Java 21 or later), or 1.18.2 to 1.20.4 (running Java 17 or later).
   - A MinecraftForge server for Minecraft 26.1 to 26.4 (Forge 62 to 67), running Java 25; for 1.20.2, 1.20.1, 1.19.4, 1.19.2 or 1.18.2 (Forge 48, 47, 45, 43 or 40), running Java 17 or later; or for 1.16.5, 1.12.2 or 1.7.10 (Forge 36, 14 or 10), running Java 8.
 - A NodeBB forum v4.0.0 or later with [nodebb-plugin-minecraft-integration](https://github.com/yariplus/nodebb-plugin-minecraft-integration) 0.9.0 or later.
-- Optional: [Vault](https://github.com/MilkBowl/Vault) and a permissions plugin, to send player prefixes and groups to the forum. On Sponge, a permissions plugin such as LuckPerms is enough.
+- Optional: [Vault](https://github.com/MilkBowl/Vault) and a permissions plugin, to send player prefixes and groups to the forum. On Sponge, a permissions plugin such as LuckPerms is enough. On Velocity and BungeeCord, [LuckPerms](https://luckperms.net/).
 - Optional, for **Linked Groups** (see below): [LuckPerms](https://luckperms.net/) on any platform, proxies and mods included, or Vault and a permissions plugin on Bukkit, or any permissions plugin on Sponge.
 - Optional, on a network of several BungeeCord, Velocity or PaperProxy proxies: [ValioBungee](https://github.com/ProxioDev/ValioBungee) (formerly RedisBungee). See **More than one proxy** below.
 - Optional, for more placeholders than the built-in ones (see **Placeholders** below): [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) on Bukkit servers, or [MiniPlaceholders](https://github.com/MiniPlaceholders/MiniPlaceholders) on Velocity. Sponge's own placeholders need nothing extra.
@@ -66,7 +66,9 @@ Place the Sponge jar, or the universal jar, in the server's `mods` folder. Spong
 
 ### On a Velocity or BungeeCord proxy
 
-Place the Velocity or BungeeCord jar, or the universal jar, in the proxy's plugins folder. On [PaperProxy](https://codeberg.org/LucasTHCR/PaperProxy), a Velocity fork, use the Velocity jar. A proxy reports the players on the whole network, the MOTD, the icon and its plugins. It has no worlds, tick rate, scoreboards, playtime, prefixes or AFK players to report.
+Place the Velocity or BungeeCord jar, or the universal jar, in the proxy's plugins folder. On [PaperProxy](https://codeberg.org/LucasTHCR/PaperProxy), a Velocity fork, use the Velocity jar. A proxy reports the players on the whole network, the MOTD, the icon and its plugins. It has no worlds, tick rate, scoreboards, playtime or AFK players to report.
+
+With [LuckPerms](https://luckperms.net/) installed on the proxy, each player's prefix, suffix, primary group and groups are sent to the forum, as Bukkit sends them through Vault: on the player list, on joins, and the prefix with `/link`. Without LuckPerms, none are sent. They come from the proxy's own LuckPerms, in the player's contexts there: `server` is the proxy's name in LuckPerms' config (`server:` in its `config.yml`), and `world` is the backend server the player is on. A prefix set only for a backend's own `server` context won't show. Set prefixes on the proxy, globally or for `world=<backend>`, or have the proxy share LuckPerms' database with the backends and set them globally there.
 
 The proxy takes over the `/link` command for every server behind it.
 
@@ -115,6 +117,7 @@ NodeBB Integration sends socket events to your forum when a Bukkit event occurs.
 - Show which players are away from the keyboard: those that Essentials, CMI or Purpur marks AFK, and those who have not moved, looked around, chatted or run a command for 5 minutes.
 - Send placeholder values to the forum, for its pages and widgets to show.
 - Synchronize server ranks with forum group membership.
+- Optionally make players link their player to a forum account before they can play, at once or after a grace period.
 - Apply ranks to Minecraft players based on Forum usage. (Posts, reputation, etc..)
 
 ## Plugin Configuration
@@ -139,12 +142,15 @@ Option | Usage
 **Instance ID** | Tells this server apart from others that share its API key, such as the other proxies of a network. Letters, digits and `_ . : -`, up to 64. Default is empty, for one made from the machine's name and the plugin's folder. See "More than one proxy" above
 **Placeholders** | A list of placeholders to send with the server's status, resolved for the server, not a player. Default is none. See "Placeholders" below.
 **Linked Groups** | A list of permission groups whose members the forum's groups of the same names follow. Each is a name, or a name with options for inherited groups and for taking changes from the forum (back sync). Default is none. See "Linked groups" below.
+**Require Linking** | `off`, `nice` or `strict`: whether players must link their player to a forum account to play. Default is `off`. See "Requiring a linked forum account" below.
+**Linking Grace Days** | In `nice` mode, how many days a player may play unlinked, from their first join. May be a fraction, such as `0.5`. Default is `7`.
+**Commands While Unlinked** | The commands a player held back by **Require Linking** may still run. Default is `link` and `register`.
 
 After editing the file by hand, use the command `/nodebb reload` to reconnect to the forum.
 
 ### Messages
 
-The messages players see, such as the reply to `/link` and forum notifications, are in `messages.yml` in the same folder. Each can be one line of text or a list of lines, and an empty list (`[]`) sends nothing. Colors use `&`. `%forumname%` and `%forumurl%` work in all of them, and `%message%` in `notification`. Use `/nodebb reload` after editing the file, or change them in game with `/nodebb messages`.
+The messages players see, such as the reply to `/link` and forum notifications, are in `messages.yml` in the same folder. Each can be one line of text or a list of lines, and an empty list (`[]`) sends nothing. Colors use `&`. `%forumname%` and `%forumurl%` work in all of them, `%message%` in `notification`, and `%time%` (such as `6 days`) in `link-required-soon`. Use `/nodebb reload` after editing the file, or change them in game with `/nodebb messages`.
 
 When an update changes a default message, a message you never changed takes the new one, and one you changed is kept, with a note in the console. `messages-defaults.yml` records the defaults the file was written from, to tell them apart: leave it alone. If `messages.yml` can't be read, the defaults are used and the file is left as it is until it is fixed.
 
@@ -189,7 +195,7 @@ Option | Values
 - **`direction: to-server`:** back sync only. A forum admin's changes are made on the server, but changes on the server don't reach the forum: the forum's group stays as the forum has it. The server keeps what the forum has in `linked-groups.json`, next to settings.yml. Changing a group away from `to-server` forgets what was kept for it.
 - **Back sync also catches up players the forum already has in its group**, such as those who were in it before they linked, or before the group was linked:
   - When a player is linked, the forum offers the server the linked groups the user is already in.
-  - When the server connects, when a player joins, and on `/nodebb syncgroups`, the server asks the forum who is in its groups and adds them. A server that was offline when a player linked catches up this way.
+  - When the server connects, when a player joins, and on `/nodebb syncgroups`, the server asks the forum who is in its groups and adds them. A server that was offline when a player linked catches up this way. Players the permissions plugin can't change yet, such as those who never joined a server using Vault, are caught up when they join.
   - Back sync only adds players to groups. Taking a player out takes a forum admin's change, made while the server is connected.
   - The catching up needs nodebb-plugin-minecraft-integration#190. Without it, the server logs once and only takes live changes.
 - A group with an unknown `direction` is left out until it is fixed, and the console says why. Unknown options are reported and ignored.
@@ -197,7 +203,7 @@ Option | Values
 How inherited groups are read:
 
 - **LuckPerms:** every group the player inherits, in any context, as for their own groups.
-- **Vault:** the groups the permissions plugin says the player is in, which counts inherited groups for LuckPerms, PermissionsEx and GroupManager. Vault can't tell when a group's parents change: members catch up when they join or with `/nodebb syncgroups`.
+- **Vault:** the groups the permissions plugin says the player is in, which counts inherited groups for LuckPerms, PermissionsEx and GroupManager. Vault can't tell when a group's parents change: members catch up when they join or with `/nodebb syncgroups`. GroupManager counts inherited groups among a player's own groups even without `inherited: true`, and a forum removal from a group the player only inherits is refused and sent back.
 - **Sponge's permission service:** the player's groups, those groups' parents, and so on, in the global context. As with Vault, members catch up when they join or with `/nodebb syncgroups`.
 
 Without options, only the server's own groups are used, not those a player inherits. Changes are made for every world and server, in LuckPerms' global context. Anyone who can change linked permission groups can change who is in the forum groups. With back sync, forum admins can also change who is in the permission groups, so give it only to groups that both may hand out.
@@ -211,6 +217,36 @@ Groups are read from LuckPerms when it is installed, on any platform, proxies an
 - **Mod loaders and proxies without LuckPerms** have no groups to link. LuckPerms has no build for Forge 1.7.10, 1.12.2 or 1.16.5, so those mods have no groups to link.
 
 When the server can't make a change the forum asks for, it logs why and sends the player's groups back, so the forum's groups go back to match. This needs a forum with linked groups (nodebb-plugin-minecraft-integration#188). An older forum refuses them, and the server logs an `invalid-event` error each time it connects.
+
+## Requiring a linked forum account
+
+**Require Linking** in settings.yml makes players link their player to a forum account with `/link` (or `/register`) before they can play:
+
+```yaml
+General:
+  Require Linking: nice
+  Linking Grace Days: 7
+  Commands While Unlinked:
+  - link
+  - register
+```
+
+- `off`, the default: nothing happens.
+- `nice`: an unlinked player is told on each join how long they have left to link (the `link-required-soon` message). Once **Linking Grace Days** have passed since their first join, they are held back.
+- `strict`: an unlinked player is held back from their first join.
+
+A player who is held back is told why (`link-required`), and can look around, chat, and run the commands in **Commands While Unlinked**, but can't move (except to fall), break or place blocks, use or hit anything, open containers, drop or pick up items, or run other commands. They can't be hurt either, except by falling out of the world. As soon as the forum says they are linked they are free to play, and are told so (`link-required-done`). Players with the `nodebb.link.exempt` permission are never held back. Operators have it by default on Bukkit, and on Sponge without a permissions plugin.
+
+The server asks the forum whether each player is linked when they join, and every 20 seconds while they are not, at `<Forum URL>/api/minecraft-integration/users/uuid/<id>`. The forum lets anyone who may view its user list ask, which includes guests by default. If the forum can't be asked, because it is down or guests may not view users, the console says so once, and players are not held back until it answers: a forum that is down doesn't stop everyone playing.
+
+When each player first joined is kept in `first-joins.yml`, beside settings.yml. Players are counted from their first join while **Require Linking** is on, so turning on `nice` mode gives everyone a grace period. Remove a player from the file to give them a new one. A change of mode with `/nodebb reload` applies to players as they next join.
+
+What is held back on each platform:
+
+- **Bukkit and Sponge:** everything above.
+- **Fabric, NeoForge and MinecraftForge 1.16.5 and later:** a held-back player who moves is put back where they were, each tick. On Fabric and NeoForge, breaking, placing and using blocks and using or hitting entities are stopped too, and on NeoForge other commands. On Fabric, Fabric API has no event to stop commands with. On MinecraftForge, only movement is held back, and players can still be hurt. Operators who may use `/nodebb` (level 2 and up) are never held back.
+- **MinecraftForge 1.7.10 and 1.12.2:** not supported; the setting does nothing.
+- **Velocity and BungeeCord proxies:** a proxy can't stop a player moving, so the setting does nothing there. Turn it on on the servers behind the proxy instead: each asks the forum itself, whatever its **Role**.
 
 ## Placeholders
 
@@ -277,7 +313,7 @@ Toggles verbose logging, useful for fixing errors.
 All players have these commands. No permission is required.
 
 **/link**
-Sends the player a link. Opening it while logged in to the forum connects the player to that forum account.
+Sends the player a link. Opening it while logged in to the forum connects the player to that forum account. With **Require Linking** on, this frees a held-back player within 20 seconds.
 
 ## Setting up your NodeBB forum
 

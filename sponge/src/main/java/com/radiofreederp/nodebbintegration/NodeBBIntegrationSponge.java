@@ -143,6 +143,9 @@ public class NodeBBIntegrationSponge implements NodeBBIntegrationPlugin {
         // Send the status and ping on a timer.
         initTaskTick();
 
+        // Holds back unlinked players when Require Linking is on.
+        Sponge.eventManager().registerListeners(container, new SpongeLinkRequirement());
+
         // Turn off debug messages after setup.
         PluginConfig.setDebug(false);
     }
