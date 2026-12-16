@@ -12,7 +12,7 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 /**
  * Stops players who must link their player to the forum first (see
  * LinkRequirement) from changing blocks, interacting and running commands
- * other than /link and /register. VanillaLinkGuard holds them in place.
+ * other than those in "Commands While Unlinked". VanillaLinkGuard holds them in place.
  */
 final class NeoForgeLinkRequirement {
 

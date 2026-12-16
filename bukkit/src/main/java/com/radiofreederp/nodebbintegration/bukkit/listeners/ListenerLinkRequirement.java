@@ -29,8 +29,9 @@ import org.bukkit.event.player.PlayerQuitEvent;
 
 /**
  * Holds back players who must link their player to the forum first (see
- * LinkRequirement): they can look around and chat, and run /link and
- * /register, but not move, change blocks or interact. They can't be hurt
+ * LinkRequirement): they can look around and chat, and run /link and the
+ * other commands in "Commands While Unlinked", but not move, change blocks
+ * or interact. They can't be hurt
  * either, as they can't get away.
  */
 public class ListenerLinkRequirement implements Listener {

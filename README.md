@@ -173,7 +173,7 @@ Option | Usage
 **Linked Groups** | A list of permission groups whose members the forum's groups of the same names follow. Each is a name, or a name with options for inherited groups and for taking changes from the forum (back sync). Default is none. See "Linked groups" below.
 **Require Linking** | `off`, `nice` or `strict`: whether players must link their player to a forum account to play. Default is `off`. See "Requiring a linked forum account" below.
 **Linking Grace Days** | In `nice` mode, how many days a player may play unlinked, from their first join. May be a fraction, such as `0.5`. Default is `7`.
-**Commands While Unlinked** | The commands a player held back by **Require Linking** may still run. Default is `link` and `register`.
+**Commands While Unlinked** | The commands a player held back by **Require Linking** may still run. Default is `link`.
 
 After editing the file by hand, use the command `/nodebb reload` to reconnect to the forum.
 
@@ -249,7 +249,7 @@ When the server can't make a change the forum asks for, it logs why and sends th
 
 ## Requiring a linked forum account
 
-**Require Linking** in settings.yml makes players link their player to a forum account with `/link` (or `/register`) before they can play:
+**Require Linking** in settings.yml makes players link their player to a forum account with `/link` before they can play:
 
 ```yaml
 General:
@@ -257,7 +257,6 @@ General:
   Linking Grace Days: 7
   Commands While Unlinked:
   - link
-  - register
 ```
 
 - `off`, the default: nothing happens.
