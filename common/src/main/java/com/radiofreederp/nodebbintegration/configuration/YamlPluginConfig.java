@@ -1,5 +1,6 @@
 package com.radiofreederp.nodebbintegration.configuration;
 
+import com.radiofreederp.nodebbintegration.LinkRequirement;
 import com.radiofreederp.nodebbintegration.utils.InstanceId;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import org.yaml.snakeyaml.DumperOptions;
@@ -34,6 +35,9 @@ public class YamlPluginConfig extends PluginConfig {
 	private static final String KEY_INSTANCE_ID = "Instance ID";
 	private static final String KEY_PLACEHOLDERS = "Placeholders";
 	private static final String KEY_LINKED_GROUPS = "Linked Groups";
+	private static final String KEY_REQUIRE_LINKING = "Require Linking";
+	private static final String KEY_LINKING_GRACE_DAYS = "Linking Grace Days";
+	private static final String KEY_UNLINKED_COMMANDS = "Commands While Unlinked";
 
 	// Set by init(), which the parent constructor calls. Don't give these initial values here.
 	private File settingsFile;
@@ -83,11 +87,17 @@ public class YamlPluginConfig extends PluginConfig {
 		complete.put(KEY_INSTANCE_ID, getString(KEY_INSTANCE_ID, ""));
 		complete.put(KEY_PLACEHOLDERS, getPlaceholders());
 		complete.put(KEY_LINKED_GROUPS, getLinkedGroups());
+		complete.put(KEY_REQUIRE_LINKING, getRequireLinking().getName());
+		double graceDays = getLinkingGraceDays();
+		complete.put(KEY_LINKING_GRACE_DAYS, graceDays == Math.rint(graceDays) ? (Object) (long) graceDays : (Object) graceDays);
+		complete.put(KEY_UNLINKED_COMMANDS, getUnlinkedCommands());
 		settings = complete;
 
 		save();
 
-		PluginMessages.load(settingsFile.getAbsoluteFile().getParentFile());
+		File folder = settingsFile.getAbsoluteFile().getParentFile();
+		PluginMessages.load(folder);
+		LinkRequirement.load(folder);
 	}
 
 	// Save configuration to disk.
@@ -187,6 +197,39 @@ public class YamlPluginConfig extends PluginConfig {
 				if (!group.isEmpty() && !names.contains(group)) names.add(group);
 			}
 		}
+		return names;
+	}
+
+	// Off unless set to nice or strict. Anything else is reported and read as off.
+	@Override public LinkRequirement.Mode getRequireLinking() {
+		String value = getString(KEY_REQUIRE_LINKING, "off");
+		LinkRequirement.Mode mode = LinkRequirement.Mode.fromName(value);
+		if (mode == null) {
+			if (!value.equals(warnedRequireLinking)) Logger.notice("Require Linking should be off, nice or strict, not \"" + value + "\". It is off.");
+			warnedRequireLinking = value;
+			return LinkRequirement.Mode.OFF;
+		}
+		return mode;
+	}
+	private String warnedRequireLinking;
+
+	@Override public double getLinkingGraceDays() {
+		Object value = settings.get(KEY_LINKING_GRACE_DAYS);
+		if (value instanceof Number && ((Number) value).doubleValue() >= 0) return ((Number) value).doubleValue();
+		if (value != null) {
+			try {
+				double days = Double.parseDouble(String.valueOf(value).trim());
+				if (days >= 0) return days;
+			} catch (NumberFormatException ignored) {}
+		}
+		return defLinkingGraceDays;
+	}
+
+	@Override public List<String> getUnlinkedCommands() {
+		Object value = settings.get(KEY_UNLINKED_COMMANDS);
+		if (!(value instanceof List)) return super.getUnlinkedCommands();
+		List<String> names = new ArrayList<>();
+		for (Object name : (List<?>) value) if (name != null && !String.valueOf(name).trim().isEmpty()) names.add(String.valueOf(name).trim());
 		return names;
 	}
 

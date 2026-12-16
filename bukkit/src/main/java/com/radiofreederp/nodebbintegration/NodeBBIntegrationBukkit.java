@@ -113,6 +113,7 @@ public class NodeBBIntegrationBukkit extends JavaPlugin implements NodeBBIntegra
         getServer().getPluginManager().registerEvents(new ListenerPlayerChat(this), this);
         getServer().getPluginManager().registerEvents(new ListenerServerListPing(this), this);
         getServer().getPluginManager().registerEvents(new ListenerBroadcast(), this);
+        getServer().getPluginManager().registerEvents(new ListenerLinkRequirement(), this);
         AfkHook.register(this);
         DynmapHook.hook(this);
 

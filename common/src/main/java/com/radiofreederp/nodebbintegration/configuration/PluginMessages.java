@@ -61,7 +61,14 @@ public final class PluginMessages {
 		FAIL_RESPONSE("fail-response", "Internal error. Please inform an administrator."),
 		JOIN_LINKED("join-linked", "Thanks for registering at %forumname%"),
 		JOIN_UNLINKED("join-unlinked", "Use /link to connect your player to your account at %forumurl%"),
-		NOTIFICATION("notification", new String[] {"%message%"}, "&b%message%");
+		NOTIFICATION("notification", new String[] {"%message%"}, "&b%message%"),
+		LINK_REQUIRED_SOON("link-required-soon", new String[] {"%time%"},
+			"&eLink your player to %forumname% within %time% to keep playing here.",
+			"&eUse /link to link it."),
+		LINK_REQUIRED("link-required",
+			"&cLink your player to %forumname% to play here. You can still chat.",
+			"&cUse /link to link it."),
+		LINK_REQUIRED_DONE("link-required-done", "&aThanks for linking your player! You're free to play.");
 
 		private final String key;
 		private final List<String> placeholders;
