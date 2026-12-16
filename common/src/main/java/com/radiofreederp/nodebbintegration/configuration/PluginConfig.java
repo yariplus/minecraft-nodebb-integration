@@ -108,7 +108,7 @@ public abstract class PluginConfig implements IPluginConfig {
 	public double getLinkingGraceDays() { return defLinkingGraceDays; }
 
 	// The commands an unlinked player may still run once restricted.
-	public static List<String> defUnlinkedCommands = Arrays.asList("link", "register");
+	public static List<String> defUnlinkedCommands = Arrays.asList("link");
 	public List<String> getUnlinkedCommands() { return new ArrayList<>(defUnlinkedCommands); }
 
 	public static JSONObject setPlayerVotes(JSONObject req) {

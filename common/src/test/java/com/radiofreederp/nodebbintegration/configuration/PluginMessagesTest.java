@@ -42,11 +42,11 @@ class PluginMessagesTest {
 
     @Test
     void keepsChangesAndReadsLists(@TempDir Path dir) throws IOException {
-        write(dir.resolve(PluginMessages.FILE), "Messages:\n  linking: \"&aOne moment\"\n  register-help:\n  - first\n  - second\n  join-linked: []\n");
+        write(dir.resolve(PluginMessages.FILE), "Messages:\n  linking: \"&aOne moment\"\n  link-required:\n  - first\n  - second\n  join-linked: []\n");
         PluginMessages.load(dir.toFile());
 
         assertEquals(List.of("&aOne moment"), PluginMessages.getRaw(Message.LINKING));
-        assertEquals(List.of("first", "second"), PluginMessages.getRaw(Message.REGISTER_HELP));
+        assertEquals(List.of("first", "second"), PluginMessages.getRaw(Message.LINK_REQUIRED));
         assertEquals(List.of(), PluginMessages.getRaw(Message.JOIN_LINKED));
         assertTrue(PluginMessages.isChanged(Message.LINKING));
         // Missing ones take their defaults.
@@ -54,7 +54,7 @@ class PluginMessagesTest {
 
         // The same after loading again.
         PluginMessages.load(dir.toFile());
-        assertEquals(List.of("first", "second"), PluginMessages.getRaw(Message.REGISTER_HELP));
+        assertEquals(List.of("first", "second"), PluginMessages.getRaw(Message.LINK_REQUIRED));
         assertEquals(List.of(), PluginMessages.getRaw(Message.JOIN_LINKED));
     }
 
@@ -89,7 +89,7 @@ class PluginMessagesTest {
         new YamlPluginConfig(dir.toFile());
         PluginConfig.instance.setForumName("Test Forum");
 
-        assertEquals(List.of("Thanks for registering at Test Forum"), PluginMessages.get(Message.JOIN_LINKED));
+        assertEquals(List.of("Thanks for linking your player to Test Forum"), PluginMessages.get(Message.JOIN_LINKED));
         assertEquals(List.of("&bHi %forumname%"), PluginMessages.get(Message.NOTIFICATION, Collections.singletonMap("%message%", "Hi %forumname%")));
     }
 

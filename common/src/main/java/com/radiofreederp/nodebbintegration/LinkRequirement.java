@@ -39,7 +39,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * </ul>
  *
  * A restricted player can chat and run the commands in "Commands While
- * Unlinked" (/link and /register), and nothing else: each platform cancels
+ * Unlinked" (/link by default), and nothing else: each platform cancels
  * their movement, block changes and interactions while {@link #isRestricted}
  * says so. The restriction lifts as soon as the forum says they are linked.
  *
@@ -235,7 +235,7 @@ public final class LinkRequirement {
 
     /**
      * True if a restricted player may run this command, such as "link" or
-     * "/register abc". The command's namespace, such as "nodebbintegration:",
+     * "/link now". The command's namespace, such as "nodebbintegration:",
      * is ignored.
      */
     public static boolean isAllowedCommand(String command) {

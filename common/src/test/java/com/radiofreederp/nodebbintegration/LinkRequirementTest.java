@@ -23,7 +23,7 @@ class LinkRequirementTest {
 
         assertEquals(LinkRequirement.Mode.OFF, config.getRequireLinking());
         assertEquals(7, config.getLinkingGraceDays());
-        assertEquals(List.of("link", "register"), config.getUnlinkedCommands());
+        assertEquals(List.of("link"), config.getUnlinkedCommands());
 
         String settings = Files.readString(dir.resolve("settings.yml"));
         assertTrue(settings.contains("Require Linking: 'off'") || settings.contains("Require Linking: off"), settings);
@@ -44,7 +44,7 @@ class LinkRequirementTest {
         assertTrue(LinkRequirement.isAllowedCommand("LINK"));
         assertTrue(LinkRequirement.isAllowedCommand("nodebbintegration:link"));
         assertTrue(LinkRequirement.isAllowedCommand("spawn now"));
-        assertFalse(LinkRequirement.isAllowedCommand("register abc"));
+        assertFalse(LinkRequirement.isAllowedCommand("spawnx abc"));
         assertFalse(LinkRequirement.isAllowedCommand("linkx"));
         assertFalse(LinkRequirement.isAllowedCommand(null));
     }
