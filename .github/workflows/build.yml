@@ -1,8 +1,8 @@
 # Builds every module on each push to master and each pull request. On a version tag, such
 # as v0.9.0-alpha.2, it also publishes the jars: a GitHub release with all of
 # them, and each to Modrinth, CurseForge and Hangar, if that site's token
-# secret and project variable are set. The README's "Releasing" section says
-# what to set up first.
+# secret and project variable are set. The "Releasing" section of
+# docs/DEVELOPMENT.md says what to set up first.
 #
 # Which jars go where, and the loaders and Minecraft versions each is tagged
 # with, come from `./gradlew releaseManifest` (gradle/release.gradle), which
