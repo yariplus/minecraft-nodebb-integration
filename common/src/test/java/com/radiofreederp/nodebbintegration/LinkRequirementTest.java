@@ -123,7 +123,6 @@ class LinkRequirementTest {
         @Override public void runTaskTimer(Runnable task, int delay, int interval) {}
         @Override public void initTaskTick() {}
         @Override public void eventWebChat(Object... args) {}
-        @Override public void eventGetPlayerVotes(Object... args) {}
     }
 
     private static class TestServer extends MinecraftServerCommon {
