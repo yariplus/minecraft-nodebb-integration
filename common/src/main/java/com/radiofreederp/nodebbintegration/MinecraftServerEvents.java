@@ -134,6 +134,7 @@ public class MinecraftServerEvents {
      * @param name Where it came from, such as "Server", or null.
      */
     public static void onBroadcast(final String name, final String message) {
+        if (!PluginConfig.instance.getBroadcasts()) return;
         if (message == null || message.trim().isEmpty()) return;
         if (SocketIOClient.disconnected()) return;
 

@@ -17,6 +17,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChatAudienceTest {
 
+    private static final Set<String> STAFF = Set.of("admin", "owner");
+
     @Test
     void onlyAMessageEveryoneGetsIsForEveryone() {
         assertTrue(ChatAudience.isEveryone(List.of("admin", "bob"), Set.of("bob", "admin")));
@@ -29,6 +31,14 @@ class ChatAudienceTest {
     void theConsoleDoesNotStandInForAPlayer() {
         assertTrue(ChatAudience.isEveryone(List.of("admin", "bob"), Set.of("bob", "admin", "CONSOLE")));
         assertFalse(ChatAudience.isEveryone(List.of("admin", "bob"), Set.of("admin", "CONSOLE")));
+    }
+
+    @Test
+    void aBroadcastNeedsAReaderWhoIsNotStaff() {
+        assertTrue(ChatAudience.isPublicBroadcast(List.of("admin", "bob"), Set.of("admin", "bob", "CONSOLE"), STAFF::contains));
+        assertFalse(ChatAudience.isPublicBroadcast(List.of("admin", "bob"), Set.of("admin"), STAFF::contains));
+        assertFalse(ChatAudience.isPublicBroadcast(List.of("admin", "owner"), Set.of("admin", "owner"), STAFF::contains));
+        assertFalse(ChatAudience.isPublicBroadcast(List.of(), Set.of("CONSOLE"), STAFF::contains));
     }
 
     @Test
@@ -48,11 +58,12 @@ class ChatAudienceTest {
         YamlPluginConfig config = new YamlPluginConfig(dir.toFile());
         assertFalse(config.getForwardLimitedChat());
         assertFalse(config.getProxyChat());
+        assertTrue(config.getBroadcasts());
         String written = Files.readString(file);
-        assertTrue(written.contains("Forward Limited Chat: false\n") && written.contains("Proxy Chat: false\n"));
+        assertTrue(written.contains("Forward Limited Chat: false\n") && written.contains("Proxy Chat: false\n") && written.contains("Broadcasts: true\n"));
 
-        Files.writeString(file, "General:\n  Forward Limited Chat: ture\n  Proxy Chat: 'True'\n", StandardCharsets.UTF_8);
+        Files.writeString(file, "General:\n  Forward Limited Chat: ture\n  Proxy Chat: 'True'\n  Broadcasts: flase\n", StandardCharsets.UTF_8);
         config.reload();
-        assertEquals(List.of(false, true), List.of(config.getForwardLimitedChat(), config.getProxyChat()));
+        assertEquals(List.of(false, true, false), List.of(config.getForwardLimitedChat(), config.getProxyChat(), config.getBroadcasts()));
     }
 }

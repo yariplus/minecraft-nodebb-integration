@@ -38,6 +38,7 @@ public class YamlPluginConfig extends PluginConfig {
 	private static final String KEY_SERVER_NAME = "Server Name";
 	private static final String KEY_FORWARD_LIMITED_CHAT = "Forward Limited Chat";
 	private static final String KEY_PROXY_CHAT = "Proxy Chat";
+	private static final String KEY_BROADCASTS = "Broadcasts";
 	private static final String KEY_PLACEHOLDERS = "Placeholders";
 	private static final String KEY_LINKED_GROUPS = "Linked Groups";
 	private static final String KEY_REQUIRE_LINKING = "Require Linking";
@@ -94,6 +95,7 @@ public class YamlPluginConfig extends PluginConfig {
 		complete.put(KEY_SERVER_NAME, getString(KEY_SERVER_NAME, ""));
 		complete.put(KEY_FORWARD_LIMITED_CHAT, getForwardLimitedChat());
 		complete.put(KEY_PROXY_CHAT, getProxyChat());
+		complete.put(KEY_BROADCASTS, getBroadcasts());
 		complete.put(KEY_PLACEHOLDERS, getPlaceholders());
 		// Kept as written, options and all.
 		Object linked = settings.get(KEY_LINKED_GROUPS);
@@ -208,6 +210,7 @@ public class YamlPluginConfig extends PluginConfig {
 
 	@Override public boolean getForwardLimitedChat() { return getBoolean(KEY_FORWARD_LIMITED_CHAT, false); }
 	@Override public boolean getProxyChat() { return getBoolean(KEY_PROXY_CHAT, false); }
+	@Override public boolean getBroadcasts() { return getBoolean(KEY_BROADCASTS, true); }
 
 	@Override public List<String> getPlaceholders() {
 		List<String> names = new ArrayList<>();

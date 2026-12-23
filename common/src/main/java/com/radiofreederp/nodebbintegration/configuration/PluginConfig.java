@@ -68,6 +68,9 @@ public abstract class PluginConfig implements IPluginConfig {
 	// servers behind it do with a message.
 	public boolean getProxyChat() { return false; }
 
+	// Whether /say, announcements and other broadcasts are sent.
+	public boolean getBroadcasts() { return true; }
+
 	// Names of placeholders to resolve and send in the status, without the percent signs.
 	public List<String> getPlaceholders() { return new ArrayList<>(); }
 

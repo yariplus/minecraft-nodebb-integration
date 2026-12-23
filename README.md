@@ -81,8 +81,9 @@ Run `/nodebb reload` after editing it.
 | **Role** | `standalone` | `standalone`, `proxy` or `backend`. See [Proxies](#proxies). |
 | **Server Name** | | For a `backend`: its name on the proxy, such as `lobby`. |
 | **Instance ID** | auto | Tells apart servers that share an API key. Made from the hostname and plugin folder if empty. |
-| **Forward Limited Chat** | `false` | `true` also sends chat that doesn't reach everyone online. See [Limited chat](#limited-chat). |
+| **Forward Limited Chat** | `false` | `true` also sends chat that doesn't reach everyone online. See [Chat and broadcasts](#chat-and-broadcasts). |
 | **Proxy Chat** | `false` | On a proxy: `true` sends chat to the forum from the proxy. See [Proxies](#proxies). |
+| **Broadcasts** | `true` | `false` stops `/say`, announcements and other broadcasts from being sent. |
 | **Placeholders** | none | Placeholders to send with the status. See [Placeholders](#placeholders). |
 | **Linked Groups** | none | See [Linked groups](#linked-groups). |
 | **Require Linking** | `off` | `off`, `nice` or `strict`. See [Require linking](#require-linking). |
@@ -92,7 +93,7 @@ Run `/nodebb reload` after editing it.
 
 An address without `http://` or `https://` gets `https://`, unless it's local (`localhost:4567`, `192.168.1.20:4567`), which gets `http://`.
 
-### Limited chat
+### Chat and broadcasts
 
 The forum may be public, so on Bukkit and Sponge only chat that reaches every online player is sent. A message that a chat plugin limits to a channel, staff, a party or nearby players stays in game. Set **Forward Limited Chat** to `true` to send it anyway.
 
@@ -100,6 +101,8 @@ The forum may be public, so on Bukkit and Sponge only chat that reaches every on
 - A chat plugin that takes everyone off a message and delivers it itself makes all chat look limited.
 - A staff message still looks public while only staff are online, as it reaches everyone. If staff talk through a channel of a chat plugin, make sure that the plugin cancels the chat event, or don't use it with nobody else on.
 - Mod loaders don't say who gets a message. Chat that another mod cancels isn't sent, and all other chat is.
+
+On Bukkit, plugins' broadcasts are sent only if they reach everyone and at least one player who isn't staff (an operator, or with `nodebb.admin`) is online. So a public announcement isn't sent while only staff are online. A notice for moderators who are neither can still be sent if nobody else is on: give them `nodebb.admin`, which also allows `/nodebb`, or turn **Broadcasts** off.
 
 ### Messages
 

@@ -177,7 +177,7 @@ To release: set the version in the root `build.gradle`, commit, then tag and pus
 
 ## Who gets a message
 
-Chat may be meant for some players only, and the forum may be public. `ChatAudience`, in `common`, decides from who is online and who gets the message.
+Chat and broadcasts may be meant for some players only, and the forum may be public. `ChatAudience`, in `common`, decides from who is online and who gets the message.
 
 - **Paper:** `PaperChatHook` listens to `AsyncChatEvent` by reflection. Paper raises Bukkit's `AsyncPlayerChatEvent` first and carries its recipients over to the viewers of its own event, so listening to the later one sees what plugins did to either. Paper's deprecated synchronous `ChatEvent` comes later still and isn't read.
 - **Spigot:** `ListenerPlayerChat` reads the recipients of `AsyncPlayerChatEvent`. It is only registered where Paper's event is missing.
