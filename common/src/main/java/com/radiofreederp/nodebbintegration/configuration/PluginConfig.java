@@ -1,6 +1,5 @@
 package com.radiofreederp.nodebbintegration.configuration;
 
-import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
@@ -45,31 +44,6 @@ public abstract class PluginConfig implements IPluginConfig {
 		return res;
 	}
 
-	public static JSONObject getPlayerVotes(JSONObject req) {
-		////if (playerData == null) reload();
-
-		JSONObject res = new JSONObject();
-
-		try {
-			final String name = req.getString("name");
-
-			//res.put("key", getForumAPIKey());
-			res.put("name", name);
-
-			//if (playerData.isConfigurationSection(name + ".voted"))
-			//{
-			//	HashMap<String,Object> vm = (HashMap<String,Object>)playerData.getConfigurationSection(name + ".voted").getValues(false);
-			//	res.put("votes", vm);
-			//}
-		}
-		catch (JSONException e)
-		{
-			e.printStackTrace();
-		}
-
-		return res;
-	}
-
 	public static boolean getDebug() { return debug; }
 
 	// Platforms without a role setting report everything.
@@ -110,10 +84,6 @@ public abstract class PluginConfig implements IPluginConfig {
 	// The commands an unlinked player may still run once restricted.
 	public static List<String> defUnlinkedCommands = Arrays.asList("link");
 	public List<String> getUnlinkedCommands() { return new ArrayList<>(defUnlinkedCommands); }
-
-	public static JSONObject setPlayerVotes(JSONObject req) {
-		return new JSONObject();
-	}
 
 	public static void setDebug(boolean _debug) { debug = _debug; }
 

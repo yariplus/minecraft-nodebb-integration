@@ -72,21 +72,6 @@ public class NodeBBIntegrationBukkit extends JavaPlugin implements NodeBBIntegra
     }
 
     @Override
-    public void eventGetPlayerVotes(Object... req) {
-        Logger.log("Got eventGetPlayerVotes");
-
-        // Interpret message.
-        // TODO: Should be an error object.
-        if (req.length == 0 || req[0] == null) return;
-
-        Logger.log("Compiling votes...");
-        //JSONObject res = getPluginConfig().getPlayerVotes((JSONObject)req[0]);
-
-        Logger.log("Sending votes...");
-        //SocketIOClient.emit("PlayerVotes", res, cb -> {});
-    }
-
-    @Override
     public void onEnable() {
         // Set static instance.
         NBBPlugin.instance = this;

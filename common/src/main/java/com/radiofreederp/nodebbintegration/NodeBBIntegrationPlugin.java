@@ -17,5 +17,4 @@ public interface NodeBBIntegrationPlugin {
 
     // TODO
     void eventWebChat(Object... args);
-    void eventGetPlayerVotes(Object... args);
 }

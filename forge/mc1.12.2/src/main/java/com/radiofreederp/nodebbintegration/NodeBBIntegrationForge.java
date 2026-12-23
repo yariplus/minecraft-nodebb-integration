@@ -151,11 +151,6 @@ public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
         });
     }
 
-    @Override
-    public void eventGetPlayerVotes(Object... req) {
-        // Votes are not tracked on Forge.
-    }
-
     @SubscribeEvent
     public void onTick(TickEvent.ServerTickEvent event) {
         if (event.phase == TickEvent.Phase.END) scheduler.tick();

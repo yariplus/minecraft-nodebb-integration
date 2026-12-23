@@ -115,11 +115,6 @@ public class NodeBBIntegrationNeoForge implements NodeBBIntegrationPlugin {
         });
     }
 
-    @Override
-    public void eventGetPlayerVotes(Object... req) {
-        // Votes are not tracked on NeoForge.
-    }
-
     private void onServerStarted(ServerStartedEvent event) {
         NBBPlugin.instance = this;
         Logger.init(this);

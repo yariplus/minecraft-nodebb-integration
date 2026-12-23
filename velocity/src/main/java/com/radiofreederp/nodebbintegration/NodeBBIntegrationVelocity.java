@@ -126,11 +126,6 @@ public class NodeBBIntegrationVelocity implements NodeBBIntegrationPlugin {
             .append(Component.text("] <" + name + "> " + message)));
     }
 
-    @Override
-    public void eventGetPlayerVotes(Object... req) {
-        // Votes are not tracked on a proxy.
-    }
-
     @Subscribe
     public void onProxyInitialize(ProxyInitializeEvent event) {
         // Set static instance.
