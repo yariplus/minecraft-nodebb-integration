@@ -280,9 +280,6 @@ public final class SocketIOClient {
         socket.on("eventPlayerLink", args -> {
             if (args.length > 0) MinecraftServerEvents.onPlayerLink(args[0]);
         });
-        socket.on("eventGetPlayerVotes", args -> {
-            if (args.length > 0) plugin.eventGetPlayerVotes(args[0]);
-        });
     }
 
     private void closeSocket() {

@@ -160,11 +160,28 @@ The plugin talks to the forum over socket.io, in the `plugins.MinecraftIntegrati
 const socketPlugins = require.main.require('./src/socket.io/plugins')
 
 socketPlugins.MyPlugin = {
-  eventPlayerJoin (socket, data, callback) {
-    console.log(data.player.name)
+  join (socket, data, callback) {
+    console.log(data.name)
+    callback()
   },
 }
 ```
+
+### `join`
+
+Sent as `<namespace>.join` when a player joins, except by a server in `backend` role:
+
+```json
+{
+  "key": "<API key>",
+  "instance": "<Instance ID>",
+  "id": "<player UUID>",
+  "name": "Steve",
+  "displayName": "Steve"
+}
+```
+
+Depending on the platform and the plugins installed, it also has `prefix`, `suffix`, `primaryGroup`, `groups`, `playtime` (in milliseconds), `afk`, and on a proxy `server`, the backend the player is on.
 
 ### `backendStatus`
 
@@ -188,6 +205,6 @@ Sent every minute by a server in `backend` role (yariplus/nodebb-plugin-minecraf
 }
 ```
 
-`server` is empty when **Server Name** isn't set. `mods` is only sent by modded servers, and `placeholders` only when some are configured and resolve. Fields match the full `status` event. On shutdown the server sends `stop` as `{"key", "instance"}`, but only if the forum accepted a status since the last connect.
+`server` is empty when **Server Name** isn't set. `mods` is only sent by modded servers, and `placeholders` only when some are configured and resolve. Fields match the full `status` event. On shutdown the server sends `stop` as `{"key", "instance"}`. In `backend` role it does so only if the forum accepted a `backendStatus` since the last connect; in the other roles, whenever it is connected.
 
 A forum without this event rejects it; the server logs that once, keeps sending chat, and retries after each reconnect.

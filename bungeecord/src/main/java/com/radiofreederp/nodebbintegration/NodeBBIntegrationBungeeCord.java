@@ -87,11 +87,6 @@ public class NodeBBIntegrationBungeeCord extends Plugin implements NodeBBIntegra
     }
 
     @Override
-    public void eventGetPlayerVotes(Object... req) {
-        // Votes are not tracked on a proxy.
-    }
-
-    @Override
     public void onEnable() {
         // Set static instance.
         NBBPlugin.instance = this;
