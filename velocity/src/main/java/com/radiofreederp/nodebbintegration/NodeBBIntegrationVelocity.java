@@ -10,6 +10,7 @@ import com.radiofreederp.nodebbintegration.tasks.TaskPing;
 import com.radiofreederp.nodebbintegration.tasks.TaskStatus;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
+import com.radiofreederp.nodebbintegration.utils.WebChat;
 import com.velocitypowered.api.command.CommandManager;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.command.SimpleCommand;
@@ -29,7 +30,6 @@ import com.velocitypowered.api.proxy.ProxyServer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
-import org.json.JSONObject;
 
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -114,16 +114,12 @@ public class NodeBBIntegrationVelocity implements NodeBBIntegrationPlugin {
 
     @Override
     public void eventWebChat(Object... args) {
-        // Interpret message.
-        if (args.length == 0 || !(args[0] instanceof JSONObject)) return;
-
-        final String name = ((JSONObject) args[0]).optString("name", "");
-        final String message = ((JSONObject) args[0]).optString("message", "");
-        if (name.isEmpty() || message.isEmpty()) return;
+        final WebChat chat = WebChat.parse(args);
+        if (chat == null) return;
 
         proxy.sendMessage(Component.text("[")
             .append(Component.text("WEB", NamedTextColor.GOLD))
-            .append(Component.text("] <" + name + "> " + message)));
+            .append(Component.text("] <" + chat.name + "> " + chat.message)));
     }
 
     @Subscribe

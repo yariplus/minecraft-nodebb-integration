@@ -10,6 +10,7 @@ import com.radiofreederp.nodebbintegration.tasks.TaskStatus;
 import com.radiofreederp.nodebbintegration.utils.BuildInfo;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
+import com.radiofreederp.nodebbintegration.utils.WebChat;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.ICommand;
 import net.minecraft.command.ICommandSender;
@@ -32,7 +33,6 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import org.apache.logging.log4j.LogManager;
-import org.json.JSONObject;
 
 import java.io.File;
 import java.util.logging.Level;
@@ -135,11 +135,8 @@ public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
 
     @Override
     public void eventWebChat(Object... args) {
-        if (args.length == 0 || !(args[0] instanceof JSONObject)) return;
-
-        final String name = ((JSONObject) args[0]).optString("name", "");
-        final String message = ((JSONObject) args[0]).optString("message", "");
-        if (name.isEmpty() || message.isEmpty()) return;
+        final WebChat chat = WebChat.parse(args);
+        if (chat == null) return;
 
         // Socket events arrive on the socket's own thread.
         runTask(() -> {
@@ -148,7 +145,7 @@ public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
 
             IChatComponent web = new ChatComponentText("WEB");
             web.getChatStyle().setColor(EnumChatFormatting.GOLD);
-            IChatComponent text = new ChatComponentText("[").appendSibling(web).appendText("] <" + name + "> " + message);
+            IChatComponent text = new ChatComponentText("[").appendSibling(web).appendText("] <" + chat.name + "> " + chat.message);
             server.getConfigurationManager().sendChatMsg(text);
         });
     }

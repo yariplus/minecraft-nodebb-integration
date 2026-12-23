@@ -11,10 +11,10 @@ import com.radiofreederp.nodebbintegration.tasks.TaskStatus;
 import com.radiofreederp.nodebbintegration.utils.Afk;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
+import com.radiofreederp.nodebbintegration.utils.WebChat;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
-import org.json.JSONObject;
 import org.spongepowered.api.Server;
 import org.spongepowered.api.Sponge;
 import org.spongepowered.api.command.Command;
@@ -110,17 +110,13 @@ public class NodeBBIntegrationSponge implements NodeBBIntegrationPlugin {
 
     @Override
     public void eventWebChat(Object... args) {
-        // Interpret message.
-        if (args.length == 0 || !(args[0] instanceof JSONObject)) return;
-
-        final String name = ((JSONObject) args[0]).optString("name", "");
-        final String message = ((JSONObject) args[0]).optString("message", "");
-        if (name.isEmpty() || message.isEmpty()) return;
+        final WebChat chat = WebChat.parse(args);
+        if (chat == null) return;
 
         // Socket events arrive on the socket's own thread.
         runTask(() -> Sponge.server().broadcastAudience().sendMessage(Component.text("[")
             .append(Component.text("WEB", NamedTextColor.GOLD))
-            .append(Component.text("] <" + name + "> " + message))));
+            .append(Component.text("] <" + chat.name + "> " + chat.message))));
     }
 
     @Listener

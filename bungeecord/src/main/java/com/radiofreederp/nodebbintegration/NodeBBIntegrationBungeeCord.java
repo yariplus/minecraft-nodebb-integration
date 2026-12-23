@@ -9,6 +9,7 @@ import com.radiofreederp.nodebbintegration.tasks.TaskPing;
 import com.radiofreederp.nodebbintegration.tasks.TaskStatus;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
+import com.radiofreederp.nodebbintegration.utils.WebChat;
 import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.CommandSender;
 import net.md_5.bungee.api.chat.TextComponent;
@@ -21,7 +22,6 @@ import net.md_5.bungee.api.plugin.Listener;
 import net.md_5.bungee.api.plugin.Plugin;
 import net.md_5.bungee.event.EventHandler;
 import net.md_5.bungee.event.EventPriority;
-import org.json.JSONObject;
 
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
@@ -76,14 +76,10 @@ public class NodeBBIntegrationBungeeCord extends Plugin implements NodeBBIntegra
 
     @Override
     public void eventWebChat(Object... args) {
-        // Interpret message.
-        if (args.length == 0 || !(args[0] instanceof JSONObject)) return;
+        final WebChat chat = WebChat.parse(args);
+        if (chat == null) return;
 
-        final String name = ((JSONObject) args[0]).optString("name", "");
-        final String message = ((JSONObject) args[0]).optString("message", "");
-        if (name.isEmpty() || message.isEmpty()) return;
-
-        getProxy().broadcast(TextComponent.fromLegacy("[" + ChatColor.GOLD + "WEB" + ChatColor.RESET + "] <" + name + "> " + message));
+        getProxy().broadcast(TextComponent.fromLegacy("[" + ChatColor.GOLD + "WEB" + ChatColor.RESET + "] <" + chat.name + "> " + chat.message));
     }
 
     @Override
