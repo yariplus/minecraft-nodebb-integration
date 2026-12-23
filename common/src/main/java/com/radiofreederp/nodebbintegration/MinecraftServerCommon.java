@@ -54,6 +54,10 @@ public abstract class MinecraftServerCommon implements IMinecraftServerCommon {
 
     /** The online player with this id, as the object sendMessage takes, or null. */
     public Object getOnlinePlayer(UUID id) { return null; }
+
+    /** Whether an online player is vanished, and so not shown on the forum. */
+    public boolean isHidden(Object player) { return false; }
+
     // The permission groups of the platform's own permissions API, used when
     // LuckPerms is not installed. Null if there is none.
     public RankProvider getPlatformRanks() { return null; }

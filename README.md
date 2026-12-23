@@ -104,6 +104,8 @@ The forum may be public, so on Bukkit and Sponge only chat that reaches every on
 
 On Bukkit, plugins' broadcasts are sent only if they reach everyone and at least one player who isn't staff (an operator, or with `nodebb.admin`) is online. So a public announcement isn't sent while only staff are online. A notice for moderators who are neither can still be sent if nobody else is on: give them `nodebb.admin`, which also allows `/nodebb`, or turn **Broadcasts** off.
 
+On Bukkit and Sponge, vanished players are left out of the player list and count, and their joins and quits aren't sent. A player who vanishes while online leaves the forum's list with the next status, within a minute.
+
 ### Messages
 
 Player-facing messages are in `messages.yml` next to `settings.yml`. Each is a line or a list of lines; `[]` sends nothing. Use `&` for colors. Available everywhere: `%forumname%`, `%forumurl%`. Also `%message%` in `notification` and `%time%` in `link-required-soon`. Edit them in game with `/nodebb messages`.

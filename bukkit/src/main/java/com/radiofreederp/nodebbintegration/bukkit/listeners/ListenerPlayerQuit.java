@@ -4,6 +4,7 @@ import com.radiofreederp.nodebbintegration.MinecraftServerEvents;
 import com.radiofreederp.nodebbintegration.NodeBBIntegrationBukkit;
 import com.radiofreederp.nodebbintegration.NodeBBIntegrationPlugin;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 
@@ -15,7 +16,8 @@ public class ListenerPlayerQuit implements Listener {
         this.plugin = (NodeBBIntegrationBukkit)plugin;
     }
 
-    @EventHandler
+    // First, while a vanish plugin still marks the player as vanished.
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onPlayerQuit(PlayerQuitEvent event) {
         MinecraftServerEvents.onPlayerQuit(event.getPlayer(), plugin.getMinecraftServer().getPlayerJSON(event.getPlayer()));
     }

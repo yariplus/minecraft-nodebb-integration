@@ -111,6 +111,11 @@ public class SpongeServer extends MinecraftServerCommon {
     }
 
     @Override
+    public boolean isHidden(Object player) {
+        return isVanished((ServerPlayer) player);
+    }
+
+    @Override
     public String getTPS() {
         return String.format(Locale.ROOT, "%.2f", Math.min(server().ticksPerSecond(), 20.0));
     }
@@ -241,7 +246,8 @@ public class SpongeServer extends MinecraftServerCommon {
 
     @Override
     public int getOnlinePlayers() {
-        return server().onlinePlayers().size();
+        // As many as getPlayerList names, or the count would give vanished players away.
+        return (int) server().onlinePlayers().stream().filter(player -> !isVanished(player)).count();
     }
 
     @Override

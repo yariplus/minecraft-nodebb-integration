@@ -2,6 +2,7 @@ package com.radiofreederp.nodebbintegration.tasks;
 
 import com.radiofreederp.nodebbintegration.BuiltInPlaceholders;
 import com.radiofreederp.nodebbintegration.MinecraftServerCommon;
+import com.radiofreederp.nodebbintegration.MinecraftServerEvents;
 import com.radiofreederp.nodebbintegration.NodeBBIntegrationPlugin;
 import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
 import com.radiofreederp.nodebbintegration.socketio.ESocketEvent;
@@ -83,8 +84,13 @@ public class TaskStatus implements Runnable {
         Logger.log("Constructing JSON Object for " + socketEvent + "...");
 
         JSONObject obj = new JSONObject();
+        List<JSONObject> players;
+        List<String> servers;
 
         try {
+            MinecraftServerEvents.onStatusStarted();
+            players = server.getPlayerList();
+
             obj.put("timestamp", System.currentTimeMillis());
 
             // So that the forum can show the players of every proxy sharing this API key.
@@ -97,7 +103,7 @@ public class TaskStatus implements Runnable {
             obj.put("map", server.getWorldName());
             obj.put("motd", server.getMotd());
 
-            obj.put("players", server.getPlayerList());
+            obj.put("players", players);
             obj.put("onlinePlayers", server.getOnlinePlayers());
             obj.put("maxPlayers", server.getMaxPlayers());
 
@@ -112,7 +118,7 @@ public class TaskStatus implements Runnable {
             obj.put("objectives", server.getScoreboards());
 
             // A proxy lists its servers, so that those with nobody on them are shown too.
-            List<String> servers = server.getServerNames();
+            servers = server.getServerNames();
             if (servers != null) obj.put("servers", new JSONArray(servers));
 
             JSONObject placeholders = getPlaceholders();
@@ -125,6 +131,8 @@ public class TaskStatus implements Runnable {
         }
 
         SocketIOClient.emit(socketEvent, obj, null);
+
+        if (servers == null && PluginConfig.instance.getRole().sendsJoinQuit()) MinecraftServerEvents.onStatusSent(players);
     }
 
     // Behind a proxy that shares the API key: only what the proxy can't know.

@@ -92,6 +92,11 @@ public class BukkitServer extends MinecraftServerCommon {
         return false;
     }
 
+    @Override
+    public boolean isHidden(Object player) {
+        return isVanished((Player) player);
+    }
+
     // Get TPS
     // Paper has Server#getTPS(). Spigot only keeps it in the internal server object.
     private static boolean tpsLookedUp = false;
@@ -249,7 +254,8 @@ public class BukkitServer extends MinecraftServerCommon {
 
     @Override
     public int getOnlinePlayers() {
-        return Bukkit.getOnlinePlayers().size();
+        // As many as getPlayerList names, or the count would give vanished players away.
+        return (int) Bukkit.getOnlinePlayers().stream().filter(player -> !isVanished(player)).count();
     }
 
     @Override
