@@ -12,6 +12,12 @@ Each module targets the oldest Java its server runs on: Java 8 for Forge 1.16.5 
 
 New plugin platforms go in the universal jar's `platforms` list. Mod loaders are tied to Minecraft versions, so they get one jar per version range instead.
 
+### Shaded libraries
+
+Every jar contains the shared code's libraries, moved to `com.radiofreederp.nodebbintegration.lib` so that they don't clash with other plugins' or mods' copies. A library added to `common/build.gradle` needs a `relocate` line for each of its packages, and its dependencies' packages, in every module's `build.gradle`.
+
+OkHttp is pinned to a newer version than the socket.io client asks for, to fix known vulnerabilities. Stay on OkHttp 4 or test again on Java 8, which the older Forge jars run on. OkHttp is written in Kotlin, so Kotlin's standard library is shaded too. The jars aren't minimized, as Kotlin and OkHttp load some classes by name.
+
 ## Mod modules
 
 The Fabric jars are built from `fabric/src/main`, the NeoForge jars from `neoforge/src/main`, and the Forge jars from `forge/src/main`. Game code shared by all three loaders is in `VanillaServer`, in `vanilla/shared`. Game code that changes between Minecraft versions is in one small class, `Vanilla`, with a copy per version in `vanilla/mc<version>`.
