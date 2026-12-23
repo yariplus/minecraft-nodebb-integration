@@ -13,6 +13,9 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 
 import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 
 public class ListenerPlayerChat extends ListenerNodeBBIntegration implements Listener {
 
@@ -31,13 +34,23 @@ public class ListenerPlayerChat extends ListenerNodeBBIntegration implements Lis
     // Monitor, so that we only see chat that no other plugin cancelled.
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerChat(AsyncPlayerChatEvent event) {
-        onChat(event.getPlayer(), event.getMessage(), event.getRecipients());
+        onChat(event.getPlayer(), event.getMessage(), ids(event.getRecipients()));
     }
 
-    /** Chat plugins limit a message, such as to a channel, by taking players off its recipients. */
-    public static void onChat(Player player, String message, Collection<?> recipients) {
-        if (!ChatAudience.forwardsChat(Bukkit.getOnlinePlayers(), recipients)) return;
+    /**
+     * Chat plugins limit a message, such as to a channel, by taking players
+     * off its recipients. The recipients are the players' ids, as a plugin
+     * may have replaced the players with objects of its own.
+     */
+    public static void onChat(Player player, String message, Set<UUID> recipients) {
+        if (!ChatAudience.forwardsChat(ids(Bukkit.getOnlinePlayers()), recipients)) return;
 
         MinecraftServerEvents.onPlayerChat(player.getUniqueId().toString(), player.getName(), message);
+    }
+
+    private static Set<UUID> ids(Collection<? extends Player> players) {
+        Set<UUID> ids = new HashSet<>();
+        for (Player player : players) ids.add(player.getUniqueId());
+        return ids;
     }
 }
