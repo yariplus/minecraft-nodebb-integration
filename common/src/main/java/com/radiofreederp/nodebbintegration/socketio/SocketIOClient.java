@@ -18,6 +18,7 @@ import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -32,6 +33,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -70,6 +72,9 @@ public final class SocketIOClient {
     private final Set<String> reportedRefusals = ConcurrentHashMap.newKeySet();
     // Events this forum answered without an error since the last connect.
     private final Set<String> accepted = ConcurrentHashMap.newKeySet();
+
+    // Holds events back when too many are sent at once.
+    private final EmitQueue queue = new EmitQueue(() -> System.nanoTime() / 1000000);
 
     // Last time the forum rejected our session, to avoid reconnecting in a loop.
     private volatile long lastSessionReset = 0;
@@ -145,6 +150,10 @@ public final class SocketIOClient {
         return args[1];
     }
 
+    /** Sends events that were held back, as far as there is room. Called every second while connected. */
+    public static void flush() { if (connected()) instance.queue.flush(); }
+
+    /** Sends an event to the forum, or a little later when many are sent at once. */
     public static void emit(final String event, final JSONObject data, final Ack ack) {
         if (disconnected()) return;
 
@@ -156,9 +165,19 @@ public final class SocketIOClient {
             e.printStackTrace();
         }
 
+        if (!instance.queue.add(event, data, () -> send(event, name, data, ack))) {
+            Logger.log("Too many events at once, dropped socket request: " + name);
+        }
+    }
+
+    private static void send(final String event, final String name, final JSONObject data, final Ack ack) {
+        // Closed since the event was handed over.
+        final Socket socket = instance.socket;
+        if (socket == null) return;
+
         Logger.log("Sending socket request: " + name);
 
-        instance.socket.emit(name, data, (Ack) args -> {
+        socket.emit(name, data, (Ack) args -> {
             String error = getError(args);
 
             if (error == null) {
@@ -217,6 +236,7 @@ public final class SocketIOClient {
     // Setup Socket Events
     private void setupSocket(final Socket socket) {
         socket.on(Socket.EVENT_CONNECT, args -> {
+            queue.reset();
             warnedKey = false;
             refused.clear();
             accepted.clear();
@@ -330,49 +350,65 @@ public final class SocketIOClient {
         }
     }
 
-    // Tells the forum that this instance's players quit and that it is gone,
-    // so that they stop counting at once instead of when its status is
-    // overdue. The quits matter where proxies share an API key and report
-    // each other's players, as with ValioBungee: the others' reports would
-    // list these players until their next status. Waits briefly for the
-    // answers: the socket is closed right after.
+    // The most players the forum accepts in one stop.
+    private static final int MAX_STOP_PLAYERS = 1000;
+
+    // Tells the forum that this instance is gone and its players with it, so
+    // that they stop counting at once instead of when its status is overdue.
+    // The players are named for proxies that share an API key and report each
+    // other's players, as with ValioBungee: the others' reports would list
+    // these players until their next status. They are named in the stop, as a
+    // quit for each could trip NodeBB's flood limit. Waits briefly for the
+    // answer: the socket is closed right after.
     private void sendShutdownEvents() {
         Socket open = socket;
         if (open == null || !open.connected()) return;
 
-        String prefix = PluginConfig.instance.getSocketNamespace() + ".";
-        String key = PluginConfig.instance.getForumAPIKey();
+        Set<String> players = new LinkedHashSet<>(MinecraftServerEvents.takeJoinedPlayers());
+        // Those who quit just before, and whose quit wasn't sent yet.
+        for (EmitQueue.Entry entry : queue.takeWaiting()) {
+            if (ESocketEvent.PLAYER_QUIT.equals(entry.event)) players.add(entry.data.optString("id", ""));
+        }
+        players.remove("");
+        if (!PluginConfig.instance.getRole().sendsJoinQuit()) players.clear();
 
-        List<JSONObject> quits = MinecraftServerEvents.takeJoinedPlayers();
-        if (!PluginConfig.instance.getRole().sendsJoinQuit()) quits.clear();
         // A backend only once the forum took its status: an older forum would
         // take its stop for a proxy's, and recount the players without it.
         boolean stop = PluginConfig.instance.getRole().sendsStatus()
             || (PluginConfig.instance.getRole().sendsBackendStatus() && accepted.contains(ESocketEvent.BACKEND_STATUS));
-        if (quits.isEmpty() && !stop) return;
+        if (!stop) return;
 
-        CountDownLatch answered = new CountDownLatch(quits.size() + (stop ? 1 : 0));
+        List<JSONObject> stops = stopEvents(PluginConfig.instance.getForumAPIKey(), PluginConfig.instance.getInstanceId(), new ArrayList<>(players));
+        CountDownLatch answered = new CountDownLatch(stops.size());
 
         try {
-            for (JSONObject quit : quits) {
-                quit.put("key", key);
-                open.emit(prefix + ESocketEvent.PLAYER_QUIT, quit, (Ack) args -> answered.countDown());
-            }
-
-            if (stop) {
-                JSONObject data = new JSONObject();
-                data.put("key", key);
-                data.put("instance", PluginConfig.instance.getInstanceId());
-
-                // Sent directly: a forum without the event answers with an error,
-                // which isn't worth logging at every shutdown.
-                open.emit(prefix + ESocketEvent.INSTANCE_STOP, data, (Ack) args -> answered.countDown());
-            }
+            // Sent directly: a forum without the event answers with an error,
+            // which isn't worth logging at every shutdown.
+            String name = PluginConfig.instance.getSocketNamespace() + "." + ESocketEvent.INSTANCE_STOP;
+            for (JSONObject data : stops) open.emit(name, data, (Ack) args -> answered.countDown());
 
             answered.await(2, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (Exception ignored) {} // The plugin is shutting down.
+    }
+
+    // One stop, or more if there are more players than one can name.
+    static List<JSONObject> stopEvents(String key, String instance, List<String> players) {
+        List<JSONObject> stops = new ArrayList<>();
+        int from = 0;
+
+        do {
+            int to = Math.min(from + MAX_STOP_PLAYERS, players.size());
+            JSONObject data = new JSONObject();
+            data.put("key", key);
+            data.put("instance", instance);
+            if (to > from) data.put("players", new JSONArray(players.subList(from, to)));
+            stops.add(data);
+            from = to;
+        } while (from < players.size());
+
+        return stops;
     }
 
     // True if the forum address and API key have been changed from the defaults.
