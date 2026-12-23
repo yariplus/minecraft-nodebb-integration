@@ -68,7 +68,7 @@ public class NodeBBIntegrationBukkit extends JavaPlugin implements NodeBBIntegra
         if (name.isEmpty() || message.isEmpty()) return;
 
         // Socket events arrive on the socket's own thread.
-        runTask(() -> Bukkit.broadcastMessage("[" + ChatColor.GOLD + "WEB" + ChatColor.RESET + "] <" + name + "> " + message));
+        runTask(() -> ListenerBroadcast.broadcastWebChat("[" + ChatColor.GOLD + "WEB" + ChatColor.RESET + "] <" + name + "> " + message));
     }
 
     @Override
