@@ -88,7 +88,7 @@ Run `/nodebb reload` after editing it.
 | **Linked Groups** | none | See [Linked groups](#linked-groups). |
 | **Require Linking** | `off` | `off`, `nice` or `strict`. See [Require linking](#require-linking). |
 | **Linking Grace Days** | `7` | Days an unlinked player may play in `nice` mode. Fractions work. |
-| **Commands While Unlinked** | `link` | Commands a held-back player may still use. |
+| **Commands While Unlinked** | `link` | Commands a held-back player may still use. See [Require linking](#require-linking). |
 | **SocketIO Address**, **Transports**, **Namespace** | | Advanced. Only change these if the forum serves socket.io somewhere unusual. |
 
 An address without `http://` or `https://` gets `https://`, unless it's local (`localhost:4567`, `192.168.1.20:4567`), which gets `http://`.
@@ -208,6 +208,8 @@ General:
 - `strict`: unlinked players are held back from their first join.
 
 A held-back player can look around, chat and run the allowed commands, but can't move, build, interact, use items or other commands, and can't be hurt. They're freed as soon as the forum reports the link. Players with `nodebb.link.exempt` are never held back (operators by default).
+
+A name in **Commands While Unlinked** allows only the plain command: `spawn` allows `/spawn`, but not `/otherplugin:spawn`. To allow a command by its full name, list that too, such as `essentials:spawn`. `/nodebbintegration:link` works when `link` is listed.
 
 First joins are stored in `first-joins.yml`. Remove a player from it to reset their grace period. If the forum can't be reached, nobody is held back until it answers.
 
