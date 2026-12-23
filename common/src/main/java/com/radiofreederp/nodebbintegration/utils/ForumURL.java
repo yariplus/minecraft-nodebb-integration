@@ -19,6 +19,8 @@ public final class ForumURL {
     private static final Pattern SCHEME = Pattern.compile("^[a-zA-Z][a-zA-Z0-9+.-]*://");
     private static final Pattern COLOR_CODES = Pattern.compile("[&§][0-9a-fk-orA-FK-OR]");
     private static final Pattern IPV4 = Pattern.compile("^(\\d{1,3})\\.(\\d{1,3})\\.\\d{1,3}\\.\\d{1,3}$");
+    // Four digits: fc:: is short for 00fc::, which is not a local address.
+    private static final Pattern LOCAL_IPV6 = Pattern.compile("^(f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):");
 
     /** The address with a scheme and a trailing slash. Blank stays blank. */
     public static String format(String address) {
@@ -33,9 +35,30 @@ public final class ForumURL {
         return url;
     }
 
-    // The host of an address without a scheme: before any path, without any port.
+    /**
+     * Whether what is sent to this address can be read on its way: it is
+     * neither encrypted nor on this machine or the local network.
+     */
+    public static boolean isInsecure(String address) {
+        String url = format(address);
+        if (url == null || url.isEmpty()) return false;
+
+        String scheme = url.substring(0, url.indexOf("://")).toLowerCase(Locale.ROOT);
+        // The socket.io client takes ws as http.
+        if (!scheme.equals("http") && !scheme.equals("ws")) return false;
+
+        return !isLocal(host(url.substring(scheme.length() + 3)));
+    }
+
+    /** What to tell an admin about an insecure address. */
+    public static String insecureWarning(String address) {
+        return "The API key is sent unencrypted to " + address + ", so others on the way there can read it. Use an https:// address if the forum has one.";
+    }
+
+    // The host of an address without a scheme: before any path, without any user or port.
     static String host(String address) {
         String host = address.split("[/?#]", 2)[0];
+        host = host.substring(host.lastIndexOf('@') + 1);
 
         // [::1]:4567
         if (host.startsWith("[")) {
@@ -64,8 +87,9 @@ public final class ForumURL {
 
         // IPv6: loopback, unique local (fc00::/7) and link-local (fe80::/10).
         if (host.contains(":")) {
-            return host.equals("::1") || host.startsWith("fc") || host.startsWith("fd")
-                || host.startsWith("fe8") || host.startsWith("fe9") || host.startsWith("fea") || host.startsWith("feb");
+            // An IPv4 address written as IPv6.
+            if (host.startsWith("::ffff:") && host.contains(".")) return isLocal(host.substring(7));
+            return host.equals("::1") || host.equals("0:0:0:0:0:0:0:1") || LOCAL_IPV6.matcher(host).find();
         }
 
         Matcher ip = IPV4.matcher(host);

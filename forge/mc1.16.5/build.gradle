@@ -98,6 +98,7 @@ shadowJar {
   relocate 'org.json', 'com.radiofreederp.nodebbintegration.lib.json'
   relocate 'okhttp3', 'com.radiofreederp.nodebbintegration.lib.okhttp3'
   relocate 'okio', 'com.radiofreederp.nodebbintegration.lib.okio'
+  relocate 'kotlin', 'com.radiofreederp.nodebbintegration.lib.kotlin'
   relocate 'org.yaml.snakeyaml', 'com.radiofreederp.nodebbintegration.lib.snakeyaml'
 
   // SnakeYAML's classes for Java 9 and later, which Java 8 never loads and

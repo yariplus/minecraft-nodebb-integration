@@ -15,8 +15,16 @@ repositories {
   // Spigot
   maven { url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/' }
 
-  // Vault
-  maven { url = 'https://jitpack.io' }
+  // Vault is only published on JitPack, which builds whatever is on GitHub.
+  // Nothing else is fetched from it.
+  exclusiveContent {
+    forRepository {
+      maven { url = 'https://jitpack.io' }
+    }
+    filter {
+      includeGroup 'com.github.MilkBowl'
+    }
+  }
 
   // PlaceholderAPI
   maven { url = 'https://repo.extendedclip.com/releases/' }
@@ -55,6 +63,7 @@ shadowJar {
   relocate 'org.json', 'com.radiofreederp.nodebbintegration.lib.json'
   relocate 'okhttp3', 'com.radiofreederp.nodebbintegration.lib.okhttp3'
   relocate 'okio', 'com.radiofreederp.nodebbintegration.lib.okio'
+  relocate 'kotlin', 'com.radiofreederp.nodebbintegration.lib.kotlin'
   relocate 'org.yaml.snakeyaml', 'com.radiofreederp.nodebbintegration.lib.snakeyaml'
 }
 

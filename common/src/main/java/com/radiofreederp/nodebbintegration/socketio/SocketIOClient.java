@@ -2,6 +2,7 @@ package com.radiofreederp.nodebbintegration.socketio;
 
 import com.radiofreederp.nodebbintegration.MinecraftServerEvents;
 import com.radiofreederp.nodebbintegration.NodeBBIntegrationPlugin;
+import com.radiofreederp.nodebbintegration.commands.CommandLink;
 import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
 import com.radiofreederp.nodebbintegration.ranks.GroupSync;
 import com.radiofreederp.nodebbintegration.tasks.TaskPing;
@@ -64,6 +65,9 @@ public final class SocketIOClient {
     // The forum only accepts a socket that presents a session cookie and that session's CSRF token.
     private String cookie;
     private String csrf;
+
+    // Insecure addresses the log has warned about, to say it once for each.
+    private final Set<String> warnedInsecure = ConcurrentHashMap.newKeySet();
 
     // Don't repeat the "not configured" notice every minute.
     private boolean warnedUnconfigured = false;
@@ -162,9 +166,12 @@ public final class SocketIOClient {
     /** Sends events that were held back, as far as there is room. Called every second while connected. */
     public static void flush() { if (connected()) instance.queue.flush(); }
 
-    /** Sends an event to the forum, or a little later when many are sent at once. */
-    public static void emit(final String event, final JSONObject data, final Ack ack) {
-        if (disconnected()) return;
+    /**
+     * Sends an event to the forum, or a little later when many are sent at once.
+     * Returns false if it was dropped, and its ack will never be called.
+     */
+    public static boolean emit(final String event, final JSONObject data, final Ack ack) {
+        if (disconnected()) return false;
 
         final String name = PluginConfig.instance.getSocketNamespace() + "." + event;
 
@@ -174,9 +181,14 @@ public final class SocketIOClient {
             e.printStackTrace();
         }
 
-        if (!instance.queue.add(event, data, () -> send(event, name, data, ack))) {
-            Logger.log("Too many events at once, dropped socket request: " + name);
+        if (instance.queue.add(event, data, () -> send(event, name, data, ack))) return true;
+
+        Logger.log("Too many events at once, dropped socket request: " + name);
+        // A ping is dropped whenever it would be late, which loses nothing.
+        if (!ESocketEvent.SERVER_PING.equals(event) && instance.queue.isFirstDrop()) {
+            Logger.notice("Too many events are waiting to be sent to the forum, so some are left out. The first was " + name + ". This is said once per connection.");
         }
+        return false;
     }
 
     private static void send(final String event, final String name, final JSONObject data, final Ack ack) {
@@ -249,6 +261,8 @@ public final class SocketIOClient {
     private void setupSocket(final Socket socket) {
         socket.on(Socket.EVENT_CONNECT, args -> {
             queue.reset();
+            // What the last connection didn't answer never will be.
+            CommandLink.forgetPending();
             warnedKey = false;
             refused.clear();
             accepted.clear();
@@ -267,6 +281,7 @@ public final class SocketIOClient {
             // Ignore sockets we replaced or closed ourselves.
             if (this.socket != socket) return;
 
+            CommandLink.forgetPending();
             Logger.error("Lost connection to the forum.");
             messageOps("Lost connection to the forum.");
             if (args.length > 0 && args[0] != null) Logger.error(args[0].toString());
@@ -431,6 +446,12 @@ public final class SocketIOClient {
             && !key.equals(PluginConfig.defForumAPIKey);
     }
 
+    /** Where events, and the API key with them, are sent: the socket.io address, or the forum's if that isn't set. */
+    public static String getAddress() {
+        String live = PluginConfig.instance.getSocketAddress();
+        return live == null || live.trim().isEmpty() ? PluginConfig.instance.getForumURL() : ForumURL.format(live);
+    }
+
     // Disconnect the socket and reconnect asynchronously.
     private void connectSocket() {
         if (!isConfigured()) {
@@ -456,9 +477,10 @@ public final class SocketIOClient {
 
                     // Get config.
                     String url = PluginConfig.instance.getForumURL();
-                    String live = PluginConfig.instance.getSocketAddress();
-                    live = live == null || live.trim().isEmpty() ? url : ForumURL.format(live);
+                    String live = getAddress();
                     List<String> transports = PluginConfig.instance.getSocketTransports();
+
+                    if (ForumURL.isInsecure(live) && warnedInsecure.add(live)) Logger.notice(ForumURL.insecureWarning(live));
 
                     // Get a session cookie and its CSRF token.
                     if (!getSession(url)) return;

@@ -13,10 +13,11 @@ import com.radiofreederp.nodebbintegration.tasks.TaskPing;
 import com.radiofreederp.nodebbintegration.tasks.TaskStatus;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
+import com.radiofreederp.nodebbintegration.utils.WebChat;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.json.JSONObject;
 import java.util.logging.Level;
 
 public class NodeBBIntegrationBukkit extends JavaPlugin implements NodeBBIntegrationPlugin {
@@ -52,23 +53,27 @@ public class NodeBBIntegrationBukkit extends JavaPlugin implements NodeBBIntegra
 		Bukkit.getScheduler().runTaskTimer(this, task, delay, interval);
 	}
 
+    /** Tells the forum if a player vanished or returned. */
+    public void seen(Player player) {
+        MinecraftServerEvents.onPlayerSeen(player.getUniqueId().toString(), BukkitServer.isVanished(player), () -> minecraftServer.getPlayerJSON(player));
+    }
+
     @Override
     public void initTaskTick() {
         new TaskStatus(this);
         new TaskPing(this);
+        runTaskTimer(() -> {
+            for (Player player : Bukkit.getOnlinePlayers()) seen(player);
+        }, 20, 20);
     }
 
     @Override
     public void eventWebChat(Object... args) {
-        // Interpret message.
-        if (args.length == 0 || !(args[0] instanceof JSONObject)) return;
-
-        final String name = ((JSONObject)args[0]).optString("name", "");
-        final String message = ((JSONObject)args[0]).optString("message", "");
-        if (name.isEmpty() || message.isEmpty()) return;
+        final WebChat chat = WebChat.parse(args);
+        if (chat == null) return;
 
         // Socket events arrive on the socket's own thread.
-        runTask(() -> ListenerBroadcast.broadcastWebChat("[" + ChatColor.GOLD + "WEB" + ChatColor.RESET + "] <" + name + "> " + message));
+        runTask(() -> ListenerBroadcast.broadcastWebChat("[" + ChatColor.GOLD + "WEB" + ChatColor.RESET + "] <" + chat.name + "> " + chat.message));
     }
 
     @Override
@@ -94,7 +99,7 @@ public class NodeBBIntegrationBukkit extends JavaPlugin implements NodeBBIntegra
         // Register listeners.
         getServer().getPluginManager().registerEvents(new ListenerPlayerJoin(this), this);
         getServer().getPluginManager().registerEvents(new ListenerPlayerQuit(this), this);
-        getServer().getPluginManager().registerEvents(new ListenerPlayerChat(this), this);
+        ListenerPlayerChat.register(this);
         getServer().getPluginManager().registerEvents(new ListenerServerListPing(this), this);
         getServer().getPluginManager().registerEvents(new ListenerBroadcast(), this);
         getServer().getPluginManager().registerEvents(new ListenerLinkRequirement(), this);

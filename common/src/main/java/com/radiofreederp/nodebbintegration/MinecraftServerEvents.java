@@ -2,6 +2,7 @@ package com.radiofreederp.nodebbintegration;
 
 import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
 import com.radiofreederp.nodebbintegration.configuration.PluginMessages.Message;
+import com.radiofreederp.nodebbintegration.configuration.Role;
 import com.radiofreederp.nodebbintegration.ranks.GroupSync;
 import com.radiofreederp.nodebbintegration.socketio.ESocketEvent;
 import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
@@ -10,28 +11,41 @@ import com.radiofreederp.nodebbintegration.utils.Logger;
 import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
 import org.json.JSONObject;
 
-import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
 public class MinecraftServerEvents {
 
-    // The ids of the players reported as joined and not yet as quit. A server
-    // shutting down disconnects its players after the plugin's connection
-    // closed, or not at all, so its stop names them instead.
-    private static final Set<String> joined = ConcurrentHashMap.newKeySet();
+    // A server shutting down disconnects its players after the plugin's
+    // connection closed, or not at all, so its stop names these instead.
+    private static final JoinedPlayers joined = new JoinedPlayers();
 
     /**
-     * The ids of the players reported as joined and not yet as quit,
-     * forgotten as they are returned.
+     * The ids of the players the forum lists for this server, forgotten as
+     * they are returned.
      */
     public static List<String> takeJoinedPlayers() {
-        List<String> players = new ArrayList<>(joined);
-        joined.removeAll(players);
-        return players;
+        return joined.take();
+    }
+
+    /** Called before a status's player list is read. */
+    public static void onStatusStarted() {
+        joined.statusStarted();
+    }
+
+    /**
+     * Called with the players of a server's own status once it is sent. They
+     * are known then even if they joined before the plugin was reloaded. Not for a proxy, whose
+     * status may name the players of other proxies.
+     */
+    public static void onStatusSent(List<JSONObject> players) {
+        Set<String> ids = new HashSet<>();
+        for (JSONObject player : players) ids.add(player.optString("id", ""));
+        joined.statusSent(ids);
     }
 
     private static void sendEvent(final String socketEvent, final JSONObject data, final Doable res) {
@@ -63,8 +77,7 @@ public class MinecraftServerEvents {
         // The forum adds the player to this instance's players until its next status.
         data.put("instance", PluginConfig.instance.getInstanceId());
 
-        String id = data.optString("id", "");
-        if (!id.isEmpty()) joined.add(id);
+        joined.join(data.optString("id", ""));
 
         sendEvent(socketEvent, data, object -> {
             // The forum only describes the linked user in some versions, say nothing if it didn't.
@@ -88,11 +101,31 @@ public class MinecraftServerEvents {
     public static void onPlayerQuit(final Object player, final JSONObject data) {
         if (!PluginConfig.instance.getRole().sendsJoinQuit()) return;
 
-        joined.remove(data.optString("id", ""));
+        // The quit of a vanished player, who isn't listed, would tell the forum that they were here.
+        if (!joined.quit(data.optString("id", ""))) return;
 
         final String socketEvent = ESocketEvent.PLAYER_QUIT;
 
         sendEvent(socketEvent, data, null);
+    }
+
+    /**
+     * Called every second for each online player of a server that has vanished
+     * ones, and when a vanished player joins. To the forum, a player who
+     * vanishes quits, and one who returns joins. Vanish plugins have no event
+     * in common, only a mark on the player.
+     */
+    public static void onPlayerSeen(final String id, final boolean vanished, final Supplier<JSONObject> player) {
+        if (!PluginConfig.instance.getRole().sendsJoinQuit()) return;
+
+        if (vanished) {
+            if (joined.hide(id)) sendEvent(ESocketEvent.PLAYER_QUIT, player.get(), null);
+        } else if (joined.show(id)) {
+            // Only for the forum's list: in the game they never left.
+            JSONObject data = player.get();
+            data.put("instance", PluginConfig.instance.getInstanceId());
+            sendEvent(ESocketEvent.PLAYER_JOIN, data, null);
+        }
     }
 
     public static void onPlayerChat(final String id, final String name, final String message) {
@@ -109,6 +142,23 @@ public class MinecraftServerEvents {
     }
 
     /**
+     * Chat seen by a proxy. A proxy can't tell what the server behind it does
+     * with a message, such as cancel it or show it to staff only, so it is
+     * only sent if the owner turned that on.
+     */
+    public static void onProxyChat(final String id, final String name, final String message) {
+        if (PluginConfig.instance.getProxyChat()) onPlayerChat(id, name, message);
+    }
+
+    /** Says why a proxy sends no chat. Called once, when it starts. */
+    public static void noticeProxyChat() {
+        if (PluginConfig.instance.getRole() != Role.STANDALONE || PluginConfig.instance.getProxyChat()) return;
+
+        Logger.notice("Chat is not sent to the forum from this proxy, as it can't tell public chat from private channels.");
+        Logger.notice("Install the plugin on the servers behind it to send chat from there, or set Proxy Chat to true in settings.yml.");
+    }
+
+    /**
      * A message sent to everyone on the server, such as /say or a plugin's
      * announcement. It only exists on the instance that sent it, so it is sent
      * whatever this instance's role is.
@@ -116,6 +166,7 @@ public class MinecraftServerEvents {
      * @param name Where it came from, such as "Server", or null.
      */
     public static void onBroadcast(final String name, final String message) {
+        if (!PluginConfig.instance.getBroadcasts()) return;
         if (message == null || message.trim().isEmpty()) return;
         if (SocketIOClient.disconnected()) return;
 

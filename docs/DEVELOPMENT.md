@@ -12,6 +12,12 @@ Each module targets the oldest Java its server runs on: Java 8 for Forge 1.16.5 
 
 New plugin platforms go in the universal jar's `platforms` list. Mod loaders are tied to Minecraft versions, so they get one jar per version range instead.
 
+### Shaded libraries
+
+Every jar contains the shared code's libraries, moved to `com.radiofreederp.nodebbintegration.lib` so that they don't clash with other plugins' or mods' copies. A library added to `common/build.gradle` needs a `relocate` line for each of its packages, and its dependencies' packages, in every module's `build.gradle`.
+
+OkHttp is pinned to a newer version than the socket.io client asks for, to fix known vulnerabilities. Stay on OkHttp 4 or test again on Java 8, which the older Forge jars run on. OkHttp is written in Kotlin, so Kotlin's standard library is shaded too. The jars aren't minimized, as Kotlin and OkHttp load some classes by name.
+
 ## Mod modules
 
 The Fabric jars are built from `fabric/src/main`, the NeoForge jars from `neoforge/src/main`, and the Forge jars from `forge/src/main`. Game code shared by all three loaders is in `VanillaServer`, in `vanilla/shared`. Game code that changes between Minecraft versions is in one small class, `Vanilla`, with a copy per version in `vanilla/mc<version>`.
@@ -142,15 +148,44 @@ A site is published to only when both its secret and its variable are set, in **
 | CurseForge | `CURSEFORGE_TOKEN` | `CURSEFORGE_PROJECT_ID` | An [API token](https://legacy.curseforge.com/account/api-tokens). The numeric project ID from *About Project*. |
 | Hangar | `HANGAR_TOKEN` | `HANGAR_PROJECT` | An API key from your [Hangar](https://hangar.papermc.io/) account settings, allowed to create versions. The project slug, such as `NodeBB-Integration`. |
 
+Keep the tokens as repository secrets, not in the `release` environment described below: the job that chooses the sites must see which ones are set, and runs outside that environment. Only that job and the job that uploads to a site can read its token. Neither runs any of the build's code.
+
 Create the projects first:
 
 - **Modrinth:** one project for mods and plugins, environment server-side. Modrinth reviews new projects; the first version can be uploaded while it's a draft.
 - **CurseForge:** a project under **Minecraft → Mods**. Game versions must exist in CurseForge's list, or that jar's upload fails.
 - **Hangar:** a project for Paper and Velocity. Hangar checks platform versions against its own list; if it rejects one, adjust the list (for Velocity, `ext.hangarPlatformVersions` in `velocity/build.gradle`).
 
+### Protecting releases
+
+A version tag publishes to everyone, so limit who can push one and check it before it goes out. These are settings of the repository, which only its owner can change:
+
+1. **Require a review.** The publishing jobs run in an environment named `release`. GitHub creates it, without any protection, the first time a release runs, so releases also work without this step. To set it up, open **Settings → Environments → New environment** (or `release`, if it is there):
+   - Enter `release` as the name.
+   - Tick **Required reviewers**, add yourself, and press **Save protection rules**. Leave **Prevent self-review** off if you are the only reviewer, or you can't approve your own releases.
+   - Under **Deployment branches and tags**, choose **Selected branches and tags** and add a *tag* rule for `v*`.
+
+   A release then waits after the build until you press **Review deployments** on its page under **Actions**. It may ask more than once, as the Modrinth and CurseForge jobs start a few at a time.
+2. **Protect `master`.** Under **Settings → Rules → Rulesets**, add a branch ruleset for `master` with **Restrict deletions**, **Block force pushes** and **Require a pull request before merging**, and require the `Build` status check.
+3. **Protect version tags.** Add a tag ruleset for `v*` with **Restrict creations**, **Restrict updates** and **Restrict deletions**, and only yourself in the bypass list.
+
+### Making a release
+
 To release: set the version in the root `build.gradle`, commit, then tag and push:
 
     git tag v0.9.0-alpha.2 && git push origin v0.9.0-alpha.2
+
+## Who gets a message
+
+Chat and broadcasts may be meant for some players only, and the forum may be public. `ChatAudience`, in `common`, decides from who is online and who gets the message.
+
+- **Paper:** `PaperChatHook` listens to `AsyncChatEvent` by reflection. Paper raises Bukkit's `AsyncPlayerChatEvent` first and carries its recipients over to the viewers of its own event, so listening to the later one sees what plugins did to either. Paper's deprecated synchronous `ChatEvent` comes later still and isn't read.
+- **Spigot:** `ListenerPlayerChat` reads the recipients of `AsyncPlayerChatEvent`. It is only registered where Paper's event is missing.
+- **Sponge:** the filter of `PlayerChatEvent.Submit`.
+- **Fabric, NeoForge, MinecraftForge:** their chat events have no recipients. A cancelled or blocked message isn't seen.
+- **Proxies:** they see chat before the backend does, so it goes through `onProxyChat`, which the **Proxy Chat** setting turns on.
+
+`JoinedPlayers` keeps the players the forum lists for the server. A `quit` is only sent for one of them, so a vanished player's isn't. On a server each `status` replaces the list, which covers a reload of the plugin. A proxy's status may name other proxies' players, so it doesn't.
 
 ## Forum protocol
 
@@ -183,9 +218,15 @@ Sent as `<namespace>.join` when a player joins, except by a server in `backend` 
 
 Depending on the platform and the plugins installed, it also has `prefix`, `suffix`, `primaryGroup`, `groups`, `playtime` (in milliseconds), `afk`, and on a proxy `server`, the backend the player is on.
 
+### `quit`
+
+Sent as `<namespace>.quit` with the same fields when a player leaves, if the forum was told that they are online by a `join` or a `status`. A player who vanishes while online gets one too, and a `join` when they reappear. Bukkit and Sponge look for both every second, as vanish plugins have no event in common, only the `vanished` metadata.
+
 ### Flood limit
 
-NodeBB disconnects a socket that sends more than 100 events within 10 seconds. The plugin sends at most 75 in any 10 seconds, plus its pings. The rest wait and are sent in order as there is room, with chat and players' groups after everything else. Up to 1,000 of each wait; more are dropped, as is everything still waiting when the connection is lost.
+NodeBB disconnects a socket that sends more than 100 events within 10 seconds. The plugin sends at most 75 in any 10 seconds, plus its pings. The rest wait and are sent in order as there is room, with chat and players' groups after everything else. Up to 1,000 of each wait; more are dropped, as is everything still waiting when the connection is lost. The first event dropped on a connection is logged even without debug mode; the rest only in debug mode.
+
+`/link` is the only command every player has that sends an event of its own (`keygen`), so it is limited in `LinkCooldown`: one request per player every 5 seconds, and none while the player's last is unanswered, for up to 30 seconds. An answer, an error, a lost connection or a dropped event ends the wait for an answer. The forum has no limit of its own on `keygen`. Errors it returns are shown to the player.
 
 ### `stop`
 

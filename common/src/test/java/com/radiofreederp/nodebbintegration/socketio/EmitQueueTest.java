@@ -83,6 +83,14 @@ class EmitQueueTest {
     }
 
     @Test
+    void droppingIsReportedOncePerConnection() {
+        assertTrue(queue.isFirstDrop());
+        assertFalse(queue.isFirstDrop());
+        queue.reset();
+        assertTrue(queue.isFirstDrop());
+    }
+
+    @Test
     void aNewConnectionStartsOver() {
         for (int i = 0; i < EmitQueue.MAX_EVENTS + 5; i++) add(ESocketEvent.PLAYER_QUIT, "old");
         queue.reset();

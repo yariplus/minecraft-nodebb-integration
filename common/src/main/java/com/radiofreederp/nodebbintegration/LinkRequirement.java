@@ -237,8 +237,10 @@ public final class LinkRequirement {
 
     /**
      * True if a restricted player may run this command, such as "link" or
-     * "/link now". The command's namespace, such as "nodebbintegration:",
-     * is ignored.
+     * "/link now". A name listed without a namespace allows only that name
+     * and this plugin's own command, "nodebbintegration:link": another
+     * plugin's command of the same name does something else. A name listed
+     * with one, such as "essentials:spawn", allows exactly that.
      */
     public static boolean isAllowedCommand(String command) {
         if (command == null) return false;
@@ -246,14 +248,15 @@ public final class LinkRequirement {
         if (name.startsWith("/")) name = name.substring(1);
         int space = name.indexOf(' ');
         if (space >= 0) name = name.substring(0, space);
-        int colon = name.indexOf(':');
-        if (colon >= 0) name = name.substring(colon + 1);
         name = name.toLowerCase(Locale.ROOT);
+        // The same on Bukkit and Sponge. The mod loaders' commands have none.
+        String own = NBBPlugin.ID + ":";
 
         for (String allowed : PluginConfig.instance.getUnlinkedCommands()) {
             String wanted = allowed.trim().toLowerCase(Locale.ROOT);
             if (wanted.startsWith("/")) wanted = wanted.substring(1);
             if (wanted.equals(name)) return true;
+            if (wanted.indexOf(':') < 0 && name.equals(own + wanted)) return true;
         }
         return false;
     }

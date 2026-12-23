@@ -59,6 +59,26 @@ class LinkRequirementTest {
     }
 
     @Test
+    void refusesOtherPluginsCommandsOfTheSameName(@TempDir Path dir) throws IOException {
+        Files.writeString(dir.resolve("settings.yml"),
+            "General:\n  Commands While Unlinked:\n  - link\n  - spawn\n  - /Essentials:Home\n",
+            StandardCharsets.UTF_8);
+        new YamlPluginConfig(dir.toFile());
+
+        assertFalse(LinkRequirement.isAllowedCommand("/otherplugin:link"));
+        assertFalse(LinkRequirement.isAllowedCommand("/otherplugin:spawn"));
+        assertFalse(LinkRequirement.isAllowedCommand("/otherplugin:nodebbintegration:link"));
+        assertFalse(LinkRequirement.isAllowedCommand("/:link"));
+        assertTrue(LinkRequirement.isAllowedCommand("/NodeBBIntegration:link"));
+
+        // Listed with a namespace: that command, and not others of its name.
+        assertTrue(LinkRequirement.isAllowedCommand("/essentials:home base"));
+        assertFalse(LinkRequirement.isAllowedCommand("/home"));
+        assertFalse(LinkRequirement.isAllowedCommand("/otherplugin:home"));
+        assertFalse(LinkRequirement.isAllowedCommand("/nodebbintegration:essentials:home"));
+    }
+
+    @Test
     void readsAnUnknownModeAsOff(@TempDir Path dir) throws IOException {
         Files.writeString(dir.resolve("settings.yml"), "General:\n  Require Linking: rude\n  Linking Grace Days: -1\n", StandardCharsets.UTF_8);
         YamlPluginConfig config = new YamlPluginConfig(dir.toFile());

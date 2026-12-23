@@ -7,6 +7,7 @@ import com.radiofreederp.nodebbintegration.configuration.Role;
 import com.radiofreederp.nodebbintegration.ranks.GroupSync;
 import com.radiofreederp.nodebbintegration.socketio.ESocketEvent;
 import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
+import com.radiofreederp.nodebbintegration.utils.ApiKey;
 import com.radiofreederp.nodebbintegration.utils.ForumURL;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
@@ -112,8 +113,9 @@ public class CommandNodeBB extends MinecraftCommand {
                         server.sendMessage(sender, "Plugin version is " + NBBPlugin.VERSION);
                         server.sendMessage(sender, "Forum Name is " + config.getForumName());
                         server.sendMessage(sender, "Forum URL is " + config.getForumURL());
-                        server.sendMessage(sender, "Forum API Key is " + config.getForumAPIKey());
+                        server.sendMessage(sender, "Forum API Key is " + apiKey(config.getForumAPIKey()));
                         server.sendMessage(sender, "socket.io address is " + config.getSocketAddress());
+                        warnIfInsecure(sender);
                         server.sendMessage(sender, "socket.io namespace is " + config.getSocketNamespace());
                         server.sendMessage(sender, "socket.io transports is " + config.getSocketTransportsAsString());
                         server.sendMessage(sender, "Role is " + config.getRole().getName());
@@ -130,15 +132,17 @@ public class CommandNodeBB extends MinecraftCommand {
                         break;
                     case "url":
                         server.sendMessage(sender, "Forum URL is " + config.getForumURL());
+                        warnIfInsecure(sender);
                         break;
                     case "key":
-                        server.sendMessage(sender, "Forum API Key is " + config.getForumAPIKey());
+                        server.sendMessage(sender, "Forum API Key is " + apiKey(config.getForumAPIKey()));
                         break;
                     case "live":
 					case "siourl":
 					case "socketurl":
 					case "socket":
 						server.sendMessage(sender, "socket.io address is " + config.getSocketAddress());
+                        warnIfInsecure(sender);
                         break;
 					case "namespace":
 						server.sendMessage(sender, "socket.io namespace is " + config.getSocketNamespace());
@@ -172,14 +176,15 @@ public class CommandNodeBB extends MinecraftCommand {
                         config.setForumURL(value);
                         config.setSocketAddress(value);
                         server.sendMessage(sender, "Set forum url to " + value);
+                        warnIfInsecure(sender);
                         Logger.log("Set forum url to " + value);
                         config.save();
                         SocketIOClient.connect();
                         break;
                     case "key":
                         config.setForumAPIKey(value);
-                        server.sendMessage(sender, "Set new API key: " + value);
-                        Logger.log("Set new API key: " + value);
+                        server.sendMessage(sender, "Set new API key: " + apiKey(value));
+                        Logger.log("Set a new API key.");
                         config.save();
                         SocketIOClient.connect();
                         break;
@@ -190,6 +195,7 @@ public class CommandNodeBB extends MinecraftCommand {
                         value = ForumURL.format(value);
                         config.setSocketAddress(value);
                         server.sendMessage(sender, "Set socket.io address to " + value);
+                        warnIfInsecure(sender);
                         Logger.log("Set socket.io address to " + value);
                         config.save();
                         SocketIOClient.connect();
@@ -233,6 +239,15 @@ public class CommandNodeBB extends MinecraftCommand {
         }
 
         return true;
+    }
+
+    private static String apiKey(String key) {
+        return key == null || key.isEmpty() || key.equals(PluginConfig.defForumAPIKey) ? "not set" : ApiKey.mask(key);
+    }
+
+    private void warnIfInsecure(Object sender) {
+        String address = SocketIOClient.getAddress();
+        if (ForumURL.isInsecure(address)) server.sendMessage(sender, "&e" + ForumURL.insecureWarning(address));
     }
 
     private static String serverName(String name) {

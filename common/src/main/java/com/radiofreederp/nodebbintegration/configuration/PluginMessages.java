@@ -48,6 +48,7 @@ public final class PluginMessages {
 	public enum Message {
 		DISCONNECTED("disconnected", "Sorry! The server isn't currently connected to the forum."),
 		LINKING("linking", "Linking..."),
+		LINK_WAIT("link-wait", "Please wait a few seconds before using /link again."),
 		LINK("link", "Click the link below to link your player to the forum."),
 		ALREADY_LINKED("already-linked", new String[] {"%users%"}, "Your player is already linked to %users% on %forumname%."),
 		LINK_ANOTHER("link-another", "To link it to another forum account as well, click the link below."),

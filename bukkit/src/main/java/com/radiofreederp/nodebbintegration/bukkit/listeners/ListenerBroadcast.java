@@ -1,5 +1,6 @@
 package com.radiofreederp.nodebbintegration.bukkit.listeners;
 
+import com.radiofreederp.nodebbintegration.ChatAudience;
 import com.radiofreederp.nodebbintegration.MinecraftServerEvents;
 import com.radiofreederp.nodebbintegration.bukkit.hooks.DynmapHook;
 import org.bukkit.Bukkit;
@@ -21,6 +22,7 @@ import java.util.Set;
 public class ListenerBroadcast implements Listener {
 
     private static final String SAY_PERMISSION = "minecraft.command.say";
+    private static final String ADMIN_PERMISSION = "nodebb.admin";
 
     // Whether the server is showing the forum's web chat. Main thread only.
     private static boolean showingWebChat = false;
@@ -57,16 +59,13 @@ public class ListenerBroadcast implements Listener {
     /**
      * Broadcasts can be limited to players with a permission, such as admin
      * notices, and those must not reach a public forum. The event doesn't say
-     * which permission was used, so only send one that reached every player.
-     * With nobody online that can't be told, so nothing is sent.
+     * which permission was used, so only send one that reached every player,
+     * one of them neither an operator nor a forum admin: with only staff
+     * online, a staff notice reaches every player too.
      */
     private static boolean isToEveryone(Set<CommandSender> recipients) {
-        if (Bukkit.getOnlinePlayers().isEmpty()) return false;
-
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (!recipients.contains(player)) return false;
-        }
-        return true;
+        return ChatAudience.<Player>isPublicBroadcast(Bukkit.getOnlinePlayers(), recipients,
+            player -> player.isOp() || player.hasPermission(ADMIN_PERMISSION));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

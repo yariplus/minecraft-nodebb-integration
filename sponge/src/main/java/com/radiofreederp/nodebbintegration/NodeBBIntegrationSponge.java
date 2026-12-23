@@ -11,10 +11,10 @@ import com.radiofreederp.nodebbintegration.tasks.TaskStatus;
 import com.radiofreederp.nodebbintegration.utils.Afk;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
+import com.radiofreederp.nodebbintegration.utils.WebChat;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
-import org.json.JSONObject;
 import org.spongepowered.api.Server;
 import org.spongepowered.api.Sponge;
 import org.spongepowered.api.command.Command;
@@ -39,8 +39,10 @@ import org.spongepowered.plugin.builtin.jvm.Plugin;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Collection;
 import java.util.Locale;
 import java.util.logging.Level;
+import java.util.stream.Collectors;
 
 @Plugin(NBBPlugin.ID)
 public class NodeBBIntegrationSponge implements NodeBBIntegrationPlugin {
@@ -104,21 +106,25 @@ public class NodeBBIntegrationSponge implements NodeBBIntegrationPlugin {
     public void initTaskTick() {
         new TaskStatus(this);
         new TaskPing(this);
+        runTaskTimer(() -> {
+            for (ServerPlayer player : Sponge.server().onlinePlayers()) seen(player);
+        }, 20, 20);
+    }
+
+    // Tells the forum if a player vanished or returned.
+    private void seen(ServerPlayer player) {
+        MinecraftServerEvents.onPlayerSeen(player.uniqueId().toString(), SpongeServer.isVanished(player), () -> minecraftServer.getPlayerJSON(player));
     }
 
     @Override
     public void eventWebChat(Object... args) {
-        // Interpret message.
-        if (args.length == 0 || !(args[0] instanceof JSONObject)) return;
-
-        final String name = ((JSONObject) args[0]).optString("name", "");
-        final String message = ((JSONObject) args[0]).optString("message", "");
-        if (name.isEmpty() || message.isEmpty()) return;
+        final WebChat chat = WebChat.parse(args);
+        if (chat == null) return;
 
         // Socket events arrive on the socket's own thread.
         runTask(() -> Sponge.server().broadcastAudience().sendMessage(Component.text("[")
             .append(Component.text("WEB", NamedTextColor.GOLD))
-            .append(Component.text("] <" + name + "> " + message))));
+            .append(Component.text("] <" + chat.name + "> " + chat.message))));
     }
 
     @Listener
@@ -192,8 +198,11 @@ public class NodeBBIntegrationSponge implements NodeBBIntegrationPlugin {
     public void onPlayerJoin(ServerSideConnectionEvent.Join event) {
         Afk.active(event.player().uniqueId());
 
-        // Ignore vanished players.
-        if (SpongeServer.isVanished(event.player())) return;
+        // A vanished player joins, to the forum, when they show themselves.
+        if (SpongeServer.isVanished(event.player())) {
+            seen(event.player());
+            return;
+        }
 
         MinecraftServerEvents.onPlayerJoin(event.player(), minecraftServer.getPlayerJSON(event.player()));
     }
@@ -234,10 +243,18 @@ public class NodeBBIntegrationSponge implements NodeBBIntegrationPlugin {
         MinecraftServerEvents.onBroadcast(name, event.arguments().trim());
     }
 
-    // Last, so that we only see chat that no other plugin cancelled.
+    // Last, so that we only see chat that no other plugin cancelled or limited.
     @Listener(order = Order.POST)
     public void onPlayerChat(PlayerChatEvent.Submit event) {
         event.player().ifPresent(player -> Afk.active(player.uniqueId()));
+
+        // A plugin limits a message, such as to a channel, with a filter.
+        Collection<ServerPlayer> online = Sponge.server().onlinePlayers();
+        Collection<ServerPlayer> recipients = event.filter()
+            .<Collection<ServerPlayer>>map(filter -> online.stream().filter(filter).collect(Collectors.toSet()))
+            .orElse(online);
+        if (!ChatAudience.forwardsChat(online, recipients)) return;
+
         event.player().ifPresent(player -> MinecraftServerEvents.onPlayerChat(
             player.uniqueId().toString(),
             player.name(),

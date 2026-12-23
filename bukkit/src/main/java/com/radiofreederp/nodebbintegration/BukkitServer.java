@@ -249,7 +249,8 @@ public class BukkitServer extends MinecraftServerCommon {
 
     @Override
     public int getOnlinePlayers() {
-        return Bukkit.getOnlinePlayers().size();
+        // As many as getPlayerList names, or the count would give vanished players away.
+        return (int) Bukkit.getOnlinePlayers().stream().filter(player -> !isVanished(player)).count();
     }
 
     @Override

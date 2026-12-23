@@ -73,6 +73,8 @@ Settings are in `settings.yml`:
 
 Run `/nodebb reload` after editing it.
 
+To keep the API key out of the console and command logs, which record what is typed, set it in `settings.yml` instead of with `/nodebb key`. On Linux and macOS a new `settings.yml` can only be read by the user the server runs as. An existing one keeps its permissions, except those of other users outside its group, which are removed.
+
 | Option | Default | Description |
 |---|---|---|
 | **Forum URL** | | The forum's address, including its folder if it has one. |
@@ -81,18 +83,34 @@ Run `/nodebb reload` after editing it.
 | **Role** | `standalone` | `standalone`, `proxy` or `backend`. See [Proxies](#proxies). |
 | **Server Name** | | For a `backend`: its name on the proxy, such as `lobby`. |
 | **Instance ID** | auto | Tells apart servers that share an API key. Made from the hostname and plugin folder if empty. |
+| **Forward Limited Chat** | `false` | `true` also sends chat that doesn't reach everyone online. See [Chat and broadcasts](#chat-and-broadcasts). |
+| **Proxy Chat** | `false` | On a proxy: `true` sends chat to the forum from the proxy. See [Proxies](#proxies). |
+| **Broadcasts** | `true` | `false` stops `/say`, announcements and other broadcasts from being sent. |
 | **Placeholders** | none | Placeholders to send with the status. See [Placeholders](#placeholders). |
 | **Linked Groups** | none | See [Linked groups](#linked-groups). |
 | **Require Linking** | `off` | `off`, `nice` or `strict`. See [Require linking](#require-linking). |
 | **Linking Grace Days** | `7` | Days an unlinked player may play in `nice` mode. Fractions work. |
-| **Commands While Unlinked** | `link` | Commands a held-back player may still use. |
+| **Commands While Unlinked** | `link` | Commands a held-back player may still use. See [Require linking](#require-linking). |
 | **SocketIO Address**, **Transports**, **Namespace** | | Advanced. Only change these if the forum serves socket.io somewhere unusual. |
 
-An address without `http://` or `https://` gets `https://`, unless it's local (`localhost:4567`, `192.168.1.20:4567`), which gets `http://`.
+An address without `http://` or `https://` gets `https://`, unless it's local (`localhost:4567`, `192.168.1.20:4567`), which gets `http://`. With an `http://` address that isn't local the API key is sent unencrypted, and the plugin warns about it.
+
+### Chat and broadcasts
+
+The forum may be public, so on Bukkit and Sponge only chat that reaches every online player is sent. A message that a chat plugin limits to a channel, staff, a party or nearby players stays in game. Set **Forward Limited Chat** to `true` to send it anyway.
+
+- Ignoring a player limits their chat too: with EssentialsX and similar plugins, nothing a player says is sent while someone online ignores them.
+- A chat plugin that takes everyone off a message and delivers it itself makes all chat look limited.
+- A staff message still looks public while only staff are online, as it reaches everyone. If staff talk through a channel of a chat plugin, make sure that the plugin cancels the chat event, or don't use it with nobody else on.
+- Mod loaders don't say who gets a message. Chat that another mod cancels isn't sent, and all other chat is.
+
+On Bukkit, plugins' broadcasts are sent only if they reach everyone and at least one player who isn't staff (an operator, or with `nodebb.admin`) is online. So a public announcement isn't sent while only staff are online. A notice for moderators who are neither can still be sent if nobody else is on: give them `nodebb.admin`, which also allows `/nodebb`, or turn **Broadcasts** off.
+
+On Bukkit and Sponge, vanished players are left out of the player list and count, and their joins and quits aren't sent. A player who vanishes while online leaves the forum's list within a second, as if they quit, and one who reappears returns to it, as if they joined.
 
 ### Messages
 
-Player-facing messages are in `messages.yml` next to `settings.yml`. Each is a line or a list of lines; `[]` sends nothing. Use `&` for colors. Available everywhere: `%forumname%`, `%forumurl%`. Also `%message%` in `notification` and `%time%` in `link-required-soon`. Edit them in game with `/nodebb messages`.
+Player-facing messages are in `messages.yml` next to `settings.yml`. Each is a line or a list of lines; `[]` sends nothing. Use `&` for colors. Available everywhere: `%forumname%`, `%forumurl%`. Also `%message%` in `notification` and `%time%` in `link-required-soon`. Edit them in game with `/nodebb messages`. `link-wait` is shown to a player who repeats `/link` too soon.
 
 When an update changes a default, unchanged messages take the new default and customized ones are kept. Don't edit `messages-defaults.yml`; it tracks which is which.
 
@@ -100,11 +118,11 @@ When an update changes a default, unchanged messages take the new default and cu
 
 | Command | Description |
 |---|---|
-| `/link` | Sends the player a link that connects them to the forum account they're logged in with. Everyone can use it. |
+| `/link` | Sends the player a link that connects them to the forum account they're logged in with. Everyone can use it, once every 5 seconds. |
 | `/nodebb` | Lists commands. Needs `nodebb.admin` (or operator level 2 on mod loaders). |
 | `/nodebb reload` | Reloads settings and reconnects. |
 | `/nodebb url [url]` | Shows or sets the forum URL. |
-| `/nodebb key [key]` | Shows or sets the API key. |
+| `/nodebb key [key]` | Shows the end of the API key, or sets it. |
 | `/nodebb name [name]` | Shows or sets the forum name. |
 | `/nodebb role [standalone\|proxy\|backend]` | Shows or sets the role. |
 | `/nodebb servername [name\|none]` | Shows or sets the backend's name on its proxy. |
@@ -129,12 +147,14 @@ On Velocity or BungeeCord, the proxy reports the players on the whole network, t
 
 With LuckPerms on the proxy, prefixes and groups come from the proxy's LuckPerms. In LuckPerms' contexts, `server` is the proxy's own name and `world` is the backend the player is on, so set prefixes globally or for `world=<backend>`, or share LuckPerms' database with the backends.
 
+A proxy doesn't send chat unless **Proxy Chat** is `true`. It can't tell what the servers behind it do with a message, so private channels and messages that a server blocks would reach the forum. Install the plugin on the servers to send chat from there, or turn **Proxy Chat** on if all chat on the network is public.
+
 Give the proxy its own server entry on the forum. If the proxy and its backends must share an API key, set each one's role so nothing is reported twice:
 
 | Role | Reports |
 |---|---|
-| `standalone` | Everything. |
-| `proxy` | Joins, quits and status. Chat is left to the backends. |
+| `standalone` | Everything. On a proxy, chat only with **Proxy Chat**. |
+| `proxy` | Joins, quits and status. Chat is left to the backends, whatever **Proxy Chat** is. |
 | `backend` | Chat, plus TPS, world, scoreboards, placeholders and plugins every minute. Set **Server Name** to its name on the proxy so the forum can match them. Needs a forum with yariplus/nodebb-plugin-minecraft-integration#186. |
 
 #### Several proxies
@@ -190,6 +210,8 @@ General:
 - `strict`: unlinked players are held back from their first join.
 
 A held-back player can look around, chat and run the allowed commands, but can't move, build, interact, use items or other commands, and can't be hurt. They're freed as soon as the forum reports the link. Players with `nodebb.link.exempt` are never held back (operators by default).
+
+A name in **Commands While Unlinked** allows only the plain command: `spawn` allows `/spawn`, but not `/otherplugin:spawn`. To allow a command by its full name, list that too, such as `essentials:spawn`. `/nodebbintegration:link` works when `link` is listed.
 
 First joins are stored in `first-joins.yml`. Remove a player from it to reset their grace period. If the forum can't be reached, nobody is held back until it answers.
 

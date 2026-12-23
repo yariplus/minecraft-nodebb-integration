@@ -241,7 +241,8 @@ public class SpongeServer extends MinecraftServerCommon {
 
     @Override
     public int getOnlinePlayers() {
-        return server().onlinePlayers().size();
+        // As many as getPlayerList names, or the count would give vanished players away.
+        return (int) server().onlinePlayers().stream().filter(player -> !isVanished(player)).count();
     }
 
     @Override

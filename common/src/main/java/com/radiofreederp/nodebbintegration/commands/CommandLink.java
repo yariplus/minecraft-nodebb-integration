@@ -4,6 +4,7 @@ import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
 import com.radiofreederp.nodebbintegration.configuration.PluginMessages;
 import com.radiofreederp.nodebbintegration.configuration.PluginMessages.Message;
 import com.radiofreederp.nodebbintegration.utils.Logger;
+import io.socket.client.Ack;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -14,16 +15,38 @@ import java.util.List;
 
 public class CommandLink extends MinecraftCommand {
 
+    // Shared, as some platforms make a new CommandLink for each use.
+    private static final LinkCooldown COOLDOWN = new LinkCooldown(() -> System.nanoTime() / 1000000);
+
+    private final LinkCooldown cooldown;
+
     public CommandLink() {
-        super();
+        this(COOLDOWN);
     }
+
+    CommandLink(LinkCooldown cooldown) {
+        super();
+        this.cooldown = cooldown;
+    }
+
+    /** The connection was lost or replaced: requests it didn't answer hold nobody back. */
+    public static void forgetPending() { COOLDOWN.allDone(); }
+
+    // Replaced in tests, which have no forum.
+    boolean disconnected() { return SocketIOClient.disconnected(); }
+    boolean emit(JSONObject data, Ack ack) { return SocketIOClient.emit("keygen", data, ack); }
 
     @Override
     public boolean doCommand(final Object sender, String pkey, String uuid, String name) {
 
         // If we're not connected, don't do anything.
-        if (SocketIOClient.disconnected()) {
+        if (disconnected()) {
             server.sendMessage(sender, Message.DISCONNECTED);
+            return true;
+        }
+
+        if (!cooldown.start(uuid)) {
+            server.sendMessage(sender, Message.LINK_WAIT);
             return true;
         }
 
@@ -37,12 +60,14 @@ public class CommandLink extends MinecraftCommand {
             obj.put("prefix", server.getPlayerPrefix(sender));
         } catch (JSONException e) {
             e.printStackTrace();
+            cooldown.done(uuid);
             return true;
         }
 
         Logger.log("Sending link command");
 
-        SocketIOClient.emit("keygen", obj, res -> {
+        boolean sent = emit(obj, res -> {
+            cooldown.done(uuid);
 
             Logger.log("Received link callback");
 
@@ -78,6 +103,12 @@ public class CommandLink extends MinecraftCommand {
             server.sendMessage(sender, linked.isEmpty() ? Message.LINK : Message.LINK_ANOTHER);
             server.sendLink(sender, config.getForumURL() + "m/link/" + key);
         });
+
+        // Too many events wait already, or the connection was just lost.
+        if (!sent) {
+            cooldown.done(uuid);
+            server.sendMessage(sender, disconnected() ? Message.DISCONNECTED : Message.LINK_WAIT);
+        }
 
         return true;
     }

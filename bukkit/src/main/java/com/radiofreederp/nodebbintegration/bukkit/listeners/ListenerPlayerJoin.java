@@ -5,6 +5,7 @@ import com.radiofreederp.nodebbintegration.MinecraftServerEvents;
 import com.radiofreederp.nodebbintegration.NodeBBIntegrationBukkit;
 import com.radiofreederp.nodebbintegration.NodeBBIntegrationPlugin;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 
@@ -16,11 +17,15 @@ public class ListenerPlayerJoin implements Listener {
         this.plugin = (NodeBBIntegrationBukkit)plugin;
     }
 
-    @EventHandler
+    // Last, once a vanish plugin has marked a player who joins vanished.
+    @EventHandler(priority = EventPriority.MONITOR)
     public void onPlayerJoin(PlayerJoinEvent event) {
 
-        // Ignore vanished players.
-        if (BukkitServer.isVanished(event.getPlayer())) return;
+        // A vanished player joins, to the forum, when they show themselves.
+        if (BukkitServer.isVanished(event.getPlayer())) {
+            plugin.seen(event.getPlayer());
+            return;
+        }
 
         MinecraftServerEvents.onPlayerJoin(event.getPlayer(), plugin.getMinecraftServer().getPlayerJSON(event.getPlayer()));
     }
