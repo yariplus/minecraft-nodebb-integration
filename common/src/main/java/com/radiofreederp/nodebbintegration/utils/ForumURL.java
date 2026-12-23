@@ -11,18 +11,20 @@ import java.util.regex.Pattern;
  * An address without {@code http://} or {@code https://} gets https, unless
  * it is on this machine or the local network: those forums rarely have a
  * certificate, so they get http. An address with either is kept as it is.
+ * Color codes, such as {@code &a}, are left out.
  */
 public final class ForumURL {
     private ForumURL() {}
 
     private static final Pattern SCHEME = Pattern.compile("^[a-zA-Z][a-zA-Z0-9+.-]*://");
+    private static final Pattern COLOR_CODES = Pattern.compile("[&§][0-9a-fk-orA-FK-OR]");
     private static final Pattern IPV4 = Pattern.compile("^(\\d{1,3})\\.(\\d{1,3})\\.\\d{1,3}\\.\\d{1,3}$");
 
     /** The address with a scheme and a trailing slash. Blank stays blank. */
     public static String format(String address) {
         if (address == null) return null;
 
-        String url = address.trim();
+        String url = COLOR_CODES.matcher(address).replaceAll("").trim();
         if (url.isEmpty()) return url;
 
         if (!SCHEME.matcher(url).find()) url = (isLocal(host(url)) ? "http://" : "https://") + url;

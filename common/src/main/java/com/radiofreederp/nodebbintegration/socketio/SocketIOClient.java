@@ -51,7 +51,13 @@ public final class SocketIOClient {
     private volatile Socket socket;
 
     // Our own HTTP client, so that its threads can be stopped when the plugin is disabled.
-    private final OkHttpClient http = new OkHttpClient();
+    // It tries each of the forum's addresses in turn. Java's own connection tries only the
+    // first, so a server whose Java prefers IPv6 (NeoForge's launcher sets this) could not
+    // reach a forum that only listens on IPv4.
+    private static final OkHttpClient http = new OkHttpClient();
+
+    /** The client to use for every request to the forum. */
+    public static OkHttpClient httpClient() { return http; }
 
     // The forum only accepts a socket that presents a session cookie and that session's CSRF token.
     private String cookie;
@@ -70,6 +76,9 @@ public final class SocketIOClient {
     private final Set<String> reportedRefusals = ConcurrentHashMap.newKeySet();
     // Events this forum answered without an error since the last connect.
     private final Set<String> accepted = ConcurrentHashMap.newKeySet();
+
+    // The ping is sent every second, so only report the same error once until its event succeeds.
+    private final RepeatedErrors errors = new RepeatedErrors();
 
     // Last time the forum rejected our session, to avoid reconnecting in a loop.
     private volatile long lastSessionReset = 0;
@@ -163,6 +172,7 @@ public final class SocketIOClient {
 
             if (error == null) {
                 instance.accepted.add(event);
+                instance.errors.succeeded(event);
                 Logger.log(name + " callback received without error.");
             } else if (isUnknownEvent(error)) {
                 instance.refused.add(event);
@@ -174,7 +184,9 @@ public final class SocketIOClient {
                     Logger.error("Use `/nodebb key KEY` to set the key shown on the forum's Minecraft Integration admin page.");
                 }
             } else {
-                Logger.error(name + " callback received with error: " + error);
+                String message = name + " callback received with error: " + error;
+                if (instance.errors.isNew(event, error)) Logger.error(message);
+                else Logger.log(message);
 
                 // The forum dropped our session, so get a new one.
                 if (error.contains("revalidate-failure") || error.contains("invalid-session")) instance.resetSession();
@@ -410,9 +422,8 @@ public final class SocketIOClient {
                     closeSocket();
 
                     // Get config.
-                    // Addresses typed into the config file get the same scheme as from /nodebb url.
-                    String url = ForumURL.format(plugin.getMinecraftServer().removeColors(PluginConfig.instance.getForumURL()));
-                    String live = plugin.getMinecraftServer().removeColors(PluginConfig.instance.getSocketAddress());
+                    String url = PluginConfig.instance.getForumURL();
+                    String live = PluginConfig.instance.getSocketAddress();
                     live = live == null || live.trim().isEmpty() ? url : ForumURL.format(live);
                     List<String> transports = PluginConfig.instance.getSocketTransports();
 
@@ -472,10 +483,6 @@ public final class SocketIOClient {
         HttpUrl address = HttpUrl.parse(new URI(configUrl).toString());
         if (address == null) throw new URISyntaxException(configUrl, "Not an http or https address");
 
-        // Through the socket's own client, which tries each of the forum's
-        // addresses in turn. Java's own connection tries only the first, so
-        // a server whose Java prefers IPv6 (NeoForge's launcher sets this)
-        // could not reach a forum that only listens on IPv4.
         OkHttpClient client = http.newBuilder()
             .followRedirects(false)
             .followSslRedirects(false)

@@ -2,6 +2,7 @@ package com.radiofreederp.nodebbintegration.configuration;
 
 import com.radiofreederp.nodebbintegration.LinkRequirement;
 import com.radiofreederp.nodebbintegration.ranks.LinkedGroup;
+import com.radiofreederp.nodebbintegration.utils.ForumURL;
 import com.radiofreederp.nodebbintegration.utils.InstanceId;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import org.yaml.snakeyaml.DumperOptions;
@@ -141,7 +142,8 @@ public class YamlPluginConfig extends PluginConfig {
 		return value == null ? def : String.valueOf(value);
 	}
 
-	@Override public String getForumURL() { return getString(KEY_FORUM_URL, defForumUrl); }
+	// The file keeps the address as it was typed.
+	@Override public String getForumURL() { return ForumURL.format(getString(KEY_FORUM_URL, defForumUrl)); }
 	@Override public String getForumName() { return getString(KEY_FORUM_NAME, defForumName); }
 	@Override public String getForumAPIKey() { return getString(KEY_FORUM_API_KEY, defForumAPIKey); }
 

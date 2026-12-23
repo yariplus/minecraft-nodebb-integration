@@ -2,18 +2,19 @@ package com.radiofreederp.nodebbintegration;
 
 import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
 import com.radiofreederp.nodebbintegration.configuration.PluginMessages.Message;
+import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
 import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.Yaml;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.Reader;
 import java.io.Writer;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -25,6 +26,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Makes players link their player to a forum account ("Require Linking" in
@@ -302,21 +304,22 @@ public final class LinkRequirement {
     }
 
     private static Status ask(UUID id) {
-        String forum = PluginConfig.instance.getForumURL();
-        if (!forum.endsWith("/")) forum += "/";
-        String url = forum + "api/minecraft-integration/users/uuid/" + id.toString().replace("-", "");
+        String url = PluginConfig.instance.getForumURL() + "api/minecraft-integration/users/uuid/" + id.toString().replace("-", "");
 
-        HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(url).openConnection();
-            connection.setConnectTimeout(TIMEOUT_MILLIS);
-            connection.setReadTimeout(TIMEOUT_MILLIS);
-            connection.setInstanceFollowRedirects(true);
-            connection.setRequestProperty("Accept", "application/json");
-            connection.setRequestProperty("User-Agent", NBBPlugin.NAME + "/" + NBBPlugin.VERSION);
+            OkHttpClient client = SocketIOClient.httpClient().newBuilder()
+                .connectTimeout(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
+                .readTimeout(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
+                .build();
+            Request request = new Request.Builder().url(url)
+                .header("Accept", "application/json")
+                .header("User-Agent", NBBPlugin.NAME + "/" + NBBPlugin.VERSION)
+                .build();
 
-            int code = connection.getResponseCode();
-            drain(connection);
+            int code;
+            try (Response response = client.newCall(request).execute()) {
+                code = response.code();
+            }
 
             if (code == 200) return answered(Status.LINKED);
             if (code == 404) return answered(Status.UNLINKED);
@@ -328,18 +331,8 @@ public final class LinkRequirement {
             }
         } catch (IOException | RuntimeException e) {
             failed("unreachable", "Require Linking can't tell who is linked: could not reach " + url + " (" + e.getMessage() + "). Players are not restricted until it answers.");
-        } finally {
-            if (connection != null) connection.disconnect();
         }
         return Status.UNKNOWN;
-    }
-
-    private static void drain(HttpURLConnection connection) {
-        try (InputStream in = connection.getResponseCode() < 400 ? connection.getInputStream() : connection.getErrorStream()) {
-            if (in == null) return;
-            byte[] buffer = new byte[4096];
-            while (in.read(buffer) >= 0) { /* Read so the connection can be reused. */ }
-        } catch (IOException ignored) {}
     }
 
     private static Status answered(Status result) {

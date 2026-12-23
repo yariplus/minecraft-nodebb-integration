@@ -22,9 +22,30 @@ public class ListenerBroadcast implements Listener {
 
     private static final String SAY_PERMISSION = "minecraft.command.say";
 
+    // Whether the server is showing the forum's web chat. Main thread only.
+    private static boolean showingWebChat = false;
+
+    /**
+     * Shows a web chat message to everyone in game, without sending it back
+     * to the forum it came from. Must be called on the main thread, where the
+     * server raises the broadcast's event before broadcastMessage returns.
+     */
+    public static void broadcastWebChat(String message) {
+        showingWebChat = true;
+        try {
+            Bukkit.broadcastMessage(message);
+        } finally {
+            showingWebChat = false;
+        }
+    }
+
     // A plugin's message to everyone, such as an announcement.
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBroadcast(BroadcastMessageEvent event) {
+        // The forum's own web chat. An asynchronous broadcast is another
+        // plugin's, even if it comes while web chat is being shown.
+        if (!event.isAsynchronous() && showingWebChat) return;
+
         if (!isToEveryone(event.getRecipients())) return;
 
         // Dynmap's web chat, which DynmapHook already sent.
