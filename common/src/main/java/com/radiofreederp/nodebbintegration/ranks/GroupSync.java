@@ -46,7 +46,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * players in the group here. The forum offers a newly linked player the
  * groups their user is already in with {@code eventSetRank}.
  *
- * Nothing happens while the list is empty, as it is at first.
+ * Nothing happens while the list is empty, as it is at first, except that a
+ * forum this server gave linked groups before is told once that there are none.
  */
 public final class GroupSync {
     private GroupSync() {}
@@ -209,7 +210,10 @@ public final class GroupSync {
     /** After connecting to the forum: tell it which groups are linked. */
     public static void onConnect() {
         warned.clear();
-        if (configured().isEmpty()) return;
+        if (configured().isEmpty()) {
+            unlinkAll();
+            return;
+        }
 
         RankProvider ranks = getProvider();
         if (ranks == null) {
@@ -238,10 +242,30 @@ public final class GroupSync {
 
             JSONObject data = new JSONObject();
             data.put("ranks", list);
+            forumGroups().setLinked(true);
             // Once the forum knows the ranks, catch up on its members.
             SocketIOClient.emit(ESocketEvent.LINKED_RANKS, data, args -> backSync(ranks, null, added -> {
                 if (!listening) for (Map.Entry<UUID, String> player : added.entrySet()) sendPlayerRanks(player.getKey(), player.getValue());
             }));
+        });
+    }
+
+    /**
+     * The list was emptied: tells the forum, if it still has groups from this
+     * server. Only then, as the forum keeps one list for each API key: a
+     * backend that never linked any would clear the list of the proxy it
+     * shares a key with. Tried at each connect until the forum takes it.
+     */
+    private static void unlinkAll() {
+        ForumGroups kept = forumGroups();
+        kept.retain(new ArrayList<>());
+        if (!kept.isLinked()) return;
+
+        JSONObject data = new JSONObject();
+        data.put("ranks", new JSONArray());
+        SocketIOClient.emit(ESocketEvent.LINKED_RANKS, data, args -> {
+            // Unless groups were linked again meanwhile.
+            if (SocketIOClient.getError(args) == null && configured().isEmpty()) kept.setLinked(false);
         });
     }
 
@@ -429,6 +453,11 @@ public final class GroupSync {
         String rank = data.optString("rank", "");
         boolean member = data.optBoolean("member", false);
         if (id == null || rank.isEmpty()) return;
+
+        // With no linked groups there is nothing to answer with: an empty
+        // list would undo the change on the forum. The forum asks when the
+        // list was just emptied, or for another server with the same API key.
+        if (configured().isEmpty()) return;
 
         RankProvider ranks = getProvider();
         if (ranks == null) return;

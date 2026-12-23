@@ -160,6 +160,7 @@ General:
 - On connect, the forum creates a group for each, with the group's prefix as its badge, or links an existing group of the same name. Groups with forum powers, like `administrators` and `Global Moderators`, are never linked.
 - When a linked player joins, their forum groups are updated. With LuckPerms this happens immediately on any change. `/nodebb syncgroups` updates everyone, online or not.
 - Unlinking a player removes the groups only that player gave.
+- Taking a group off the list, or emptying the list, stops the sync at the next connect or `/nodebb reload`. The forum group and its members stay as they are.
 
 | Option | Values |
 |---|---|
