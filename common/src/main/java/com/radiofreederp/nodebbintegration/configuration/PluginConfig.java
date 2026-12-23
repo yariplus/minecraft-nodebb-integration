@@ -60,6 +60,14 @@ public abstract class PluginConfig implements IPluginConfig {
 	public String getProxyServerName() { return ""; }
 	public void setProxyServerName(String name) {}
 
+	// Whether chat that only some players get is sent too. Off at first: it
+	// may be a staff or party channel.
+	public boolean getForwardLimitedChat() { return false; }
+
+	// Whether a proxy sends chat. Off at first: it can't tell what the
+	// servers behind it do with a message.
+	public boolean getProxyChat() { return false; }
+
 	// Names of placeholders to resolve and send in the status, without the percent signs.
 	public List<String> getPlaceholders() { return new ArrayList<>(); }
 

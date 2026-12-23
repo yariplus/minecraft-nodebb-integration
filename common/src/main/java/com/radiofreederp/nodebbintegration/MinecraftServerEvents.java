@@ -2,6 +2,7 @@ package com.radiofreederp.nodebbintegration;
 
 import com.radiofreederp.nodebbintegration.configuration.PluginConfig;
 import com.radiofreederp.nodebbintegration.configuration.PluginMessages.Message;
+import com.radiofreederp.nodebbintegration.configuration.Role;
 import com.radiofreederp.nodebbintegration.ranks.GroupSync;
 import com.radiofreederp.nodebbintegration.socketio.ESocketEvent;
 import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
@@ -106,6 +107,23 @@ public class MinecraftServerEvents {
         data.put("date", System.currentTimeMillis());
 
         sendEvent(ESocketEvent.PLAYER_CHAT_EVENT, data, null);
+    }
+
+    /**
+     * Chat seen by a proxy. A proxy can't tell what the server behind it does
+     * with a message, such as cancel it or show it to staff only, so it is
+     * only sent if the owner turned that on.
+     */
+    public static void onProxyChat(final String id, final String name, final String message) {
+        if (PluginConfig.instance.getProxyChat()) onPlayerChat(id, name, message);
+    }
+
+    /** Says why a proxy sends no chat. Called once, when it starts. */
+    public static void noticeProxyChat() {
+        if (PluginConfig.instance.getRole() != Role.STANDALONE || PluginConfig.instance.getProxyChat()) return;
+
+        Logger.notice("Chat is not sent to the forum from this proxy, as it can't tell public chat from private channels.");
+        Logger.notice("Install the plugin on the servers behind it to send chat from there, or set Proxy Chat to true in settings.yml.");
     }
 
     /**

@@ -36,6 +36,8 @@ public class YamlPluginConfig extends PluginConfig {
 	private static final String KEY_ROLE = "Role";
 	private static final String KEY_INSTANCE_ID = "Instance ID";
 	private static final String KEY_SERVER_NAME = "Server Name";
+	private static final String KEY_FORWARD_LIMITED_CHAT = "Forward Limited Chat";
+	private static final String KEY_PROXY_CHAT = "Proxy Chat";
 	private static final String KEY_PLACEHOLDERS = "Placeholders";
 	private static final String KEY_LINKED_GROUPS = "Linked Groups";
 	private static final String KEY_REQUIRE_LINKING = "Require Linking";
@@ -90,6 +92,8 @@ public class YamlPluginConfig extends PluginConfig {
 		complete.put(KEY_ROLE, getRole().getName());
 		complete.put(KEY_INSTANCE_ID, getString(KEY_INSTANCE_ID, ""));
 		complete.put(KEY_SERVER_NAME, getString(KEY_SERVER_NAME, ""));
+		complete.put(KEY_FORWARD_LIMITED_CHAT, getForwardLimitedChat());
+		complete.put(KEY_PROXY_CHAT, getProxyChat());
 		complete.put(KEY_PLACEHOLDERS, getPlaceholders());
 		// Kept as written, options and all.
 		Object linked = settings.get(KEY_LINKED_GROUPS);
@@ -140,6 +144,11 @@ public class YamlPluginConfig extends PluginConfig {
 	private String getString(String key, String def) {
 		Object value = settings.get(key);
 		return value == null ? def : String.valueOf(value);
+	}
+
+	// Anything but true reads as false, so that a typo sends less, not more.
+	private boolean getBoolean(String key, boolean def) {
+		return Boolean.parseBoolean(getString(key, String.valueOf(def)).trim());
 	}
 
 	// The file keeps the address as it was typed.
@@ -196,6 +205,9 @@ public class YamlPluginConfig extends PluginConfig {
 		return name.length() > 64 ? name.substring(0, 64) : name;
 	}
 	@Override public void setProxyServerName(String name) { settings.put(KEY_SERVER_NAME, name == null ? "" : name.trim()); }
+
+	@Override public boolean getForwardLimitedChat() { return getBoolean(KEY_FORWARD_LIMITED_CHAT, false); }
+	@Override public boolean getProxyChat() { return getBoolean(KEY_PROXY_CHAT, false); }
 
 	@Override public List<String> getPlaceholders() {
 		List<String> names = new ArrayList<>();

@@ -81,6 +81,8 @@ Run `/nodebb reload` after editing it.
 | **Role** | `standalone` | `standalone`, `proxy` or `backend`. See [Proxies](#proxies). |
 | **Server Name** | | For a `backend`: its name on the proxy, such as `lobby`. |
 | **Instance ID** | auto | Tells apart servers that share an API key. Made from the hostname and plugin folder if empty. |
+| **Forward Limited Chat** | `false` | `true` also sends chat that doesn't reach everyone online. See [Limited chat](#limited-chat). |
+| **Proxy Chat** | `false` | On a proxy: `true` sends chat to the forum from the proxy. See [Proxies](#proxies). |
 | **Placeholders** | none | Placeholders to send with the status. See [Placeholders](#placeholders). |
 | **Linked Groups** | none | See [Linked groups](#linked-groups). |
 | **Require Linking** | `off` | `off`, `nice` or `strict`. See [Require linking](#require-linking). |
@@ -89,6 +91,15 @@ Run `/nodebb reload` after editing it.
 | **SocketIO Address**, **Transports**, **Namespace** | | Advanced. Only change these if the forum serves socket.io somewhere unusual. |
 
 An address without `http://` or `https://` gets `https://`, unless it's local (`localhost:4567`, `192.168.1.20:4567`), which gets `http://`.
+
+### Limited chat
+
+The forum may be public, so on Bukkit and Sponge only chat that reaches every online player is sent. A message that a chat plugin limits to a channel, staff, a party or nearby players stays in game. Set **Forward Limited Chat** to `true` to send it anyway.
+
+- Ignoring a player limits their chat too: with EssentialsX and similar plugins, nothing a player says is sent while someone online ignores them.
+- A chat plugin that takes everyone off a message and delivers it itself makes all chat look limited.
+- A staff message still looks public while only staff are online, as it reaches everyone. If staff talk through a channel of a chat plugin, make sure that the plugin cancels the chat event, or don't use it with nobody else on.
+- Mod loaders don't say who gets a message. Chat that another mod cancels isn't sent, and all other chat is.
 
 ### Messages
 
@@ -129,12 +140,14 @@ On Velocity or BungeeCord, the proxy reports the players on the whole network, t
 
 With LuckPerms on the proxy, prefixes and groups come from the proxy's LuckPerms. In LuckPerms' contexts, `server` is the proxy's own name and `world` is the backend the player is on, so set prefixes globally or for `world=<backend>`, or share LuckPerms' database with the backends.
 
+A proxy doesn't send chat unless **Proxy Chat** is `true`. It can't tell what the servers behind it do with a message, so private channels and messages that a server blocks would reach the forum. Install the plugin on the servers to send chat from there, or turn **Proxy Chat** on if all chat on the network is public.
+
 Give the proxy its own server entry on the forum. If the proxy and its backends must share an API key, set each one's role so nothing is reported twice:
 
 | Role | Reports |
 |---|---|
-| `standalone` | Everything. |
-| `proxy` | Joins, quits and status. Chat is left to the backends. |
+| `standalone` | Everything. On a proxy, chat only with **Proxy Chat**. |
+| `proxy` | Joins, quits and status. Chat is left to the backends, whatever **Proxy Chat** is. |
 | `backend` | Chat, plus TPS, world, scoreboards, placeholders and plugins every minute. Set **Server Name** to its name on the proxy so the forum can match them. Needs a forum with yariplus/nodebb-plugin-minecraft-integration#186. |
 
 #### Several proxies

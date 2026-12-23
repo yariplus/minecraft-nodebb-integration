@@ -39,8 +39,10 @@ import org.spongepowered.plugin.builtin.jvm.Plugin;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Collection;
 import java.util.Locale;
 import java.util.logging.Level;
+import java.util.stream.Collectors;
 
 @Plugin(NBBPlugin.ID)
 public class NodeBBIntegrationSponge implements NodeBBIntegrationPlugin {
@@ -234,10 +236,18 @@ public class NodeBBIntegrationSponge implements NodeBBIntegrationPlugin {
         MinecraftServerEvents.onBroadcast(name, event.arguments().trim());
     }
 
-    // Last, so that we only see chat that no other plugin cancelled.
+    // Last, so that we only see chat that no other plugin cancelled or limited.
     @Listener(order = Order.POST)
     public void onPlayerChat(PlayerChatEvent.Submit event) {
         event.player().ifPresent(player -> Afk.active(player.uniqueId()));
+
+        // A plugin limits a message, such as to a channel, with a filter.
+        Collection<ServerPlayer> online = Sponge.server().onlinePlayers();
+        Collection<ServerPlayer> recipients = event.filter()
+            .<Collection<ServerPlayer>>map(filter -> online.stream().filter(filter).collect(Collectors.toSet()))
+            .orElse(online);
+        if (!ChatAudience.forwardsChat(online, recipients)) return;
+
         event.player().ifPresent(player -> MinecraftServerEvents.onPlayerChat(
             player.uniqueId().toString(),
             player.name(),

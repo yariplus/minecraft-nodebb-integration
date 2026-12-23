@@ -175,6 +175,16 @@ To release: set the version in the root `build.gradle`, commit, then tag and pus
 
     git tag v0.9.0-alpha.2 && git push origin v0.9.0-alpha.2
 
+## Who gets a message
+
+Chat may be meant for some players only, and the forum may be public. `ChatAudience`, in `common`, decides from who is online and who gets the message.
+
+- **Paper:** `PaperChatHook` listens to `AsyncChatEvent` by reflection. Paper raises Bukkit's `AsyncPlayerChatEvent` first and carries its recipients over to the viewers of its own event, so listening to the later one sees what plugins did to either. Paper's deprecated synchronous `ChatEvent` comes later still and isn't read.
+- **Spigot:** `ListenerPlayerChat` reads the recipients of `AsyncPlayerChatEvent`. It is only registered where Paper's event is missing.
+- **Sponge:** the filter of `PlayerChatEvent.Submit`.
+- **Fabric, NeoForge, MinecraftForge:** their chat events have no recipients. A cancelled or blocked message isn't seen.
+- **Proxies:** they see chat before the backend does, so it goes through `onProxyChat`, which the **Proxy Chat** setting turns on.
+
 ## Forum protocol
 
 The plugin talks to the forum over socket.io, in the `plugins.MinecraftIntegration` namespace (the **SocketIO Namespace** setting). A NodeBB plugin of your own can listen on another namespace:

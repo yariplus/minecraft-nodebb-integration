@@ -94,7 +94,7 @@ public class NodeBBIntegrationBukkit extends JavaPlugin implements NodeBBIntegra
         // Register listeners.
         getServer().getPluginManager().registerEvents(new ListenerPlayerJoin(this), this);
         getServer().getPluginManager().registerEvents(new ListenerPlayerQuit(this), this);
-        getServer().getPluginManager().registerEvents(new ListenerPlayerChat(this), this);
+        ListenerPlayerChat.register(this);
         getServer().getPluginManager().registerEvents(new ListenerServerListPing(this), this);
         getServer().getPluginManager().registerEvents(new ListenerBroadcast(), this);
         getServer().getPluginManager().registerEvents(new ListenerLinkRequirement(), this);

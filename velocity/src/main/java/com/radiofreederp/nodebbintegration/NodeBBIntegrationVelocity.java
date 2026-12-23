@@ -148,6 +148,8 @@ public class NodeBBIntegrationVelocity implements NodeBBIntegrationPlugin {
         commands.register(commands.metaBuilder("nodebb").plugin(this).build(), new NodeBBCommand());
         commands.register(commands.metaBuilder("link").plugin(this).build(), new LinkCommand());
 
+        MinecraftServerEvents.noticeProxyChat();
+
         PluginConfig.setDebug(false);
     }
 
@@ -192,11 +194,13 @@ public class NodeBBIntegrationVelocity implements NodeBBIntegrationPlugin {
     }
 
     // Chat is only read here. Changing or cancelling signed chat on a proxy disconnects the player.
-    @Subscribe
+    // Last, so that only chat no other plugin denied is sent, as they changed it.
+    @Subscribe(order = PostOrder.LAST)
     public void onPlayerChat(PlayerChatEvent event) {
         if (!event.getResult().isAllowed()) return;
 
-        MinecraftServerEvents.onPlayerChat(event.getPlayer().getUniqueId().toString(), event.getPlayer().getUsername(), event.getMessage());
+        String message = event.getResult().getMessage().orElse(event.getMessage());
+        MinecraftServerEvents.onProxyChat(event.getPlayer().getUniqueId().toString(), event.getPlayer().getUsername(), message);
     }
 
     private static final class NodeBBCommand extends CommandNodeBB implements SimpleCommand {

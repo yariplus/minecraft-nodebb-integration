@@ -108,6 +108,7 @@ public class NodeBBIntegrationBungeeCord extends Plugin implements NodeBBIntegra
         getProxy().getPluginManager().registerCommand(this, new NodeBBCommand());
         getProxy().getPluginManager().registerCommand(this, new LinkCommand());
         alerts.enable(this);
+        MinecraftServerEvents.noticeProxyChat();
 
         // Turn off debug messages after setup.
         PluginConfig.setDebug(false);
@@ -138,7 +139,7 @@ public class NodeBBIntegrationBungeeCord extends Plugin implements NodeBBIntegra
         if (!(event.getSender() instanceof ProxiedPlayer)) return;
 
         ProxiedPlayer player = (ProxiedPlayer) event.getSender();
-        MinecraftServerEvents.onPlayerChat(player.getUniqueId().toString(), player.getName(), event.getMessage());
+        MinecraftServerEvents.onProxyChat(player.getUniqueId().toString(), player.getName(), event.getMessage());
     }
 
     private static final class NodeBBCommand extends Command {
