@@ -90,7 +90,7 @@ public class CommandNodeBB extends MinecraftCommand {
                             } else if (error.contains("invalid-event")) {
                                 server.sendMessage(sender, "This forum's Minecraft Integration version does not accept group syncing.");
                             } else {
-                                server.sendMessage(sender, "The forum could not sync groups: " + error);
+                                server.sendMessage(sender, "The forum could not sync groups: " + PluginMessages.literal(error));
                             }
                         }));
                         break;

@@ -121,11 +121,6 @@ public class NodeBBIntegrationSponge implements NodeBBIntegrationPlugin {
             .append(Component.text("] <" + name + "> " + message))));
     }
 
-    @Override
-    public void eventGetPlayerVotes(Object... req) {
-        // Votes are not tracked on Sponge.
-    }
-
     @Listener
     public void onServerStarted(StartedEngineEvent<Server> event) {
         // Set static instance.

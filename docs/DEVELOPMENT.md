@@ -160,11 +160,28 @@ The plugin talks to the forum over socket.io, in the `plugins.MinecraftIntegrati
 const socketPlugins = require.main.require('./src/socket.io/plugins')
 
 socketPlugins.MyPlugin = {
-  eventPlayerJoin (socket, data, callback) {
-    console.log(data.player.name)
+  join (socket, data, callback) {
+    console.log(data.name)
+    callback()
   },
 }
 ```
+
+### `join`
+
+Sent as `<namespace>.join` when a player joins, except by a server in `backend` role:
+
+```json
+{
+  "key": "<API key>",
+  "instance": "<Instance ID>",
+  "id": "<player UUID>",
+  "name": "Steve",
+  "displayName": "Steve"
+}
+```
+
+Depending on the platform and the plugins installed, it also has `prefix`, `suffix`, `primaryGroup`, `groups`, `playtime` (in milliseconds), `afk`, and on a proxy `server`, the backend the player is on.
 
 ### Flood limit
 
@@ -182,7 +199,7 @@ Sent when the server shuts down, instead of a `quit` for each player:
 }
 ```
 
-`players` is left out when nobody is online. With more than 1,000 players, several are sent. A forum older than yariplus/nodebb-plugin-minecraft-integration@43bb0b0 ignores `players`: when several proxies share an API key, it may list the players until the other proxies' next status.
+`players` is left out when nobody is online, and in `backend` role, as the proxy reports the players. With more than 1,000 players, several are sent. A forum older than yariplus/nodebb-plugin-minecraft-integration@43bb0b0 ignores `players`: when several proxies share an API key, it may list the players until the other proxies' next status.
 
 ### `backendStatus`
 
@@ -206,6 +223,6 @@ Sent every minute by a server in `backend` role (yariplus/nodebb-plugin-minecraf
 }
 ```
 
-`server` is empty when **Server Name** isn't set. `mods` is only sent by modded servers, and `placeholders` only when some are configured and resolve. Fields match the full `status` event. On shutdown the server sends `stop` without `players` (see below), but only if the forum accepted a status since the last connect.
+`server` is empty when **Server Name** isn't set. `mods` is only sent by modded servers, and `placeholders` only when some are configured and resolve. Fields match the full `status` event. On shutdown the server sends `stop`, described above. In `backend` role it does so only if the forum accepted a `backendStatus` since the last connect; in the other roles, whenever it is connected.
 
 A forum without this event rejects it; the server logs that once, keeps sending chat, and retries after each reconnect.

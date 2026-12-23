@@ -109,11 +109,6 @@ public class NodeBBIntegrationFabric implements DedicatedServerModInitializer, N
         });
     }
 
-    @Override
-    public void eventGetPlayerVotes(Object... req) {
-        // Votes are not tracked on Fabric.
-    }
-
     private void onServerStarted(MinecraftServer server) {
         NBBPlugin.instance = this;
         Logger.init(this);

@@ -25,7 +25,7 @@ Widgets and pages on the forum side are documented in the [forum plugin's README
 
 ## Requirements
 
-- NodeBB 4.0.0+ with nodebb-plugin-minecraft-integration 0.9.0+.
+- NodeBB 4.14.0+ with nodebb-plugin-minecraft-integration 0.9.0-alpha.2+.
 - One of these servers:
 
 | Platform | Minecraft | Java |
@@ -139,7 +139,7 @@ Give the proxy its own server entry on the forum. If the proxy and its backends 
 
 #### Several proxies
 
-Install the plugin on every proxy and give them all the same server entry and API key. The forum shows the players of every proxy that reported in the last three minutes. In containers that get recreated, set **Instance ID** so each proxy keeps its identity. This needs a forum with yariplus/nodebb-plugin-minecraft-integration#183, #184 and #185; with an older forum, give each proxy its own entry.
+Install the plugin on every proxy and give them all the same server entry and API key. The forum shows the players of every proxy that reported in the last two minutes. In containers that get recreated, set **Instance ID** so each proxy keeps its identity. This needs a forum with yariplus/nodebb-plugin-minecraft-integration#183, #184 and #185; with an older forum, give each proxy its own entry.
 
 With ValioBungee installed, each proxy reports the whole network, so it works even if only one proxy runs the plugin.
 
@@ -160,6 +160,7 @@ General:
 - On connect, the forum creates a group for each, with the group's prefix as its badge, or links an existing group of the same name. Groups with forum powers, like `administrators` and `Global Moderators`, are never linked.
 - When a linked player joins, their forum groups are updated. With LuckPerms this happens immediately on any change. `/nodebb syncgroups` updates everyone, online or not.
 - Unlinking a player removes the groups only that player gave.
+- Taking a group off the list, or emptying the list, stops the sync at the next connect or `/nodebb reload`. The forum group and its members stay as they are.
 
 | Option | Values |
 |---|---|

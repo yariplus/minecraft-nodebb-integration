@@ -109,11 +109,6 @@ public class NodeBBIntegrationForge implements NodeBBIntegrationPlugin {
         });
     }
 
-    @Override
-    public void eventGetPlayerVotes(Object... req) {
-        // Votes are not tracked on Forge.
-    }
-
     void onServerStarted(MinecraftServer server) {
         NBBPlugin.instance = this;
         Logger.init(this);

@@ -26,25 +26,30 @@ import java.util.UUID;
  * restarts, or only in memory where there is no folder.
  *
  * <pre>
- * {"players": {"&lt;uuid&gt;": {"name": "Notch", "groups": {"vip": true}}}}
+ * {"linked": true, "players": {"&lt;uuid&gt;": {"name": "Notch", "groups": {"vip": true}}}}
  * </pre>
+ *
+ * "linked" is whether this server has told the forum of linked groups, and
+ * not yet that there are none any more.
  */
 final class ForumGroups {
 
     private final File file;
     private final JSONObject players;
+    private boolean linked;
 
     ForumGroups(File folder) {
         this.file = folder == null ? null : new File(folder, "linked-groups.json");
-        this.players = read(file);
+        JSONObject root = read(file);
+        JSONObject players = root.optJSONObject("players");
+        this.players = players == null ? new JSONObject() : players;
+        this.linked = root.optBoolean("linked", false);
     }
 
     private static JSONObject read(File file) {
         if (file != null && file.isFile()) {
             try {
-                JSONObject root = new JSONObject(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
-                JSONObject players = root.optJSONObject("players");
-                if (players != null) return players;
+                return new JSONObject(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
             } catch (IOException | RuntimeException e) {
                 Logger.error("Could not read " + file + ", so the forum's to-server groups start again from the server's: " + e.getMessage());
             }
@@ -54,6 +59,17 @@ final class ForumGroups {
 
     private static String key(String group) {
         return group.toLowerCase(Locale.ROOT);
+    }
+
+    /** Whether the forum may still have linked groups from this server. */
+    synchronized boolean isLinked() {
+        return linked;
+    }
+
+    synchronized void setLinked(boolean linked) {
+        if (this.linked == linked) return;
+        this.linked = linked;
+        save();
     }
 
     /** Whether the forum has the player in the group, or null if not known yet. */
@@ -131,6 +147,7 @@ final class ForumGroups {
         try {
             Files.createDirectories(file.getAbsoluteFile().getParentFile().toPath());
             JSONObject root = new JSONObject();
+            root.put("linked", linked);
             root.put("players", players);
             File temp = new File(file.getPath() + ".tmp");
             Files.write(temp.toPath(), root.toString(2).getBytes(StandardCharsets.UTF_8));
