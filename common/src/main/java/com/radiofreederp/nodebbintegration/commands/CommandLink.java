@@ -74,11 +74,8 @@ public class CommandLink extends MinecraftCommand {
                 }
             }
 
-            String url = config.getForumURL();
-            if (!url.endsWith("/")) url += "/";
-
             server.sendMessage(sender, linked.isEmpty() ? Message.LINK : Message.LINK_ANOTHER);
-            server.sendLink(sender, url + "m/link/" + key);
+            server.sendLink(sender, config.getForumURL() + "m/link/" + key);
         });
 
         return true;
