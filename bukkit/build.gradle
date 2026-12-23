@@ -15,8 +15,16 @@ repositories {
   // Spigot
   maven { url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/' }
 
-  // Vault
-  maven { url = 'https://jitpack.io' }
+  // Vault is only published on JitPack, which builds whatever is on GitHub.
+  // Nothing else is fetched from it.
+  exclusiveContent {
+    forRepository {
+      maven { url = 'https://jitpack.io' }
+    }
+    filter {
+      includeGroup 'com.github.MilkBowl'
+    }
+  }
 
   // PlaceholderAPI
   maven { url = 'https://repo.extendedclip.com/releases/' }

@@ -148,11 +148,28 @@ A site is published to only when both its secret and its variable are set, in **
 | CurseForge | `CURSEFORGE_TOKEN` | `CURSEFORGE_PROJECT_ID` | An [API token](https://legacy.curseforge.com/account/api-tokens). The numeric project ID from *About Project*. |
 | Hangar | `HANGAR_TOKEN` | `HANGAR_PROJECT` | An API key from your [Hangar](https://hangar.papermc.io/) account settings, allowed to create versions. The project slug, such as `NodeBB-Integration`. |
 
+Keep the tokens as repository secrets, not in the `release` environment described below: the job that chooses the sites must see which ones are set, and runs outside that environment. Only that job and the job that uploads to a site can read its token. Neither runs any of the build's code.
+
 Create the projects first:
 
 - **Modrinth:** one project for mods and plugins, environment server-side. Modrinth reviews new projects; the first version can be uploaded while it's a draft.
 - **CurseForge:** a project under **Minecraft → Mods**. Game versions must exist in CurseForge's list, or that jar's upload fails.
 - **Hangar:** a project for Paper and Velocity. Hangar checks platform versions against its own list; if it rejects one, adjust the list (for Velocity, `ext.hangarPlatformVersions` in `velocity/build.gradle`).
+
+### Protecting releases
+
+A version tag publishes to everyone, so limit who can push one and check it before it goes out. These are settings of the repository, which only its owner can change:
+
+1. **Require a review.** The publishing jobs run in an environment named `release`. GitHub creates it, without any protection, the first time a release runs, so releases also work without this step. To set it up, open **Settings → Environments → New environment** (or `release`, if it is there):
+   - Enter `release` as the name.
+   - Tick **Required reviewers**, add yourself, and press **Save protection rules**. Leave **Prevent self-review** off if you are the only reviewer, or you can't approve your own releases.
+   - Under **Deployment branches and tags**, choose **Selected branches and tags** and add a *tag* rule for `v*`.
+
+   A release then waits after the build until you press **Review deployments** on its page under **Actions**. It may ask more than once, as the Modrinth and CurseForge jobs start a few at a time.
+2. **Protect `master`.** Under **Settings → Rules → Rulesets**, add a branch ruleset for `master` with **Restrict deletions**, **Block force pushes** and **Require a pull request before merging**, and require the `Build` status check.
+3. **Protect version tags.** Add a tag ruleset for `v*` with **Restrict creations**, **Restrict updates** and **Restrict deletions**, and only yourself in the bypass list.
+
+### Making a release
 
 To release: set the version in the root `build.gradle`, commit, then tag and push:
 
