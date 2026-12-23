@@ -124,7 +124,7 @@ On 1.21.2 ([#73](https://github.com/yariplus/minecraft-nodebb-integration/issues
 
 GitHub Actions (`.github/workflows/build.yml`) builds every module on each push to `master` and on each pull request. Other branches build through their pull request, or by running the workflow by hand.
 
-Pushing a version tag, `v` plus the version in the root `build.gradle` (such as `v0.9.0-alpha.2`), also publishes:
+Pushing a version tag, `v` plus the version in the root `build.gradle` (such as `v0.8.0-alpha.23`), also publishes:
 
 - **GitHub:** a release with every jar except `-dev` and `-sources`. Versions containing `alpha`, `beta`, `rc` or `pre` are marked pre-release.
 - **Modrinth:** every mod jar plus the Bukkit, Sponge, Velocity and BungeeCord jars, as versions of one project, via [mc-publish](https://github.com/Kir-Antipov/mc-publish). The universal jar is GitHub only.
@@ -134,7 +134,7 @@ Pushing a version tag, `v` plus the version in the root `build.gradle` (such as 
 
 Channels follow the version: `alpha` goes to Modrinth/CurseForge alpha, `beta`/`rc`/`pre` to beta, anything else to release. On Hangar, alphas and betas go to Snapshot and releases to Release.
 
-`./gradlew releaseManifest` writes `build/release/manifest.json`, which says which jars go where and the loaders, Minecraft versions, Java version and dependencies of each. The workflow reads it. A mod's Minecraft versions are the releases inside its `minecraftRange`, from Mojang's version list. Its loaders follow from its folder; the Forge 1.20.1 jar is also tagged NeoForge. Plugins state theirs in their own `build.gradle`. Each Fabric jar requires Fabric API. Version numbers on Modrinth and CurseForge are the version plus the project, such as `0.9.0-alpha.2+fabric-1.21.1`.
+`./gradlew releaseManifest` writes `build/release/manifest.json`, which says which jars go where and the loaders, Minecraft versions, Java version and dependencies of each. The workflow reads it. A mod's Minecraft versions are the releases inside its `minecraftRange`, from Mojang's version list. Its loaders follow from its folder; the Forge 1.20.1 jar is also tagged NeoForge. Plugins state theirs in their own `build.gradle`. Each Fabric jar requires Fabric API. Version numbers on Modrinth and CurseForge are the version plus the project, such as `0.8.0-alpha.23+fabric-1.21.1`.
 
 The tag must match the version in `build.gradle`, or the build fails before publishing. If an upload fails, rerun only the failed jobs: rerunning the GitHub job replaces its release's jars, but rerunning a site job that already succeeded uploads again.
 
@@ -173,7 +173,7 @@ A version tag publishes to everyone, so limit who can push one and check it befo
 
 To release: set the version in the root `build.gradle`, commit, then tag and push:
 
-    git tag v0.9.0-alpha.2 && git push origin v0.9.0-alpha.2
+    git tag v0.8.0-alpha.23 && git push origin v0.8.0-alpha.23
 
 ## Who gets a message
 
