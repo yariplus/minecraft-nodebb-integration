@@ -51,7 +51,13 @@ public final class SocketIOClient {
     private volatile Socket socket;
 
     // Our own HTTP client, so that its threads can be stopped when the plugin is disabled.
-    private final OkHttpClient http = new OkHttpClient();
+    // It tries each of the forum's addresses in turn. Java's own connection tries only the
+    // first, so a server whose Java prefers IPv6 (NeoForge's launcher sets this) could not
+    // reach a forum that only listens on IPv4.
+    private static final OkHttpClient http = new OkHttpClient();
+
+    /** The client to use for every request to the forum. */
+    public static OkHttpClient httpClient() { return http; }
 
     // The forum only accepts a socket that presents a session cookie and that session's CSRF token.
     private String cookie;
@@ -407,9 +413,8 @@ public final class SocketIOClient {
                     closeSocket();
 
                     // Get config.
-                    // Addresses typed into the config file get the same scheme as from /nodebb url.
-                    String url = ForumURL.format(plugin.getMinecraftServer().removeColors(PluginConfig.instance.getForumURL()));
-                    String live = plugin.getMinecraftServer().removeColors(PluginConfig.instance.getSocketAddress());
+                    String url = PluginConfig.instance.getForumURL();
+                    String live = PluginConfig.instance.getSocketAddress();
                     live = live == null || live.trim().isEmpty() ? url : ForumURL.format(live);
                     List<String> transports = PluginConfig.instance.getSocketTransports();
 
@@ -469,10 +474,6 @@ public final class SocketIOClient {
         HttpUrl address = HttpUrl.parse(new URI(configUrl).toString());
         if (address == null) throw new URISyntaxException(configUrl, "Not an http or https address");
 
-        // Through the socket's own client, which tries each of the forum's
-        // addresses in turn. Java's own connection tries only the first, so
-        // a server whose Java prefers IPv6 (NeoForge's launcher sets this)
-        // could not reach a forum that only listens on IPv4.
         OkHttpClient client = http.newBuilder()
             .followRedirects(false)
             .followSslRedirects(false)

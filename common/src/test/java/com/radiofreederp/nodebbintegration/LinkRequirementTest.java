@@ -1,14 +1,23 @@
 package com.radiofreederp.nodebbintegration;
 
 import com.radiofreederp.nodebbintegration.configuration.YamlPluginConfig;
+import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
+import com.sun.net.httpserver.HttpServer;
+import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.logging.Level;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -68,5 +77,68 @@ class LinkRequirementTest {
         assertEquals("5 hours", LinkRequirement.describe(5 * 60 * minute));
         assertEquals("47 hours", LinkRequirement.describe(47 * 60 * minute));
         assertEquals("7 days", LinkRequirement.describe(7 * 24 * 60 * minute));
+    }
+
+    // The address in settings.yml as people type it: no scheme, no trailing slash.
+    @Test
+    void asksTheForumAtAnAddressWithoutAScheme(@TempDir Path dir) throws IOException {
+        List<String> asked = new CopyOnWriteArrayList<>();
+        HttpServer forum = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        forum.createContext("/", exchange -> {
+            asked.add(exchange.getRequestURI().getPath());
+            exchange.sendResponseHeaders(404, -1);
+            exchange.close();
+        });
+        forum.start();
+
+        NodeBBIntegrationPlugin before = NBBPlugin.instance;
+        UUID id = UUID.fromString("069a79f4-44e9-4726-a5be-fca90e38aaf5");
+        try {
+            Files.writeString(dir.resolve("settings.yml"),
+                "General:\n  Forum URL: localhost:" + forum.getAddress().getPort() + "\n  Require Linking: strict\n",
+                StandardCharsets.UTF_8);
+            new YamlPluginConfig(dir.toFile());
+            NBBPlugin.instance = new TestPlugin();
+
+            LinkRequirement.onPlayerJoin("player", id, false);
+
+            assertEquals(List.of("/api/minecraft-integration/users/uuid/069a79f444e94726a5befca90e38aaf5"), asked);
+            assertTrue(LinkRequirement.isRestricted(id));
+        } finally {
+            LinkRequirement.onPlayerQuit(id);
+            NBBPlugin.instance = before;
+            forum.stop(0);
+        }
+    }
+
+    // Runs tasks at once, and timers never.
+    private static class TestPlugin implements NodeBBIntegrationPlugin {
+        private final MinecraftServerCommon server = new TestServer();
+
+        @Override public MinecraftServerCommon getMinecraftServer() { return server; }
+        @Override public void log(String message, Level level) {}
+        @Override public void runTaskAsynchronously(Runnable task) { task.run(); }
+        @Override public void runTaskTimerAsynchronously(Runnable task, int delay, int interval) {}
+        @Override public void runTask(Runnable task) { task.run(); }
+        @Override public void runTaskTimer(Runnable task, int delay, int interval) {}
+        @Override public void initTaskTick() {}
+        @Override public void eventWebChat(Object... args) {}
+        @Override public void eventGetPlayerVotes(Object... args) {}
+    }
+
+    private static class TestServer extends MinecraftServerCommon {
+        @Override public void sendMessage(Object receiver, String message) {}
+        @Override public void sendConsoleMessage(String message) {}
+        @Override public void sendMessageToOps(String message) {}
+        @Override public String translateColors(String string) { return string; }
+        @Override public String removeColors(String string) { return string; }
+        @Override public ArrayList<JSONObject> getPlayerList() { return new ArrayList<>(); }
+        @Override public ArrayList<JSONObject> getPluginList() { return new ArrayList<>(); }
+        @Override public JSONObject getPlayerJSON(Object player) { return new JSONObject(); }
+        @Override public String getVersion() { return ""; }
+        @Override public String getServerName() { return ""; }
+        @Override public String getMotd() { return ""; }
+        @Override public int getOnlinePlayers() { return 0; }
+        @Override public int getMaxPlayers() { return 0; }
     }
 }
