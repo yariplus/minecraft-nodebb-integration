@@ -13,27 +13,24 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class MinecraftServerEvents {
 
-    // The players reported as joined and not yet as quit, by id. A server
+    // The ids of the players reported as joined and not yet as quit. A server
     // shutting down disconnects its players after the plugin's connection
-    // closed, or not at all, so their quits are sent from here instead.
-    private static final Map<String, JSONObject> joined = new ConcurrentHashMap<>();
+    // closed, or not at all, so its stop names them instead.
+    private static final Set<String> joined = ConcurrentHashMap.newKeySet();
 
     /**
-     * The players reported as joined and not yet as quit, forgotten as they
-     * are returned. Each is the quit event's data.
+     * The ids of the players reported as joined and not yet as quit,
+     * forgotten as they are returned.
      */
-    public static List<JSONObject> takeJoinedPlayers() {
-        List<JSONObject> players = new ArrayList<>();
-        for (String id : new ArrayList<>(joined.keySet())) {
-            JSONObject player = joined.remove(id);
-            if (player != null) players.add(player);
-        }
+    public static List<String> takeJoinedPlayers() {
+        List<String> players = new ArrayList<>(joined);
+        joined.removeAll(players);
         return players;
     }
 
@@ -67,7 +64,7 @@ public class MinecraftServerEvents {
         data.put("instance", PluginConfig.instance.getInstanceId());
 
         String id = data.optString("id", "");
-        if (!id.isEmpty()) joined.put(id, new JSONObject(data.toString()));
+        if (!id.isEmpty()) joined.add(id);
 
         sendEvent(socketEvent, data, object -> {
             // The forum only describes the linked user in some versions, say nothing if it didn't.

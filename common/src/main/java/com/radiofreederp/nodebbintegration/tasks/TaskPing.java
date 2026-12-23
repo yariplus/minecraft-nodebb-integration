@@ -29,6 +29,8 @@ public class TaskPing implements Runnable {
 			SocketIOClient.retry();
 			return;
 		}
+		SocketIOClient.flush();
+
 		if (!PluginConfig.instance.getRole().sendsStatus()) return;
 
 		final String socketEvent = ESocketEvent.SERVER_PING;

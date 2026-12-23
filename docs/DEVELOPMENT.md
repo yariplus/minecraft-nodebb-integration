@@ -183,6 +183,24 @@ Sent as `<namespace>.join` when a player joins, except by a server in `backend` 
 
 Depending on the platform and the plugins installed, it also has `prefix`, `suffix`, `primaryGroup`, `groups`, `playtime` (in milliseconds), `afk`, and on a proxy `server`, the backend the player is on.
 
+### Flood limit
+
+NodeBB disconnects a socket that sends more than 100 events within 10 seconds. The plugin sends at most 75 in any 10 seconds, plus its pings. The rest wait and are sent in order as there is room, with chat and players' groups after everything else. Up to 1,000 of each wait; more are dropped, as is everything still waiting when the connection is lost.
+
+### `stop`
+
+Sent when the server shuts down, instead of a `quit` for each player:
+
+```json
+{
+  "key": "<API key>",
+  "instance": "<Instance ID>",
+  "players": ["<player UUID>"]
+}
+```
+
+`players` is left out when nobody is online, and in `backend` role, as the proxy reports the players. With more than 1,000 players, several are sent. A forum older than yariplus/nodebb-plugin-minecraft-integration@43bb0b0 ignores `players`: when several proxies share an API key, it may list the players until the other proxies' next status.
+
 ### `backendStatus`
 
 Sent every minute by a server in `backend` role (yariplus/nodebb-plugin-minecraft-integration#186):
@@ -205,6 +223,6 @@ Sent every minute by a server in `backend` role (yariplus/nodebb-plugin-minecraf
 }
 ```
 
-`server` is empty when **Server Name** isn't set. `mods` is only sent by modded servers, and `placeholders` only when some are configured and resolve. Fields match the full `status` event. On shutdown the server sends `stop` as `{"key", "instance"}`. In `backend` role it does so only if the forum accepted a `backendStatus` since the last connect; in the other roles, whenever it is connected.
+`server` is empty when **Server Name** isn't set. `mods` is only sent by modded servers, and `placeholders` only when some are configured and resolve. Fields match the full `status` event. On shutdown the server sends `stop`, described above. In `backend` role it does so only if the forum accepted a `backendStatus` since the last connect; in the other roles, whenever it is connected.
 
 A forum without this event rejects it; the server logs that once, keeps sending chat, and retries after each reconnect.
