@@ -39,6 +39,12 @@ class ForumURLTest {
     }
 
     @Test
+    void colorCodesAreLeftOut() {
+        assertEquals("https://forum.example.com/", ForumURL.format("&aforum.example.com&r"));
+        assertEquals("http://localhost:4567/", ForumURL.format("§9 http://localhost:4567"));
+    }
+
+    @Test
     void blankStaysBlank() {
         assertEquals("", ForumURL.format("  "));
         assertNull(ForumURL.format(null));

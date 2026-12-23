@@ -7,6 +7,7 @@ public interface IPluginConfig {
 	void reload();
 	void save();
 
+	/** The forum's address as a full URL: with a scheme and a trailing slash, however it was typed. */
 	String getForumURL();
 	String getForumName();
 	String getForumAPIKey();
