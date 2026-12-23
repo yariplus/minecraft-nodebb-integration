@@ -1,6 +1,7 @@
 package com.radiofreederp.nodebbintegration.commands;
 
 import com.radiofreederp.nodebbintegration.socketio.SocketIOClient;
+import com.radiofreederp.nodebbintegration.configuration.PluginMessages;
 import com.radiofreederp.nodebbintegration.configuration.PluginMessages.Message;
 import com.radiofreederp.nodebbintegration.utils.Logger;
 import org.json.JSONArray;
@@ -47,7 +48,7 @@ public class CommandLink extends MinecraftCommand {
 
             String error = SocketIOClient.getError(res);
             if (error != null) {
-                server.sendMessage(sender, error);
+                server.sendMessage(sender, PluginMessages.literal(error));
                 return;
             }
 
