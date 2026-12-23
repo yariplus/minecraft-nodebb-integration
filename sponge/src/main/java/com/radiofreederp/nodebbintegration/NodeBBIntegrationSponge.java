@@ -106,6 +106,14 @@ public class NodeBBIntegrationSponge implements NodeBBIntegrationPlugin {
     public void initTaskTick() {
         new TaskStatus(this);
         new TaskPing(this);
+        runTaskTimer(() -> {
+            for (ServerPlayer player : Sponge.server().onlinePlayers()) seen(player);
+        }, 20, 20);
+    }
+
+    // Tells the forum if a player vanished or returned.
+    private void seen(ServerPlayer player) {
+        MinecraftServerEvents.onPlayerSeen(player.uniqueId().toString(), SpongeServer.isVanished(player), () -> minecraftServer.getPlayerJSON(player));
     }
 
     @Override
@@ -190,8 +198,11 @@ public class NodeBBIntegrationSponge implements NodeBBIntegrationPlugin {
     public void onPlayerJoin(ServerSideConnectionEvent.Join event) {
         Afk.active(event.player().uniqueId());
 
-        // Ignore vanished players.
-        if (SpongeServer.isVanished(event.player())) return;
+        // A vanished player joins, to the forum, when they show themselves.
+        if (SpongeServer.isVanished(event.player())) {
+            seen(event.player());
+            return;
+        }
 
         MinecraftServerEvents.onPlayerJoin(event.player(), minecraftServer.getPlayerJSON(event.player()));
     }

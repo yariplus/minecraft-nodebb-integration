@@ -16,6 +16,7 @@ import com.radiofreederp.nodebbintegration.utils.NBBPlugin;
 import com.radiofreederp.nodebbintegration.utils.WebChat;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import java.util.logging.Level;
 
@@ -52,10 +53,18 @@ public class NodeBBIntegrationBukkit extends JavaPlugin implements NodeBBIntegra
 		Bukkit.getScheduler().runTaskTimer(this, task, delay, interval);
 	}
 
+    /** Tells the forum if a player vanished or returned. */
+    public void seen(Player player) {
+        MinecraftServerEvents.onPlayerSeen(player.getUniqueId().toString(), BukkitServer.isVanished(player), () -> minecraftServer.getPlayerJSON(player));
+    }
+
     @Override
     public void initTaskTick() {
         new TaskStatus(this);
         new TaskPing(this);
+        runTaskTimer(() -> {
+            for (Player player : Bukkit.getOnlinePlayers()) seen(player);
+        }, 20, 20);
     }
 
     @Override

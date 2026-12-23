@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 public class MinecraftServerEvents {
 
@@ -38,8 +39,7 @@ public class MinecraftServerEvents {
 
     /**
      * Called with the players of a server's own status once it is sent. They
-     * are known then even if they joined before the plugin was reloaded, and
-     * a player who vanished since is no longer listed. Not for a proxy, whose
+     * are known then even if they joined before the plugin was reloaded. Not for a proxy, whose
      * status may name the players of other proxies.
      */
     public static void onStatusSent(List<JSONObject> players) {
@@ -101,13 +101,31 @@ public class MinecraftServerEvents {
     public static void onPlayerQuit(final Object player, final JSONObject data) {
         if (!PluginConfig.instance.getRole().sendsJoinQuit()) return;
 
-        // A vanished player's quit would tell the forum that they were here.
+        // The quit of a vanished player, who isn't listed, would tell the forum that they were here.
         if (!joined.quit(data.optString("id", ""))) return;
-        if (NBBPlugin.instance.getMinecraftServer().isHidden(player)) return;
 
         final String socketEvent = ESocketEvent.PLAYER_QUIT;
 
         sendEvent(socketEvent, data, null);
+    }
+
+    /**
+     * Called every second for each online player of a server that has vanished
+     * ones, and when a vanished player joins. To the forum, a player who
+     * vanishes quits, and one who returns joins. Vanish plugins have no event
+     * in common, only a mark on the player.
+     */
+    public static void onPlayerSeen(final String id, final boolean vanished, final Supplier<JSONObject> player) {
+        if (!PluginConfig.instance.getRole().sendsJoinQuit()) return;
+
+        if (vanished) {
+            if (joined.hide(id)) sendEvent(ESocketEvent.PLAYER_QUIT, player.get(), null);
+        } else if (joined.show(id)) {
+            // Only for the forum's list: in the game they never left.
+            JSONObject data = player.get();
+            data.put("instance", PluginConfig.instance.getInstanceId());
+            sendEvent(ESocketEvent.PLAYER_JOIN, data, null);
+        }
     }
 
     public static void onPlayerChat(final String id, final String name, final String message) {

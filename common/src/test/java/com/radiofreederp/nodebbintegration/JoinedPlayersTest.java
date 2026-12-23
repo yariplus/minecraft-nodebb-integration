@@ -67,6 +67,53 @@ class JoinedPlayersTest {
     }
 
     @Test
+    void aPlayerWhoVanishesQuitsOnceAndJoinsWhenTheyReturn() {
+        joined.join("ghost");
+        assertFalse(joined.show("ghost"));
+        assertTrue(joined.hide("ghost"));
+        assertFalse(joined.hide("ghost"));
+        status("bob");
+        assertFalse(joined.hide("ghost"));
+
+        assertTrue(joined.show("ghost"));
+        assertFalse(joined.show("ghost"));
+        assertTrue(joined.quit("ghost"));
+    }
+
+    @Test
+    void aPlayerWhoJoinedVanishedOnlyJoinsWhenTheyShowThemselves() {
+        assertFalse(joined.hide("ghost"));
+        assertFalse(joined.quit("ghost"));
+
+        assertFalse(joined.hide("ghost"));
+        assertTrue(joined.show("ghost"));
+    }
+
+    @Test
+    void aReturnThatAStatusAlreadyToldIsNotToldAgain() {
+        joined.hide("ghost");
+        status("ghost");
+        assertFalse(joined.show("ghost"));
+        assertTrue(joined.hide("ghost"));
+    }
+
+    @Test
+    void aPlayerOnlineBeforeAReloadIsLeftToTheStatus() {
+        assertFalse(joined.show("bob"));
+    }
+
+    @Test
+    void aStatusThatListsAPlayerWhoJustVanishedIsPutRight() {
+        joined.join("ghost");
+        joined.statusStarted();
+        assertTrue(joined.hide("ghost"));
+        joined.statusSent(Set.of("ghost"));
+
+        assertTrue(joined.hide("ghost"));
+        assertFalse(joined.hide("ghost"));
+    }
+
+    @Test
     void takingThePlayersForgetsThem() {
         joined.join("bob");
         joined.join("");

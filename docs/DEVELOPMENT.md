@@ -185,7 +185,7 @@ Chat and broadcasts may be meant for some players only, and the forum may be pub
 - **Fabric, NeoForge, MinecraftForge:** their chat events have no recipients. A cancelled or blocked message isn't seen.
 - **Proxies:** they see chat before the backend does, so it goes through `onProxyChat`, which the **Proxy Chat** setting turns on.
 
-`JoinedPlayers` keeps the players the forum lists for the server. A `quit` is only sent for one of them, so a vanished player's isn't. On a server each `status` replaces the list, which covers a reload of the plugin and players who vanish or return while online. A proxy's status may name other proxies' players, so it doesn't.
+`JoinedPlayers` keeps the players the forum lists for the server. A `quit` is only sent for one of them, so a vanished player's isn't. On a server each `status` replaces the list, which covers a reload of the plugin. A proxy's status may name other proxies' players, so it doesn't.
 
 ## Forum protocol
 
@@ -220,7 +220,7 @@ Depending on the platform and the plugins installed, it also has `prefix`, `suff
 
 ### `quit`
 
-Sent as `<namespace>.quit` with the same fields when a player leaves, if the forum was told that they are online by a `join` or a `status`. A player who vanished meanwhile gets no `quit`: they are missing from the next `status`.
+Sent as `<namespace>.quit` with the same fields when a player leaves, if the forum was told that they are online by a `join` or a `status`. A player who vanishes while online gets one too, and a `join` when they reappear. Bukkit and Sponge look for both every second, as vanish plugins have no event in common, only the `vanished` metadata.
 
 ### Flood limit
 

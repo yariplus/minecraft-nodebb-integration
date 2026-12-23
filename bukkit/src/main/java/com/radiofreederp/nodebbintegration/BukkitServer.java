@@ -92,11 +92,6 @@ public class BukkitServer extends MinecraftServerCommon {
         return false;
     }
 
-    @Override
-    public boolean isHidden(Object player) {
-        return isVanished((Player) player);
-    }
-
     // Get TPS
     // Paper has Server#getTPS(). Spigot only keeps it in the internal server object.
     private static boolean tpsLookedUp = false;

@@ -111,11 +111,6 @@ public class SpongeServer extends MinecraftServerCommon {
     }
 
     @Override
-    public boolean isHidden(Object player) {
-        return isVanished((ServerPlayer) player);
-    }
-
-    @Override
     public String getTPS() {
         return String.format(Locale.ROOT, "%.2f", Math.min(server().ticksPerSecond(), 20.0));
     }
