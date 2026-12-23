@@ -5,8 +5,10 @@ import com.radiofreederp.nodebbintegration.ranks.LinkedGroup;
 import com.radiofreederp.nodebbintegration.utils.ForumURL;
 import com.radiofreederp.nodebbintegration.utils.InstanceId;
 import com.radiofreederp.nodebbintegration.utils.Logger;
+import com.radiofreederp.nodebbintegration.utils.PrivateFile;
 import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.error.MarkedYAMLException;
 
 import java.io.File;
 import java.io.IOException;
@@ -77,8 +79,10 @@ public class YamlPluginConfig extends PluginConfig {
 						}
 					}
 				}
-			} catch (IOException | RuntimeException e) {
+			} catch (IOException e) {
 				Logger.error("Could not read " + settingsFile + ": " + e.getMessage());
+			} catch (RuntimeException e) {
+				Logger.error("Could not read " + settingsFile + ": " + describe(e));
 			}
 		}
 
@@ -117,6 +121,14 @@ public class YamlPluginConfig extends PluginConfig {
 		LinkRequirement.load(folder);
 	}
 
+	// Where the YAML is wrong. The parser's own message quotes the file, which may show the API key.
+	private static String describe(RuntimeException e) {
+		if (e instanceof MarkedYAMLException && ((MarkedYAMLException) e).getProblemMark() != null) {
+			return "it is not valid YAML at line " + (((MarkedYAMLException) e).getProblemMark().getLine() + 1) + ".";
+		}
+		return "it is not valid YAML (" + e.getClass().getSimpleName() + ").";
+	}
+
 	// Save configuration to disk.
 	@Override
 	public void save() {
@@ -129,6 +141,7 @@ public class YamlPluginConfig extends PluginConfig {
 
 		try {
 			Files.createDirectories(settingsFile.getParentFile().toPath());
+			PrivateFile.prepare(settingsFile.toPath());
 			try (Writer writer = Files.newBufferedWriter(settingsFile.toPath(), StandardCharsets.UTF_8)) {
 				new Yaml(options).dump(root, writer);
 			}

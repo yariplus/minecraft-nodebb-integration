@@ -66,6 +66,9 @@ public final class SocketIOClient {
     private String cookie;
     private String csrf;
 
+    // Insecure addresses the log has warned about, to say it once for each.
+    private final Set<String> warnedInsecure = ConcurrentHashMap.newKeySet();
+
     // Don't repeat the "not configured" notice every minute.
     private boolean warnedUnconfigured = false;
 
@@ -443,6 +446,12 @@ public final class SocketIOClient {
             && !key.equals(PluginConfig.defForumAPIKey);
     }
 
+    /** Where events, and the API key with them, are sent: the socket.io address, or the forum's if that isn't set. */
+    public static String getAddress() {
+        String live = PluginConfig.instance.getSocketAddress();
+        return live == null || live.trim().isEmpty() ? PluginConfig.instance.getForumURL() : ForumURL.format(live);
+    }
+
     // Disconnect the socket and reconnect asynchronously.
     private void connectSocket() {
         if (!isConfigured()) {
@@ -468,9 +477,10 @@ public final class SocketIOClient {
 
                     // Get config.
                     String url = PluginConfig.instance.getForumURL();
-                    String live = PluginConfig.instance.getSocketAddress();
-                    live = live == null || live.trim().isEmpty() ? url : ForumURL.format(live);
+                    String live = getAddress();
                     List<String> transports = PluginConfig.instance.getSocketTransports();
+
+                    if (ForumURL.isInsecure(live) && warnedInsecure.add(live)) Logger.notice(ForumURL.insecureWarning(live));
 
                     // Get a session cookie and its CSRF token.
                     if (!getSession(url)) return;

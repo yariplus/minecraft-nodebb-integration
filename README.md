@@ -73,6 +73,8 @@ Settings are in `settings.yml`:
 
 Run `/nodebb reload` after editing it.
 
+To keep the API key out of the console and command logs, which record what is typed, set it in `settings.yml` instead of with `/nodebb key`. On Linux and macOS a new `settings.yml` can only be read by the user the server runs as. An existing one keeps its permissions, except those of other users outside its group, which are removed.
+
 | Option | Default | Description |
 |---|---|---|
 | **Forum URL** | | The forum's address, including its folder if it has one. |
@@ -91,7 +93,7 @@ Run `/nodebb reload` after editing it.
 | **Commands While Unlinked** | `link` | Commands a held-back player may still use. See [Require linking](#require-linking). |
 | **SocketIO Address**, **Transports**, **Namespace** | | Advanced. Only change these if the forum serves socket.io somewhere unusual. |
 
-An address without `http://` or `https://` gets `https://`, unless it's local (`localhost:4567`, `192.168.1.20:4567`), which gets `http://`.
+An address without `http://` or `https://` gets `https://`, unless it's local (`localhost:4567`, `192.168.1.20:4567`), which gets `http://`. With an `http://` address that isn't local the API key is sent unencrypted, and the plugin warns about it.
 
 ### Chat and broadcasts
 
@@ -120,7 +122,7 @@ When an update changes a default, unchanged messages take the new default and cu
 | `/nodebb` | Lists commands. Needs `nodebb.admin` (or operator level 2 on mod loaders). |
 | `/nodebb reload` | Reloads settings and reconnects. |
 | `/nodebb url [url]` | Shows or sets the forum URL. |
-| `/nodebb key [key]` | Shows or sets the API key. |
+| `/nodebb key [key]` | Shows the end of the API key, or sets it. |
 | `/nodebb name [name]` | Shows or sets the forum name. |
 | `/nodebb role [standalone\|proxy\|backend]` | Shows or sets the role. |
 | `/nodebb servername [name\|none]` | Shows or sets the backend's name on its proxy. |
