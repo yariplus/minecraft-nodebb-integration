@@ -108,7 +108,7 @@ On Bukkit and Sponge, vanished players are left out of the player list and count
 
 ### Messages
 
-Player-facing messages are in `messages.yml` next to `settings.yml`. Each is a line or a list of lines; `[]` sends nothing. Use `&` for colors. Available everywhere: `%forumname%`, `%forumurl%`. Also `%message%` in `notification` and `%time%` in `link-required-soon`. Edit them in game with `/nodebb messages`.
+Player-facing messages are in `messages.yml` next to `settings.yml`. Each is a line or a list of lines; `[]` sends nothing. Use `&` for colors. Available everywhere: `%forumname%`, `%forumurl%`. Also `%message%` in `notification` and `%time%` in `link-required-soon`. Edit them in game with `/nodebb messages`. `link-wait` is shown to a player who repeats `/link` too soon.
 
 When an update changes a default, unchanged messages take the new default and customized ones are kept. Don't edit `messages-defaults.yml`; it tracks which is which.
 
@@ -116,7 +116,7 @@ When an update changes a default, unchanged messages take the new default and cu
 
 | Command | Description |
 |---|---|
-| `/link` | Sends the player a link that connects them to the forum account they're logged in with. Everyone can use it. |
+| `/link` | Sends the player a link that connects them to the forum account they're logged in with. Everyone can use it, once every 5 seconds. |
 | `/nodebb` | Lists commands. Needs `nodebb.admin` (or operator level 2 on mod loaders). |
 | `/nodebb reload` | Reloads settings and reconnects. |
 | `/nodebb url [url]` | Shows or sets the forum URL. |

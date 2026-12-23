@@ -46,6 +46,8 @@ final class EmitQueue {
     private final Deque<Entry> waiting = new ArrayDeque<>();
     private final Deque<Entry> canWait = new ArrayDeque<>();
 
+    private boolean dropped = false;
+
     /** @param clock The time in milliseconds, which never goes back. */
     EmitQueue(LongSupplier clock) {
         this.clock = clock;
@@ -80,6 +82,13 @@ final class EmitQueue {
         return true;
     }
 
+    /** True once per connection, for telling the server's owner that events are dropped. */
+    synchronized boolean isFirstDrop() {
+        boolean first = !dropped;
+        dropped = true;
+        return first;
+    }
+
     /** Sends the waiting events there is room for. */
     synchronized void flush() {
         while (hasRoom(sentEvents, MAX_EVENTS)) {
@@ -95,6 +104,7 @@ final class EmitQueue {
     synchronized void reset() {
         sentEvents.clear();
         sentPings.clear();
+        dropped = false;
         waiting.clear();
         canWait.clear();
     }

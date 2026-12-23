@@ -224,7 +224,9 @@ Sent as `<namespace>.quit` with the same fields when a player leaves, if the for
 
 ### Flood limit
 
-NodeBB disconnects a socket that sends more than 100 events within 10 seconds. The plugin sends at most 75 in any 10 seconds, plus its pings. The rest wait and are sent in order as there is room, with chat and players' groups after everything else. Up to 1,000 of each wait; more are dropped, as is everything still waiting when the connection is lost.
+NodeBB disconnects a socket that sends more than 100 events within 10 seconds. The plugin sends at most 75 in any 10 seconds, plus its pings. The rest wait and are sent in order as there is room, with chat and players' groups after everything else. Up to 1,000 of each wait; more are dropped, as is everything still waiting when the connection is lost. The first event dropped on a connection is logged even without debug mode; the rest only in debug mode.
+
+`/link` is the only command every player has that sends an event of its own (`keygen`), so it is limited in `LinkCooldown`: one request per player every 5 seconds, and none while the player's last is unanswered, for up to 30 seconds. An answer, an error, a lost connection or a dropped event ends the wait for an answer. The forum has no limit of its own on `keygen`. Errors it returns are shown to the player.
 
 ### `stop`
 
