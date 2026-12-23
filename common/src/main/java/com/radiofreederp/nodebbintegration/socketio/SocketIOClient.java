@@ -71,6 +71,9 @@ public final class SocketIOClient {
     // Events this forum answered without an error since the last connect.
     private final Set<String> accepted = ConcurrentHashMap.newKeySet();
 
+    // The ping is sent every second, so only report the same error once until its event succeeds.
+    private final RepeatedErrors errors = new RepeatedErrors();
+
     // Last time the forum rejected our session, to avoid reconnecting in a loop.
     private volatile long lastSessionReset = 0;
 
@@ -163,6 +166,7 @@ public final class SocketIOClient {
 
             if (error == null) {
                 instance.accepted.add(event);
+                instance.errors.succeeded(event);
                 Logger.log(name + " callback received without error.");
             } else if (isUnknownEvent(error)) {
                 instance.refused.add(event);
@@ -174,7 +178,9 @@ public final class SocketIOClient {
                     Logger.error("Use `/nodebb key KEY` to set the key shown on the forum's Minecraft Integration admin page.");
                 }
             } else {
-                Logger.error(name + " callback received with error: " + error);
+                String message = name + " callback received with error: " + error;
+                if (instance.errors.isNew(event, error)) Logger.error(message);
+                else Logger.log(message);
 
                 // The forum dropped our session, so get a new one.
                 if (error.contains("revalidate-failure") || error.contains("invalid-session")) instance.resetSession();
