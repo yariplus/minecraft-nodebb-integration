@@ -93,6 +93,35 @@ class PluginMessagesTest {
         assertEquals(List.of("&bHi %forumname%"), PluginMessages.get(Message.NOTIFICATION, Collections.singletonMap("%message%", "Hi %forumname%")));
     }
 
+    // As the platforms do it: & followed by a code becomes §.
+    private static String sent(String text) {
+        return text.replaceAll("(?i)&([0-9a-fk-orx])", "§$1");
+    }
+
+    private static String notification(String template, String value) {
+        PluginMessages.set(Message.NOTIFICATION, List.of(template));
+        return sent(PluginMessages.get(Message.NOTIFICATION, Collections.singletonMap("%message%", value)).get(0));
+    }
+
+    @Test
+    void valuesCannotUseColorCodes(@TempDir Path dir) {
+        PluginMessages.load(dir.toFile());
+
+        // The codes in effect are repeated after the &, so it is shown and the look is kept.
+        assertEquals("§b&§bkSecret", notification("&b%message%", "&kSecret"));
+        assertEquals("§b§o§e§lR&§e§lD: done", notification("&b&o&e&l%message%: done", "R&D"));
+        assertEquals("&§rkA &§rkA", notification("%message% %message%", "&kA"));
+        // A & at the end does not join with the text after it.
+        assertEquals("§BQ&§babc", notification("&B%message%abc", "Q&"));
+        assertEquals("§bkSecret", notification("&b%message%", "§kSecret"));
+        assertEquals("§bPlain", notification("&b%message%", "Plain"));
+    }
+
+    @Test
+    void literalTextCannotUseColorCodes() {
+        assertEquals("&§rkSecret &§r&§r4", sent(PluginMessages.literal("&kSecret &§&4")));
+    }
+
     @Test
     void doesNotWriteOverAFileItCannotRead(@TempDir Path dir) throws IOException {
         String broken = "Messages:\n  linking: [unclosed\n";

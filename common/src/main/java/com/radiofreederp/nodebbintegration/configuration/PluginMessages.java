@@ -148,7 +148,11 @@ public final class PluginMessages {
 		}
 	}
 
-	/** The message's lines, with its placeholders filled in. */
+	/**
+	 * The message's lines, with its placeholders filled in. The values are shown
+	 * as they are: only the message itself, and the forum's name and address
+	 * from the settings, may use & color codes.
+	 */
 	public static List<String> get(Message message, Map<String, String> vars) {
 		PluginConfig config = PluginConfig.instance;
 		List<String> lines = new ArrayList<>();
@@ -157,7 +161,7 @@ public final class PluginMessages {
 				line = line.replace("%forumname%", config.getForumName()).replace("%forumurl%", config.getForumURL());
 			}
 			if (vars != null) {
-				for (Map.Entry<String, String> entry : vars.entrySet()) line = line.replace(entry.getKey(), entry.getValue());
+				for (Map.Entry<String, String> entry : vars.entrySet()) line = insert(line, entry.getKey(), entry.getValue());
 			}
 			lines.add(line);
 		}
@@ -166,6 +170,45 @@ public final class PluginMessages {
 
 	public static List<String> get(Message message) {
 		return get(message, null);
+	}
+
+	/**
+	 * Text from the forum, such as an error, to send in a message without its
+	 * & characters starting color codes.
+	 */
+	public static String literal(String text) {
+		return literal(text, "&r");
+	}
+
+	// Servers have no way to escape a &, but one followed by another code is shown.
+	// Following it with the codes already in effect leaves the text's look as it was.
+	// The game itself reads § codes, which can't be shown, so the sign is left out.
+	private static String literal(String text, String format) {
+		return text.replace("§", "").replace("&", "&" + format);
+	}
+
+	private static String insert(String line, String placeholder, String value) {
+		StringBuilder result = new StringBuilder();
+		int from = 0;
+		for (int at; (at = line.indexOf(placeholder, from)) >= 0; from = at + placeholder.length()) {
+			result.append(line, from, at).append(literal(value, formatAt(line, at)));
+		}
+		return result.append(line.substring(from)).toString();
+	}
+
+	// The & codes in effect at this place in the line. Every message starts from a reset.
+	private static String formatAt(String line, int end) {
+		String format = "&r";
+		for (int i = 0; i + 1 < end; i++) {
+			if (line.charAt(i) != '&') continue;
+			char code = Character.toLowerCase(line.charAt(i + 1));
+			if ("0123456789abcdefr".indexOf(code) >= 0) {
+				format = "&" + code; // A color also ends bold and the like.
+			} else if ("klmno".indexOf(code) >= 0) {
+				format += "&" + code;
+			}
+		}
+		return format;
 	}
 
 	/** The message's lines as written, without placeholders filled in. */
